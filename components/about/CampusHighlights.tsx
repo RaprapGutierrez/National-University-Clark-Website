@@ -114,7 +114,7 @@ const views: View[] = [
   },
 ];
 
-const AUTO_MS = 5000;
+const AUTO_MS = 1000;
 
 export function CampusHighlights() {
   const group = useId();
@@ -182,7 +182,9 @@ export function CampusHighlights() {
           className="relative aspect-[16/9] overflow-hidden bg-[#101f44]"
           onMouseEnter={() => setPaused(true)}
           onMouseLeave={() => setPaused(false)}
-          onFocus={() => setPaused(true)}
+          onFocus={(event) => {
+            if (event.target.matches(":focus-visible")) setPaused(true);
+          }}
           onBlur={() => setPaused(false)}
           onTouchStart={(event) => setTouchX(event.touches[0].clientX)}
           onTouchEnd={(event) => {
@@ -200,7 +202,7 @@ export function CampusHighlights() {
           {/* key resets the track when the tab changes */}
           <div
             key={view.name}
-            className="flex h-full transition-transform duration-500 ease-out motion-reduce:transition-none"
+            className="flex h-full transition-transform duration-300 ease-out motion-reduce:transition-none"
             style={{ transform: `translateX(-${index * 100}%)` }}
           >
             {view.slides.map((slide, i) => (
