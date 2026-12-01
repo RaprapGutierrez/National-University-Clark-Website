@@ -188,7 +188,7 @@ export default async function AdminDashboardPage() {
                       Live campus site
                     </p>
                     <p className="mt-1 text-sm font-semibold text-white/90">
-                      Everything you publish feeds nu-clark.edu.ph
+                      What you publish appears on this website
                     </p>
                   </div>
                 </div>
@@ -271,9 +271,11 @@ export default async function AdminDashboardPage() {
 
             <div className="mt-8 grid gap-4 md:grid-cols-3">
               {destinations.map((d, i) => (
-                <Link
+                <a
                   key={d.href}
                   href={d.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="group block h-full rounded-2xl border-l-4 border-gold bg-mist p-6 ring-1 ring-line transition hover:-translate-y-1 hover:shadow-md"
                 >
                   <span className="flex h-12 w-12 items-center justify-center rounded-full bg-gold text-lg font-extrabold text-navy shadow-md">
@@ -286,7 +288,7 @@ export default async function AdminDashboardPage() {
                     {d.path}
                   </span>
                   <span className="mt-2 block text-sm text-slate">{d.text}</span>
-                </Link>
+                </a>
               ))}
             </div>
           </div>

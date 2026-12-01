@@ -1,10 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import { Figtree } from "next/font/google";
-import { headers } from "next/headers";
 import "./globals.css";
-import SiteHeader from "@/components/SiteHeader";
-import TopLoader from "@/components/TopLoader";
 import Footer from "@/components/Footer";
+import { PathAwareChrome } from "@/components/PathAwareChrome";
+import TopLoader from "@/components/TopLoader";
 
 const figtree = Figtree({
   subsets: ["latin"],
@@ -13,8 +12,12 @@ const figtree = Figtree({
   weight: ["400", "500", "600", "700", "800"],
 });
 
+const siteUrl =
+  process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") ||
+  "https://www.nu-clark.edu.ph";
+
 export const metadata: Metadata = {
-  metadataBase: new URL("https://www.nu-clark.edu.ph"),
+  metadataBase: new URL(siteUrl),
   title: {
     default: "NU Clark | National University",
     template: "%s | NU Clark",
@@ -53,23 +56,16 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
-export default async function RootLayout({
+export default function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const headerStore = await headers();
-  const pathname = headerStore.get("x-pathname") ?? "";
-  const isAdminShell =
-    pathname.startsWith("/admin") || pathname.startsWith("/auth");
-
   return (
     <html lang="en">
       <body className={`${figtree.variable} ${figtree.className} antialiased`}>
         <TopLoader />
-        {!isAdminShell && <SiteHeader />}
-        {children}
-        {!isAdminShell && <Footer />}
+        <PathAwareChrome footer={<Footer />}>{children}</PathAwareChrome>
       </body>
     </html>
   );

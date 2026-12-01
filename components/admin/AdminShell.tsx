@@ -72,12 +72,14 @@ export function AdminShell({
                     {session.isDeveloper ? "Developer" : "Staff"}
                   </p>
                 </div>
-                <Link
+                <a
                   href="/"
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="hidden rounded-full border border-navy/10 px-3.5 py-1.5 text-[11px] font-extrabold uppercase tracking-wider text-navy transition hover:bg-mist sm:inline-flex"
                 >
                   Live site
-                </Link>
+                </a>
                 <AdminSignOut />
               </div>
             </div>
