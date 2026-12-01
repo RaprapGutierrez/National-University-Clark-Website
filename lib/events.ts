@@ -82,7 +82,7 @@ export const events: EventPost[] = [
 
   {
     slug: "micd-up-events-hosting-workshop",
-    tag: "Upcoming event",
+    tag: "Highlights",
     title: "On the Mic: Introducing the Speaker",
     date: "November 25, 2026",
     venue: "8th Floor, Room 806",
