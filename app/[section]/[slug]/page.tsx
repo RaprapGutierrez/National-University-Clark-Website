@@ -8,6 +8,7 @@ import Blocks from "@/components/Blocks";
 import Reveal from "@/components/Reveal";
 import { sections, APPLY_URL } from "@/lib/site";
 import { pageContent } from "@/lib/content";
+import { getPublishedBlocks } from "@/lib/cms/public";
 
 const CONTACT_URL ="/about"; // change to your contact page
 
@@ -51,7 +52,11 @@ export default async function InnerPage({ params }: InnerPageProps) {
   if (!sec || !page) notFound();
   if (section === "about") return <AboutDetail page={page} section={sec} />;
 
-  const blocks = pageContent[`${section}/${slug}`];
+  const contentKey = `${section}/${slug}`;
+  const blocks = await getPublishedBlocks(
+    contentKey,
+    pageContent[contentKey],
+  );
   const crumbs = [
     { label:"Home", href:"/" },
     { label: sec.title, href:`/${sec.slug}` },

@@ -7,7 +7,8 @@ import FacebookFeed from "@/components/news/FacebookFeed";
 import FeaturedLead from "@/components/news/FeaturedLead";
 import PhotoBoard from "@/components/news/PhotoBoard";
 import { APPLY_URL } from "@/lib/site";
-import { FACEBOOK_PAGE_URL, news } from "@/lib/news";
+import { FACEBOOK_PAGE_URL, news as staticNews } from "@/lib/news";
+import { getPublishedNews } from "@/lib/cms/public";
 import { toTeaser } from "@/lib/story";
 
 export const metadata: Metadata = {
@@ -16,9 +17,12 @@ export const metadata: Metadata = {
     "The latest news and announcements from National University Clark: global rankings, awards, international partnerships, and campus events.",
 };
 
+export const revalidate = 60;
+
 const crumbs = [{ label: "Home", href: "/" }, { label: "News" }];
 
-export default function NewsPage() {
+export default async function NewsPage() {
+  const news = await getPublishedNews(staticNews);
   const [featured, ...rest] = news;
   const hasFeed = Boolean(FACEBOOK_PAGE_URL);
 

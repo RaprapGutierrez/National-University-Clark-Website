@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Figtree } from "next/font/google";
+import { headers } from "next/headers";
 import "./globals.css";
 import SiteHeader from "@/components/SiteHeader";
 import TopLoader from "@/components/TopLoader";
@@ -9,6 +10,7 @@ const figtree = Figtree({
   subsets: ["latin"],
   variable: "--font-figtree",
   display: "swap",
+  weight: ["400", "500", "600", "700", "800"],
 });
 
 export const metadata: Metadata = {
@@ -51,18 +53,23 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const headerStore = await headers();
+  const pathname = headerStore.get("x-pathname") ?? "";
+  const isAdminShell =
+    pathname.startsWith("/admin") || pathname.startsWith("/auth");
+
   return (
     <html lang="en">
-      <body className={`${figtree.variable} font-sans antialiased`}>
+      <body className={`${figtree.variable} ${figtree.className} antialiased`}>
         <TopLoader />
-        <SiteHeader />
+        {!isAdminShell && <SiteHeader />}
         {children}
-        <Footer />
+        {!isAdminShell && <Footer />}
       </body>
     </html>
   );

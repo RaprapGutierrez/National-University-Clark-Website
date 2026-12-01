@@ -1,0 +1,191 @@
+import { requirePermission } from "@/lib/auth/rbac";
+import { createClient } from "@/lib/supabase/server";
+import type {
+  Database,
+  Json,
+  MediaAsset,
+} from "@/lib/supabase/database.types";
+
+export const MEDIA_BUCKET = "media";
+
+const ALLOWED_MIME = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/gif",
+  "image/avif",
+  "image/svg+xml",
+  "application/pdf",
+  "video/mp4",
+  "video/webm",
+]);
+
+const MAX_BYTES = 50 * 1024 * 1024;
+
+function sanitizeFolder(folder: string) {
+  return folder
+    .replace(/\\/g, "/")
+    .split("/")
+    .map((p) => p.trim().toLowerCase().replace(/[^a-z0-9_-]+/g, "-"))
+    .filter(Boolean)
+    .join("/");
+}
+
+function sanitizeFilename(name: string) {
+  const base = name.split(/[/\\]/).pop() ?? "file";
+  const cleaned = base.toLowerCase().replace(/[^a-z0-9._-]+/g, "-");
+  return cleaned || `file-${Date.now()}`;
+}
+
+export function publicMediaUrl(bucket: string, path: string) {
+  const base = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
+  if (!base) return path;
+  return `${base}/storage/v1/object/public/${bucket}/${path}`;
+}
+
+export async function listMedia(options?: {
+  folder?: string;
+  q?: string;
+  limit?: number;
+  offset?: number;
+}) {
+  await requirePermission("media.read");
+  const supabase = await createClient();
+  const limit = Math.min(Math.max(options?.limit ?? 60, 1), 200);
+  const offset = Math.max(options?.offset ?? 0, 0);
+
+  let q = supabase
+    .from("media_assets")
+    .select("*", { count: "exact" })
+    .order("created_at", { ascending: false })
+    .range(offset, offset + limit - 1);
+
+  if (options?.folder) q = q.eq("folder", sanitizeFolder(options.folder));
+  if (options?.q?.trim()) {
+    const term = `%${options.q.trim()}%`;
+    q = q.or(`filename.ilike.${term},alt.ilike.${term},path.ilike.${term}`);
+  }
+
+  const { data, error, count } = await q;
+  if (error) throw error;
+  return { items: (data ?? []) as MediaAsset[], count: count ?? 0 };
+}
+
+export async function uploadMedia(file: File, options?: {
+  folder?: string;
+  alt?: string;
+}) {
+  const session = await requirePermission("media.write");
+
+  if (!ALLOWED_MIME.has(file.type)) {
+    throw new Error(`Unsupported file type: ${file.type || "unknown"}`);
+  }
+  if (file.size > MAX_BYTES) {
+    throw new Error("File exceeds 50MB limit");
+  }
+
+  const folder = sanitizeFolder(options?.folder ?? "");
+  const filename = sanitizeFilename(file.name);
+  const stamp = Date.now();
+  const path = [folder, `${stamp}-${filename}`].filter(Boolean).join("/");
+
+  const supabase = await createClient();
+  const bytes = new Uint8Array(await file.arrayBuffer());
+
+  const { error: uploadError } = await supabase.storage
+    .from(MEDIA_BUCKET)
+    .upload(path, bytes, {
+      contentType: file.type,
+      upsert: false,
+    });
+  if (uploadError) throw uploadError;
+
+  const { data, error } = await supabase
+    .from("media_assets")
+    .insert({
+      bucket: MEDIA_BUCKET,
+      path,
+      filename,
+      mime_type: file.type,
+      size_bytes: file.size,
+      alt: options?.alt?.trim() || null,
+      folder,
+      created_by: session.userId,
+    })
+    .select("*")
+    .single();
+
+  if (error) {
+    await supabase.storage.from(MEDIA_BUCKET).remove([path]);
+    throw error;
+  }
+
+  await supabase.from("audit_logs").insert({
+    actor_id: session.userId,
+    action: "media.upload",
+    entity_type: "media_assets",
+    entity_id: data.id,
+    meta: { path, mime_type: file.type, size_bytes: file.size },
+  });
+
+  return data as MediaAsset;
+}
+
+export async function updateMediaMeta(
+  id: string,
+  patch: { alt?: string | null; folder?: string },
+) {
+  const session = await requirePermission("media.write");
+  const supabase = await createClient();
+
+  const updates: Database["public"]["Tables"]["media_assets"]["Update"] = {};
+  if (patch.alt !== undefined) updates.alt = patch.alt;
+  if (patch.folder !== undefined) updates.folder = sanitizeFolder(patch.folder);
+
+  const { data, error } = await supabase
+    .from("media_assets")
+    .update(updates)
+    .eq("id", id)
+    .select("*")
+    .single();
+  if (error) throw error;
+
+  await supabase.from("audit_logs").insert({
+    actor_id: session.userId,
+    action: "media.update",
+    entity_type: "media_assets",
+    entity_id: id,
+    meta: updates as Json,
+  });
+
+  return data as MediaAsset;
+}
+
+export async function deleteMedia(id: string) {
+  const session = await requirePermission("media.delete");
+  const supabase = await createClient();
+
+  const { data: asset, error: fetchError } = await supabase
+    .from("media_assets")
+    .select("*")
+    .eq("id", id)
+    .maybeSingle();
+  if (fetchError) throw fetchError;
+  if (!asset) throw new Error("Media not found");
+
+  const { error: storageError } = await supabase.storage
+    .from(asset.bucket)
+    .remove([asset.path]);
+  if (storageError) throw storageError;
+
+  const { error } = await supabase.from("media_assets").delete().eq("id", id);
+  if (error) throw error;
+
+  await supabase.from("audit_logs").insert({
+    actor_id: session.userId,
+    action: "media.delete",
+    entity_type: "media_assets",
+    entity_id: id,
+    meta: { path: asset.path },
+  });
+}

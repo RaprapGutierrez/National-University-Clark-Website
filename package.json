@@ -6,9 +6,16 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "supabase:start": "supabase start",
+    "supabase:stop": "supabase stop",
+    "supabase:reset": "supabase db reset",
+    "supabase:types": "supabase gen types typescript --local > lib/supabase/database.generated.ts",
+    "supabase:print-migration": "node scripts/print-migration-path.mjs"
   },
   "dependencies": {
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.120.0",
     "@tailwindcss/postcss": "^4.3.5",
     "next": "16.4.6",
     "postcss": "^8.5.33",
@@ -22,6 +29,7 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
+    "supabase": "^3.5.0",
     "tailwindcss": "^4.3.3",
     "typescript": "^5"
   }

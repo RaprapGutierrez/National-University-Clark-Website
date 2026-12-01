@@ -61,8 +61,50 @@ body {
   animation: fadeRise 0.45s ease-out both;
 }
 
+@keyframes adminFade {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes adminGoldSweep {
+  from {
+    transform: translateX(-8%) skewX(-8deg);
+    opacity: 0.35;
+  }
+  to {
+    transform: translateX(0) skewX(-8deg);
+    opacity: 1;
+  }
+}
+
+.admin-fade {
+  animation: adminFade 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.admin-fade-delay {
+  animation: adminFade 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both;
+}
+
+.admin-fade-delay-2 {
+  animation: adminFade 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.22s both;
+}
+
+.admin-gold-sweep {
+  animation: adminGoldSweep 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .fade-rise {
+  .fade-rise,
+  .admin-fade,
+  .admin-fade-delay,
+  .admin-fade-delay-2,
+  .admin-gold-sweep {
     animation: none !important;
   }
 }

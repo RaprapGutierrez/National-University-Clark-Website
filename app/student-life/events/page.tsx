@@ -3,13 +3,16 @@ import AcademicsBanner from "@/components/AcademicsBanner";
 import EventCard from "@/components/events/EventCard";
 import Reveal from "@/components/Reveal";
 import SectionTitle from "@/components/SectionTitle";
-import { events, isUpcoming, type EventPost } from "@/lib/events";
+import { events as staticEvents, isUpcoming, type EventPost } from "@/lib/events";
+import { getPublishedEvents } from "@/lib/cms/public";
 
 export const metadata: Metadata = {
   title: "Events | NU Clark Student Life",
   description:
     "Keep up with what's happening at NU Clark, from workshops and assemblies to Christmas celebrations and Paskung KabaleNU.",
 };
+
+export const revalidate = 60;
 
 const crumbs = [
   { label: "Home", href: "/" },
@@ -31,7 +34,8 @@ const paskoDays = [
 const isPasko = (e: EventPost) =>
   e.hashtags?.includes("#PaskungKabaleNU2026") ?? false;
 
-export default function EventsPage() {
+export default async function EventsPage() {
+  const events = await getPublishedEvents(staticEvents);
   const upcoming = events.filter(isUpcoming);
   const past = events.filter((e) => !isUpcoming(e));
   const featured = upcoming[0];

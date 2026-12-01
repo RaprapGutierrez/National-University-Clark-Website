@@ -1,0 +1,7 @@
+-- Optional seed. Prefer granting the first developer after signup:
+--
+--   insert into public.user_roles (user_id, role)
+--   values ('YOUR_AUTH_USER_UUID', 'developer');
+--
+-- The guard trigger allows the first developer when none exist yet.
+-- Only developers can grant additional staff roles.

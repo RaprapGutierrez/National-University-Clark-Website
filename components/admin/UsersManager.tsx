@@ -1,0 +1,328 @@
+"use client";
+
+import { useEffect, useState, useTransition } from "react";
+import type { AppRole } from "@/lib/supabase/database.types";
+import {
+  ASSIGNABLE_STAFF_ROLES,
+  ROLE_DESCRIPTIONS,
+  ROLE_LABELS,
+} from "@/lib/auth/roles";
+import {
+  AdminAlert,
+  AdminPanel,
+  AdminPanelTitle,
+  fieldClass,
+  labelClass,
+  primaryBtnClass,
+  secondaryBtnClass,
+} from "@/components/admin/ui";
+
+type UserRow = {
+  id: string;
+  email: string | null;
+  full_name: string | null;
+  is_active: boolean;
+  roles: AppRole[];
+};
+
+export function UsersManager({ currentUserId }: { currentUserId: string }) {
+  const [items, setItems] = useState<UserRow[]>([]);
+  const [email, setEmail] = useState("");
+  const [fullName, setFullName] = useState("");
+  const [role, setRole] = useState<AppRole>("admin");
+  const [error, setError] = useState<string | null>(null);
+  const [info, setInfo] = useState<string | null>(null);
+  const [tempPassword, setTempPassword] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+
+  async function load() {
+    const res = await fetch("/api/admin/users");
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "Could not load staff");
+    setItems((data.items as UserRow[]).filter((u) => u.roles.length > 0));
+  }
+
+  useEffect(() => {
+    startTransition(() => {
+      load().catch((e) => setError(e.message));
+    });
+  }, []);
+
+  return (
+    <div className="space-y-8">
+      <AdminPanel className="admin-fade">
+        <AdminPanelTitle
+          kicker="Invite"
+          title="Add a staff member"
+          text="Give a teammate access to write and publish. Only developers can do this."
+        />
+
+        <ol className="mb-6 grid gap-2 sm:grid-cols-3">
+          {[
+            "1. Enter their email",
+            "2. Choose their access",
+            "3. Share the password once",
+          ].map((step) => (
+            <li
+              key={step}
+              className="rounded-2xl bg-mist px-4 py-3 text-sm font-bold text-navy"
+            >
+              {step}
+            </li>
+          ))}
+        </ol>
+
+        <div className="mb-6 grid gap-3 sm:grid-cols-2">
+          {ASSIGNABLE_STAFF_ROLES.map((r) => (
+            <button
+              key={r}
+              type="button"
+              onClick={() => setRole(r)}
+              className={`rounded-2xl border p-4 text-left transition ${
+                role === r
+                  ? "border-navy bg-navy text-white"
+                  : "border-line bg-white hover:border-navy/30"
+              }`}
+            >
+              <p className="font-extrabold">{ROLE_LABELS[r]}</p>
+              <p
+                className={`mt-1 text-sm ${role === r ? "text-white/75" : "text-slate"}`}
+              >
+                {ROLE_DESCRIPTIONS[r]}
+              </p>
+            </button>
+          ))}
+        </div>
+
+        <form
+          className="grid gap-5 sm:grid-cols-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            startTransition(async () => {
+              setError(null);
+              setInfo(null);
+              setTempPassword(null);
+              const res = await fetch("/api/admin/users", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  email,
+                  full_name: fullName || undefined,
+                  role,
+                }),
+              });
+              const data = await res.json();
+              if (!res.ok) {
+                setError(data.error || "Could not add staff");
+                return;
+              }
+              setEmail("");
+              setFullName("");
+              setInfo(
+                data.message ||
+                  "Staff access granted. Share login details privately.",
+              );
+              if (data.temporaryPassword) {
+                setTempPassword(data.temporaryPassword);
+              }
+              await load();
+            });
+          }}
+        >
+          <label className={labelClass}>
+            Work email
+            <input
+              required
+              type="email"
+              placeholder="name@nu-clark.edu.ph"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className={fieldClass}
+            />
+          </label>
+          <label className={labelClass}>
+            Full name (optional)
+            <input
+              placeholder="Juan Dela Cruz"
+              value={fullName}
+              onChange={(e) => setFullName(e.target.value)}
+              className={fieldClass}
+            />
+          </label>
+          <div className="sm:col-span-2">
+            <button type="submit" disabled={pending} className={primaryBtnClass}>
+              {pending ? "Adding" : "Add staff member"}
+            </button>
+          </div>
+        </form>
+
+        {error ? (
+          <div className="mt-4">
+            <AdminAlert>{error}</AdminAlert>
+          </div>
+        ) : null}
+        {info ? (
+          <div className="mt-4">
+            <AdminAlert tone="info">{info}</AdminAlert>
+          </div>
+        ) : null}
+        {tempPassword ? (
+          <div className="mt-4 rounded-2xl bg-gold/15 px-4 py-4 ring-1 ring-gold/40">
+            <p className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-navy">
+              Temporary password — share privately once
+            </p>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <code className="rounded-xl bg-white px-3 py-2 text-sm font-extrabold text-navy">
+                {tempPassword}
+              </code>
+              <button
+                type="button"
+                className={secondaryBtnClass}
+                onClick={() => navigator.clipboard.writeText(tempPassword)}
+              >
+                Copy password
+              </button>
+            </div>
+          </div>
+        ) : null}
+      </AdminPanel>
+
+      <AdminPanel className="admin-fade-delay">
+        <AdminPanelTitle
+          kicker="Team"
+          title="Staff with access"
+          text="Turn roles on or off. Developer access is protected."
+        />
+        <ul className="divide-y divide-line">
+          {items.map((user) => {
+            const isSelf = user.id === currentUserId;
+            const isDev = user.roles.includes("developer");
+            return (
+              <li key={user.id} className="py-5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="font-extrabold text-navy">
+                    {user.full_name || user.email || user.id}
+                  </p>
+                  {isSelf ? (
+                    <span className="rounded-full bg-navy px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-gold">
+                      You
+                    </span>
+                  ) : null}
+                  {isDev ? (
+                    <span className="rounded-full bg-gold/25 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-navy">
+                      Developer
+                    </span>
+                  ) : null}
+                </div>
+                <p className="text-sm text-slate">{user.email}</p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {ASSIGNABLE_STAFF_ROLES.map((r) => {
+                    const active = user.roles.includes(r);
+                    return (
+                      <button
+                        key={r}
+                        type="button"
+                        title={ROLE_DESCRIPTIONS[r]}
+                        onClick={() => {
+                          const next = active
+                            ? user.roles.filter((x) => x !== r)
+                            : [...user.roles, r];
+                          startTransition(async () => {
+                            setError(null);
+                            const res = await fetch(
+                              `/api/admin/users/${user.id}/roles`,
+                              {
+                                method: "PUT",
+                                headers: {
+                                  "Content-Type": "application/json",
+                                },
+                                body: JSON.stringify({ roles: next }),
+                              },
+                            );
+                            if (!res.ok) {
+                              const data = await res.json();
+                              setError(data.error || "Update failed");
+                              return;
+                            }
+                            await load();
+                          });
+                        }}
+                        className={`rounded-full px-3 py-1.5 text-xs font-extrabold uppercase tracking-wider transition ${
+                          active
+                            ? "bg-navy text-gold"
+                            : "bg-white text-slate ring-1 ring-navy/10 hover:ring-navy/30"
+                        }`}
+                      >
+                        {ROLE_LABELS[r]}
+                      </button>
+                    );
+                  })}
+                  <button
+                    type="button"
+                    title={ROLE_DESCRIPTIONS.developer}
+                    onClick={() => {
+                      const active = user.roles.includes("developer");
+                      if (
+                        active &&
+                        !confirm(
+                          isSelf
+                            ? "Remove your own developer access? You may lose the ability to manage staff."
+                            : `Remove developer access for ${user.email}?`,
+                        )
+                      ) {
+                        return;
+                      }
+                      if (
+                        !active &&
+                        !confirm(
+                          `Give developer access to ${user.email}? They will be able to invite staff.`,
+                        )
+                      ) {
+                        return;
+                      }
+                      const next = active
+                        ? user.roles.filter((x) => x !== "developer")
+                        : [...user.roles, "developer"];
+                      startTransition(async () => {
+                        setError(null);
+                        const res = await fetch(
+                          `/api/admin/users/${user.id}/roles`,
+                          {
+                            method: "PUT",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ roles: next }),
+                          },
+                        );
+                        if (!res.ok) {
+                          const data = await res.json();
+                          setError(data.error || "Update failed");
+                          return;
+                        }
+                        await load();
+                      });
+                    }}
+                    className={`rounded-full px-3 py-1.5 text-xs font-extrabold uppercase tracking-wider transition ${
+                      user.roles.includes("developer")
+                        ? "bg-gold text-navy"
+                        : "border border-dashed border-gold/70 bg-white text-navy/70 hover:border-gold"
+                    }`}
+                  >
+                    Developer
+                  </button>
+                </div>
+              </li>
+            );
+          })}
+          {items.length === 0 ? (
+            <li className="rounded-2xl bg-mist/70 px-5 py-8 text-sm leading-relaxed text-slate">
+              <p className="font-extrabold text-navy">No staff yet</p>
+              <p className="mt-2 max-w-xl">
+                Add a teammate above so they can write and publish content.
+              </p>
+            </li>
+          ) : null}
+        </ul>
+      </AdminPanel>
+    </div>
+  );
+}

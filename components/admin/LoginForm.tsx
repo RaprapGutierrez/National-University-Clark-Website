@@ -1,0 +1,90 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { createClient } from "@/lib/supabase/client";
+import { fieldClass, labelClass, primaryBtnClass } from "@/components/admin/ui";
+
+export function LoginForm({ nextPath }: { nextPath: string }) {
+  const router = useRouter();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+
+  return (
+    <form
+      className="mt-8 space-y-6"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        setPending(true);
+        setError(null);
+        const supabase = createClient();
+        const { error: signError } = await supabase.auth.signInWithPassword({
+          email,
+          password,
+        });
+        if (signError) {
+          setPending(false);
+          setError(signError.message);
+          return;
+        }
+
+        const me = await fetch("/api/admin/me");
+        if (!me.ok) {
+          await supabase.auth.signOut();
+          setPending(false);
+          setError(
+            "This email does not have publishing access. Ask a developer to invite you.",
+          );
+          return;
+        }
+
+        setPending(false);
+        const dest =
+          nextPath.startsWith("/admin") && nextPath !== "/admin/login"
+            ? nextPath
+            : "/admin";
+        router.replace(dest);
+        router.refresh();
+      }}
+    >
+      <label className={labelClass}>
+        Work email
+        <input
+          type="email"
+          required
+          autoComplete="username"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          className={fieldClass}
+          placeholder="you@nu-clark.edu.ph"
+        />
+      </label>
+      <label className={labelClass}>
+        Password
+        <input
+          type="password"
+          required
+          autoComplete="current-password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          className={fieldClass}
+          placeholder="••••••••"
+        />
+      </label>
+      {error ? (
+        <p className="rounded-2xl bg-red-50 px-4 py-3 text-sm font-semibold text-red-800 ring-1 ring-red-100">
+          {error}
+        </p>
+      ) : null}
+      <button
+        type="submit"
+        disabled={pending}
+        className={`${primaryBtnClass} w-full`}
+      >
+        {pending ? "Signing in…" : "Sign in"}
+      </button>
+    </form>
+  );
+}
