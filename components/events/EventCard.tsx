@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { Icon } from "@/components/Icon";
+import ImageLightbox from "@/components/events/ImageLightbox";
 import { eventStatus, type EventPost } from "@/lib/events";
 
 const MONTHS: Record<string, string> = {
@@ -281,19 +282,17 @@ export default function EventCard({
           )}
         </div>
 
-        {/* Pictures: shown at their own shape, never cropped */}
+        {/* Pictures: shown at their own shape, never cropped. Click opens a modal, not a new tab. */}
         {hasImages && (
           <div className="grid grid-cols-2 content-start gap-3">
             {images.map((img, i) => {
               const big = images.length !== 2 && i === 0;
               return (
-                <a
+                <ImageLightbox
                   key={img.src}
-                  href={img.src}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={`Open full picture: ${img.alt}`}
-                  className={`group block overflow-hidden rounded-2xl border-2 border-gold bg-white shadow-md ${
+                  src={img.src}
+                  alt={img.alt}
+                  className={`group block w-full overflow-hidden rounded-2xl border-2 border-gold bg-white text-left shadow-md ${
                     big ? "col-span-2" : ""
                   }`}
                 >
@@ -307,11 +306,12 @@ export default function EventCard({
                         ? "(min-width: 1024px) 420px, 100vw"
                         : "(min-width: 1024px) 210px, 50vw"
                     }
+                    draggable={false}
                     className={`h-auto w-full transition-transform duration-500 group-hover:scale-[1.03] motion-reduce:transform-none ${
                       done ? "grayscale-[35%]" : ""
                     }`}
                   />
-                </a>
+                </ImageLightbox>
               );
             })}
           </div>
@@ -387,20 +387,20 @@ export default function EventCard({
                 <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
                   {group.items.map((img) => (
                     <figure key={img.src}>
-                      <a
-                        href={img.src}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="relative block aspect-square overflow-hidden rounded-xl border-2 border-gold bg-navy transition hover:-translate-y-0.5"
+                      <ImageLightbox
+                        src={img.src}
+                        alt={img.alt}
+                        className="relative block aspect-square w-full overflow-hidden rounded-xl border-2 border-gold bg-navy transition hover:-translate-y-0.5"
                       >
                         <Image
                           src={img.src}
                           alt={img.alt}
                           fill
                           sizes="(min-width: 1024px) 230px, 45vw"
+                          draggable={false}
                           className="object-cover"
                         />
-                      </a>
+                      </ImageLightbox>
                       <figcaption
                         className={`mt-1.5 text-xs font-semibold ${
                           dark ? "text-white/70" : "text-slate"
