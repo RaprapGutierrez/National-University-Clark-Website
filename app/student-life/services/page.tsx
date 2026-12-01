@@ -12,15 +12,15 @@ import {
 } from "@/lib/services";
 
 export const metadata: Metadata = {
-  title:"Services | NU Clark Student Life",
+  title: "Services | NU Clark Student Life",
   description:
-"Guidance, admissions, registrar, treasury, clinic, ITSO, SDAO, and other student support offices at NU Clark.",
+    "Guidance, admissions, registrar, treasury, clinic, ITSO, SDAO, and other student support offices at NU Clark.",
 };
 
 const crumbs = [
-  { label:"Home", href:"/" },
-  { label:"Student Life", href:"/student-life" },
-  { label:"Services" },
+  { label: "Home", href: "/" },
+  { label: "Student Life", href: "/student-life" },
+  { label: "Services" },
 ];
 
 export default function ServicesPage() {
@@ -68,7 +68,7 @@ export default function ServicesPage() {
                 title={group.title}
                 text={group.text}
               />
-              <div className="grid gap-4 md:grid-cols-2">
+              <div className="grid items-start gap-4 md:grid-cols-2">
                 {group.offices.map((office, i) => (
                   <Reveal key={office.title} delay={(i % 2) * 80}>
                     <article className="group flex h-full gap-4 border-l-4 border-gold bg-white p-5 shadow-[0_16px_40px_-30px_rgba(31,47,122,0.5)] transition hover:-translate-y-0.5 hover:shadow-[0_20px_48px_-28px_rgba(31,47,122,0.55)] sm:p-6">
@@ -85,6 +85,52 @@ export default function ServicesPage() {
                         <p className="mt-2 text-sm leading-relaxed text-slate">
                           {office.text}
                         </p>
+
+                        {(office.location || office.hours) && (
+                          <div className="mt-3 space-y-0.5 text-sm text-navy">
+                            {office.location && (
+                              <p>
+                                <span className="font-bold">Location:</span>{" "}
+                                {office.location}
+                              </p>
+                            )}
+                            {office.hours?.map((h) => (
+                              <p key={h}>
+                                <span className="font-bold">Hours:</span> {h}
+                              </p>
+                            ))}
+                          </div>
+                        )}
+
+                        {office.services && office.services.length > 0 && (
+                          <div className="mt-4">
+                            <p className="text-xs font-bold uppercase tracking-[0.18em] text-royal">
+                              Services
+                            </p>
+                            <ul className="mt-2 space-y-2">
+                              {office.services.map((s) => (
+                                <li key={s.name} className="flex gap-2 text-sm">
+                                  <span
+                                    aria-hidden
+                                    className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-gold"
+                                  />
+                                  <span>
+                                    <span className="font-bold text-navy">
+                                      {s.name}
+                                    </span>
+                                    {s.text && (
+                                      <span className="text-slate">
+                                        {" "}
+                                        — {s.text}
+                                      </span>
+                                    )}
+                                  </span>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+
                         <div className="mt-4 space-y-1 text-sm">
                           {office.email && (
                             <p>
@@ -101,6 +147,11 @@ export default function ServicesPage() {
                               {office.phone}
                             </p>
                           )}
+                          {office.facebook && (
+                            <p className="font-semibold text-navy">
+                              Facebook: {office.facebook}
+                            </p>
+                          )}
                         </div>
                         {office.href && (
                           <a
@@ -109,7 +160,7 @@ export default function ServicesPage() {
                             rel="noopener noreferrer"
                             className="mt-4 inline-flex rounded-full bg-navy px-4 py-2 text-sm font-bold text-white transition group-hover:bg-royal"
                           >
-                            {office.hrefLabel ??"Learn more"} →
+                            {office.hrefLabel ?? "Learn more"} →
                           </a>
                         )}
                       </div>
