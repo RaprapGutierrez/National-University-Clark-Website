@@ -7,6 +7,10 @@ export type EventPost = {
   date?: string;
   /** Extra line under the date, e.g. venue */
   venue?: string;
+  /** First day of the event as "YYYY-MM-DD". Used to show Done / Happening today. */
+  start?: string;
+  /** Last day for multi-day events, "YYYY-MM-DD". Leave out for one-day events. */
+  end?: string;
   /** Paragraphs of text */
   body: string[];
   /** Pictures in /public/events/ */
@@ -28,6 +32,32 @@ export type EventPost = {
 
 export function isUpcoming(event: EventPost) {
   return event.tag.toLowerCase().startsWith("upcoming");
+}
+
+export type EventStatus = "today" | "upcoming" | "done" | "none";
+
+/** Today's date in the Philippines as "YYYY-MM-DD" */
+export function manilaToday() {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila" }).format(
+    new Date(),
+  );
+}
+
+/**
+ * done     = the last day has passed
+ * today    = today is between start and end
+ * upcoming = starts later
+ * none     = no start date and not tagged "Upcoming" (a recap or highlight)
+ */
+export function eventStatus(
+  event: EventPost,
+  today: string = manilaToday(),
+): EventStatus {
+  if (!event.start) return isUpcoming(event) ? "upcoming" : "none";
+  const end = event.end ?? event.start;
+  if (today > end) return "done";
+  if (today >= event.start) return "today";
+  return "upcoming";
 }
 
 const HASHTAGS = ["#NUClarkSDAO", "#NUClark", "#EducationThatWorks"];
@@ -121,6 +151,8 @@ export const events: EventPost[] = [
   // ---------------------------------------------------------------
   {
     slug: "jingle-all-the-nuway",
+    start: "2026-12-01",
+    end: "2026-12-04",
     tag: "Upcoming event",
     title:
       "Jingle All the NU-Way: Four Days of Christmas Magic at Paskung KabaleNU",
@@ -299,116 +331,6 @@ export const events: EventPost[] = [
     ],
     credits: ["Image credit: Bea Mei Cabral"],
     hashtags: PASKO_TAGS,
-  },
-
-  // ---------------------------------------------------------------
-  // EARLIER POSTS
-  // ---------------------------------------------------------------
-  {
-    slug: "ganting-pagal-academic-honors",
-    tag: "Highlights",
-    title: "Ganting Pagal: Celebrating Academic Excellence",
-    date: "A.Y. 2026–2027",
-    venue: "NU Clark",
-    body: [
-      "Ganting Pagal — “shining star” in Kapampangan — honors Nationalians whose hard work in the classroom deserves the spotlight.",
-      "Students from Civil Engineering and Computing programs were recognized for First and Second Honors across year levels, celebrating excellence, grit, and the culture of achievement at NU Clark.",
-      "Congratulations to every shining star. Keep aiming higher.",
-    ],
-    images: [
-      {
-        src: "/events/ganting-pagal/cover.jpg",
-        alt: "Ganting Pagal academic honors ceremony at NU Clark",
-      },
-    ],
-    gallery: [
-      {
-        title: "Civil Engineering honors",
-        items: [
-          {
-            src: "/events/ganting-pagal/civil-1st-first-honors.jpg",
-            alt: "Civil Engineering 1st year First Honors",
-            caption: "1st year · First Honors",
-          },
-          {
-            src: "/events/ganting-pagal/civil-1st-second-honors-a.jpg",
-            alt: "Civil Engineering 1st year Second Honors",
-            caption: "1st year · Second Honors",
-          },
-          {
-            src: "/events/ganting-pagal/civil-1st-second-honors-b.jpg",
-            alt: "Civil Engineering 1st year Second Honors",
-            caption: "1st year · Second Honors",
-          },
-          {
-            src: "/events/ganting-pagal/civil-2nd-first-honors.jpg",
-            alt: "Civil Engineering 2nd year First Honors",
-            caption: "2nd year · First Honors",
-          },
-          {
-            src: "/events/ganting-pagal/civil-2nd-second-honors.jpg",
-            alt: "Civil Engineering 2nd year Second Honors",
-            caption: "2nd year · Second Honors",
-          },
-          {
-            src: "/events/ganting-pagal/civil-4th-first-honors.jpg",
-            alt: "Civil Engineering 4th year First Honors",
-            caption: "4th year · First Honors",
-          },
-          {
-            src: "/events/ganting-pagal/civil-4th-second-honors.jpg",
-            alt: "Civil Engineering 4th year Second Honors",
-            caption: "4th year · Second Honors",
-          },
-        ],
-      },
-      {
-        title: "Computing honors",
-        items: [
-          {
-            src: "/events/ganting-pagal/comp-1st-first-honors.jpg",
-            alt: "Computing 1st year First Honors",
-            caption: "1st year · First Honors",
-          },
-          {
-            src: "/events/ganting-pagal/comp-1st-second-honors.jpg",
-            alt: "Computing 1st year Second Honors",
-            caption: "1st year · Second Honors",
-          },
-          {
-            src: "/events/ganting-pagal/comp-2nd-first-honors.jpg",
-            alt: "Computing 2nd year First Honors",
-            caption: "2nd year · First Honors",
-          },
-          {
-            src: "/events/ganting-pagal/comp-2nd-second-honors.jpg",
-            alt: "Computing 2nd year Second Honors",
-            caption: "2nd year · Second Honors",
-          },
-          {
-            src: "/events/ganting-pagal/comp-3rd-first-honors.jpg",
-            alt: "Computing 3rd year First Honors",
-            caption: "3rd year · First Honors",
-          },
-          {
-            src: "/events/ganting-pagal/comp-3rd-second-honors.jpg",
-            alt: "Computing 3rd year Second Honors",
-            caption: "3rd year · Second Honors",
-          },
-          {
-            src: "/events/ganting-pagal/comp-4th-first-honors.jpg",
-            alt: "Computing 4th year First Honors",
-            caption: "4th year · First Honors",
-          },
-          {
-            src: "/events/ganting-pagal/comp-4th-second-honors.jpg",
-            alt: "Computing 4th year Second Honors",
-            caption: "4th year · Second Honors",
-          },
-        ],
-      },
-    ],
-    hashtags: HASHTAGS,
   },
 
   {

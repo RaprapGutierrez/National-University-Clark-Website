@@ -1,176 +1,243 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import AcademicsBanner from "@/components/AcademicsBanner";
+import EventCard from "@/components/events/EventCard";
 import Reveal from "@/components/Reveal";
 import SectionTitle from "@/components/SectionTitle";
-import { PanelShapes } from "@/components/Shapes";
-import {
-  OFFICE_HOURS,
-  quickLinks,
-  serviceGroups,
-  servicesIntro,
-} from "@/lib/services";
+import { events, eventStatus, manilaToday, type EventPost } from "@/lib/events";
+
+// Re-check the date every 10 minutes so "Done" and "Happening today" stay correct
+export const revalidate = 600;
 
 export const metadata: Metadata = {
-  title: "Services | NU Clark Student Life",
+  title: "Events | NU Clark Student Life",
   description:
-    "Guidance, admissions, registrar, treasury, clinic, ITSO, SDAO, and other student support offices at NU Clark.",
+    "Keep up with what's happening at NU Clark, from workshops and assemblies to Christmas celebrations and Paskung KabaleNU.",
 };
 
 const crumbs = [
   { label: "Home", href: "/" },
   { label: "Student Life", href: "/student-life" },
-  { label: "Services" },
+  { label: "Events" },
 ];
 
-export default function ServicesPage() {
+// Day-by-day plan shown in the Paskung KabaleNU section. Edit here if dates change.
+const paskoDays = [
+  {
+    iso: "2026-12-01",
+    day: "Dec 1",
+    items: ["Parol Making Contest", "Bibingka Fest", "PAWSkung Tiangge"],
+  },
+  {
+    iso: "2026-12-02",
+    day: "Dec 2",
+    items: ["12 Days of Christmas Hunt", "PAWSkung Tiangge"],
+  },
+  { iso: "2026-12-03", day: "Dec 3", items: ["PAWSkung Tiangge"] },
+  {
+    iso: "2026-12-04",
+    day: "Dec 4",
+    items: ["Paskong All-Out", "PAWSkung Tiangge"],
+  },
+];
+
+const isPasko = (e: EventPost) =>
+  e.hashtags?.includes("#PaskungKabaleNU2026") ?? false;
+
+export default function EventsPage() {
+  const today = manilaToday();
+
+  // Events that are happening today or still ahead, in the order of lib/events.ts
+  const current = events.filter((e) => {
+    const s = eventStatus(e, today);
+    return s === "today" || s === "upcoming";
+  });
+  // Everything that is done, plus recaps and highlights
+  const past = events.filter((e) => {
+    const s = eventStatus(e, today);
+    return s === "done" || s === "none";
+  });
+
+  const featured =
+    current.find((e) => eventStatus(e, today) === "today") ?? current[0];
+  const featuredIsToday = featured
+    ? eventStatus(featured, today) === "today"
+    : false;
+  const rest = current.filter((e) => e !== featured);
+  const pasko = rest.filter(isPasko);
+  const otherUpcoming = rest.filter((e) => !isPasko(e));
+
+  const jumps = [
+    featured && { label: "Featured", href: "#featured" },
+    pasko.length > 0 && {
+      label: "Paskung KabaleNU",
+      href: "#paskung-kabalenu",
+    },
+    otherUpcoming.length > 0 && {
+      label: "More upcoming",
+      href: "#more-upcoming",
+    },
+    past.length > 0 && { label: "Past events", href: "#highlights" },
+  ].filter(Boolean) as { label: string; href: string }[];
+
   return (
     <>
       <AcademicsBanner
-        title="Services"
-        subtitle={servicesIntro.lead}
+        title="Events"
+        subtitle="Workshops, assemblies, Christmas on campus, and moments that bring Nationalians together."
         label="Student Life"
         crumbs={crumbs}
       />
 
       <main className="pb-16">
-        <section className="relative isolate overflow-hidden border-b border-line bg-navy text-white">
-          <PanelShapes />
-          <div className="relative z-10 mx-auto flex max-w-6xl flex-col gap-6 px-4 py-10 sm:px-5 sm:py-12 lg:flex-row lg:items-end lg:justify-between">
-            <div className="max-w-2xl">
-              <p className="text-sm font-bold uppercase tracking-[0.2em] text-gold">
-                Office hours
-              </p>
-              <h2 className="mt-2 text-2xl font-extrabold">
-                {servicesIntro.title}
-              </h2>
-              <p className="mt-3 text-white/85">{OFFICE_HOURS}</p>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {quickLinks.map((l) => (
-                <Link
-                  key={l.href}
-                  href={l.href}
-                  className="rounded-full border border-white/30 bg-white/10 px-4 py-2 text-sm font-bold text-white transition hover:bg-gold hover:text-navy"
+        {/* Jump links */}
+        <nav
+          aria-label="On this page"
+          className="sticky top-0 z-20 border-b border-line bg-white/90 backdrop-blur"
+        >
+          <ul className="mx-auto flex max-w-6xl gap-2 overflow-x-auto px-4 py-3 sm:px-5">
+            {jumps.map((j) => (
+              <li key={j.href} className="shrink-0">
+                <a
+                  href={j.href}
+                  className="inline-flex rounded-full border border-line bg-white px-4 py-1.5 text-sm font-bold text-navy transition hover:border-navy hover:bg-navy hover:text-white"
                 >
-                  {l.label}
-                </Link>
-              ))}
-            </div>
-          </div>
-        </section>
+                  {j.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
 
-        <div className="mx-auto max-w-6xl space-y-14 px-4 py-10 sm:px-5 sm:py-14">
-          {serviceGroups.map((group, gi) => (
-            <section key={group.id} id={group.id}>
+        {/* Featured */}
+        {featured && (
+          <section
+            id="featured"
+            className="scroll-mt-16 border-b border-line bg-gradient-to-b from-navy/[0.06] to-transparent"
+          >
+            <div className="mx-auto max-w-6xl px-4 py-10 sm:px-5 sm:py-12">
               <SectionTitle
-                kicker={`0${gi + 1}`}
-                title={group.title}
-                text={group.text}
+                kicker={featuredIsToday ? "Happening today" : "Coming up"}
+                title="Featured event"
+                text={
+                  featuredIsToday
+                    ? "Don't miss what's on campus right now."
+                    : "Mark your calendar for what's next."
+                }
               />
-              <div className="grid items-start gap-4 md:grid-cols-2">
-                {group.offices.map((office, i) => (
-                  <Reveal key={office.title} delay={(i % 2) * 80}>
-                    <article className="group flex h-full gap-4 border-l-4 border-gold bg-white p-5 shadow-[0_16px_40px_-30px_rgba(31,47,122,0.5)] transition hover:-translate-y-0.5 hover:shadow-[0_20px_48px_-28px_rgba(31,47,122,0.55)] sm:p-6">
-                      <span
-                        aria-hidden
-                        className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-navy text-sm font-extrabold tracking-wide text-gold"
-                      >
-                        {office.short}
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <h3 className="text-lg font-extrabold text-navy">
-                          {office.title}
-                        </h3>
-                        <p className="mt-2 text-sm leading-relaxed text-slate">
-                          {office.text}
-                        </p>
+              <Reveal>
+                <EventCard event={featured} featured />
+              </Reveal>
+            </div>
+          </section>
+        )}
 
-                        {(office.location || office.hours) && (
-                          <div className="mt-3 space-y-0.5 text-sm text-navy">
-                            {office.location && (
-                              <p>
-                                <span className="font-bold">Location:</span>{" "}
-                                {office.location}
-                              </p>
-                            )}
-                            {office.hours?.map((h) => (
-                              <p key={h}>
-                                <span className="font-bold">Hours:</span> {h}
-                              </p>
-                            ))}
-                          </div>
-                        )}
+        {/* Paskung KabaleNU */}
+        {pasko.length > 0 && (
+          <section
+            id="paskung-kabalenu"
+            className="scroll-mt-16 bg-navy text-white"
+          >
+            <div className="mx-auto max-w-6xl px-4 py-12 sm:px-5 sm:py-16">
+              <p className="text-sm font-bold uppercase tracking-[0.2em] text-gold">
+                December 1–4, 2026
+              </p>
+              <h2 className="mt-2 text-3xl font-extrabold sm:text-4xl">
+                Paskung KabaleNU 2026
+              </h2>
+              <p className="mt-3 max-w-2xl text-white/85">
+                Four days of contests, games, and Christmas cheer. Here is the
+                plan at a glance.
+              </p>
 
-                        {office.services && office.services.length > 0 && (
-                          <div className="mt-4">
-                            <p className="text-xs font-bold uppercase tracking-[0.18em] text-royal">
-                              Services
-                            </p>
-                            <ul className="mt-2 space-y-2">
-                              {office.services.map((s) => (
-                                <li key={s.name} className="flex gap-2 text-sm">
-                                  <span
-                                    aria-hidden
-                                    className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-gold"
-                                  />
-                                  <span>
-                                    <span className="font-bold text-navy">
-                                      {s.name}
-                                    </span>
-                                    {s.text && (
-                                      <span className="text-slate">
-                                        {" "}
-                                        — {s.text}
-                                      </span>
-                                    )}
-                                  </span>
-                                </li>
-                              ))}
-                            </ul>
-                          </div>
-                        )}
-
-                        <div className="mt-4 space-y-1 text-sm">
-                          {office.email && (
-                            <p>
-                              <a
-                                className="font-bold text-royal underline-offset-2 hover:underline"
-                                href={`mailto:${office.email}`}
-                              >
-                                {office.email}
-                              </a>
-                            </p>
-                          )}
-                          {office.phone && (
-                            <p className="font-semibold text-navy">
-                              {office.phone}
-                            </p>
-                          )}
-                          {office.facebook && (
-                            <p className="font-semibold text-navy">
-                              Facebook: {office.facebook}
-                            </p>
-                          )}
-                        </div>
-                        {office.href && (
-                          <a
-                            href={office.href}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="mt-4 inline-flex rounded-full bg-navy px-4 py-2 text-sm font-bold text-white transition group-hover:bg-royal"
+              <ol className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                {paskoDays.map(({ iso, day, items }) => {
+                  const isToday = iso === today;
+                  const isDone = iso < today;
+                  return (
+                    <li
+                      key={iso}
+                      className={`border-t-4 p-4 ${
+                        isToday
+                          ? "border-gold bg-gold/20 ring-2 ring-gold"
+                          : isDone
+                            ? "border-white/30 bg-white/5 opacity-60"
+                            : "border-gold bg-white/10"
+                      }`}
+                    >
+                      <p className="flex items-center justify-between gap-2 text-2xl font-extrabold text-gold">
+                        {day}
+                        {(isToday || isDone) && (
+                          <span
+                            className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider ${
+                              isToday
+                                ? "bg-gold text-navy"
+                                : "bg-white/20 text-white"
+                            }`}
                           >
-                            {office.hrefLabel ?? "Learn more"} →
-                          </a>
+                            {isToday ? "Today" : "Done"}
+                          </span>
                         )}
-                      </div>
-                    </article>
+                      </p>
+                      <ul className="mt-2 space-y-1 text-sm text-white/90">
+                        {items.map((item) => (
+                          <li key={item}>{item}</li>
+                        ))}
+                      </ul>
+                    </li>
+                  );
+                })}
+              </ol>
+
+              <div className="mt-10 grid gap-5 lg:grid-cols-2">
+                {pasko.map((e, i) => (
+                  <Reveal key={e.slug} delay={(i % 2) * 80}>
+                    <EventCard event={e} compact />
                   </Reveal>
                 ))}
               </div>
-            </section>
-          ))}
-        </div>
+            </div>
+          </section>
+        )}
+
+        {/* Other upcoming */}
+        {otherUpcoming.length > 0 && (
+          <section
+            id="more-upcoming"
+            className="mx-auto max-w-6xl scroll-mt-16 px-4 py-10 sm:px-5 sm:py-12"
+          >
+            <SectionTitle
+              kicker="Calendar"
+              title="More upcoming"
+              text="Other programs still ahead."
+            />
+            <div className="grid gap-5 lg:grid-cols-2">
+              {otherUpcoming.map((e, i) => (
+                <Reveal key={e.slug} delay={(i % 2) * 80}>
+                  <EventCard event={e} compact />
+                </Reveal>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* Past */}
+        <section
+          id="highlights"
+          className="mx-auto max-w-6xl scroll-mt-16 px-4 py-10 sm:px-5 sm:py-12"
+        >
+          <SectionTitle
+            kicker="Campus life"
+            title="Past events & highlights"
+            text="Events that are done, plus recent ceremonies, assemblies, and celebrations at NU Clark."
+          />
+          <div className="space-y-6">
+            {past.map((e, i) => (
+              <Reveal key={e.slug} delay={(i % 3) * 60}>
+                <EventCard event={e} />
+              </Reveal>
+            ))}
+          </div>
+        </section>
       </main>
     </>
   );
