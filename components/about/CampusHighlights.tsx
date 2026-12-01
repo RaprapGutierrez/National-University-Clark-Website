@@ -114,7 +114,7 @@ const views: View[] = [
   },
 ];
 
-const AUTO_MS = 1000;
+const AUTO_MS = 5000;
 
 export function CampusHighlights() {
   const group = useId();
@@ -179,7 +179,7 @@ export function CampusHighlights() {
           role="group"
           aria-roledescription="carousel"
           aria-label={`${view.name} photos`}
-          className="relative aspect-[16/9] overflow-hidden bg-[#101f44]"
+          className="relative aspect-[4/3] overflow-hidden bg-[#101f44]"
           onMouseEnter={() => setPaused(true)}
           onMouseLeave={() => setPaused(false)}
           onFocus={(event) => {
@@ -202,7 +202,7 @@ export function CampusHighlights() {
           {/* key resets the track when the tab changes */}
           <div
             key={view.name}
-            className="flex h-full transition-transform duration-300 ease-out motion-reduce:transition-none"
+            className="flex h-full transition-transform duration-700 ease-out motion-reduce:transition-none"
             style={{ transform: `translateX(-${index * 100}%)` }}
           >
             {view.slides.map((slide, i) => (
@@ -216,11 +216,19 @@ export function CampusHighlights() {
               >
                 <Image
                   src={slide.src}
+                  alt=""
+                  aria-hidden="true"
+                  fill
+                  sizes="120px"
+                  className="scale-125 object-cover opacity-70 blur-2xl"
+                />
+                <Image
+                  src={slide.src}
                   alt={slide.alt}
                   fill
                   preload={selected === 0 && i === 0}
                   sizes="(min-width: 1232px) 660px, (min-width: 768px) 57vw, 100vw"
-                  className={`object-cover ${view.position}`}
+                  className="object-contain"
                 />
               </div>
             ))}
@@ -228,22 +236,12 @@ export function CampusHighlights() {
 
           {multiple && (
             <>
-              <button
-                type="button"
-                aria-label="Previous photo"
-                onClick={() => go(-1)}
-                className="absolute top-1/2 left-2 grid size-10 -translate-y-1/2 place-items-center bg-[#101f55]/80 text-white transition-colors hover:bg-[#101f55] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+              <span
+                aria-hidden="true"
+                className="absolute right-2 bottom-2 bg-[#101f55]/80 px-2.5 py-1 text-xs font-semibold tabular-nums"
               >
-                <AboutIcon name="arrow-left" className="size-5" />
-              </button>
-              <button
-                type="button"
-                aria-label="Next photo"
-                onClick={() => go(1)}
-                className="absolute top-1/2 right-2 grid size-10 -translate-y-1/2 place-items-center bg-[#101f55]/80 text-white transition-colors hover:bg-[#101f55] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
-              >
-                <AboutIcon name="arrow-right" className="size-5" />
-              </button>
+                {index + 1} / {total}
+              </span>
               <span
                 aria-hidden="true"
                 className="absolute right-2 bottom-2 bg-[#101f55]/80 px-2.5 py-1 text-xs font-semibold tabular-nums"
