@@ -2,6 +2,7 @@ import Image from "next/image";
 import { Icon } from "@/components/Icon";
 import ImageLightbox from "@/components/events/ImageLightbox";
 import { eventStatus, type EventPost } from "@/lib/events";
+import AutoCarousel from "@/components/events/AutoCarousel";
 
 const MONTHS: Record<string, string> = {
   january: "Jan",
@@ -50,6 +51,10 @@ export default function EventCard({
   const videoOnly = !hasImages && !!event.video && !event.videoSrc;
   // Registration buttons make no sense once the event is over
   const links = done ? [] : (event.links ?? []);
+
+  // Events that show an auto-playing carousel instead of the photo gallery dropdown
+  const isCarousel = /light(ing|ning)/i.test(event.title);
+  const galleryItems = (event.gallery ?? []).flatMap((g) => g.items);
 
   return (
     <article
@@ -342,7 +347,17 @@ export default function EventCard({
         )}
       </div>
 
-      {event.gallery && event.gallery.length > 0 && (
+      {isCarousel && galleryItems.length > 0 && (
+        <div
+          className={`border-t p-5 sm:p-7 ${
+            dark ? "border-white/15" : "border-line"
+          }`}
+        >
+          <AutoCarousel items={galleryItems} dark={dark} />
+        </div>
+      )}
+
+      {!isCarousel && event.gallery && event.gallery.length > 0 && (
         <details
           className={`group border-t ${
             dark

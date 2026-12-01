@@ -96,7 +96,7 @@ export const events: EventPost[] = [
         alt: "Christmas Tree Lighting Ceremony at NU Clark",
       },
     ],
-    // More pictures: tree-lighting-02.jpg to tree-lighting-25.jpg
+    // More pictures: tree-lighting-02.jpg to tree-lighting-25.jpg (shown as an auto carousel)
     gallery: [
       {
         title: "More photos",
@@ -174,6 +174,8 @@ export const events: EventPost[] = [
 
   {
     slug: "paskung-kabalenu-prizes",
+    start: "2026-12-01",
+    end: "2026-12-04",
     tag: "Upcoming event",
     title:
       "Paskung KabaleNU 2026 Just Got a Whole Lot Brighter, and Significantly More Rewarding!",
@@ -216,6 +218,7 @@ export const events: EventPost[] = [
 
   {
     slug: "paskong-pelikula",
+    start: "2026-11-30",
     tag: "Upcoming event",
     title: "Paskong Pelikula",
     date: "Deadline: November 30, 2026",
@@ -235,6 +238,7 @@ export const events: EventPost[] = [
 
   {
     slug: "parol-making-contest",
+    start: "2026-12-01",
     tag: "Upcoming event",
     title: "Parol Making Contest",
     date: "December 1, 2026",
@@ -254,6 +258,7 @@ export const events: EventPost[] = [
 
   {
     slug: "bibingka-fest",
+    start: "2026-12-01",
     tag: "Upcoming event",
     title: "Bibingka Fest",
     date: "December 1, 2026",
@@ -273,6 +278,8 @@ export const events: EventPost[] = [
 
   {
     slug: "pawskung-tiangge",
+    start: "2026-12-01",
+    end: "2026-12-04",
     tag: "Upcoming event",
     title: "PAWSkung Tiangge",
     date: "December 1–4, 2026",
@@ -291,6 +298,7 @@ export const events: EventPost[] = [
 
   {
     slug: "12-days-of-christmas-hunt",
+    start: "2026-12-02",
     tag: "Upcoming event",
     title: "The 12 Days of Christmas Hunt",
     date: "December 2, 2026",
@@ -311,6 +319,7 @@ export const events: EventPost[] = [
 
   {
     slug: "paskong-all-out",
+    start: "2026-12-04",
     tag: "Upcoming event",
     title: "Paskong All-Out",
     date: "December 4, 2026",
