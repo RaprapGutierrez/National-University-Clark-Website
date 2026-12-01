@@ -1,8 +1,8 @@
 import Image from "next/image";
 import { Icon } from "@/components/Icon";
 import ImageLightbox from "@/components/events/ImageLightbox";
-import { eventStatus, type EventPost } from "@/lib/events";
 import AutoCarousel from "@/components/events/AutoCarousel";
+import { eventStatus, type EventPost } from "@/lib/events";
 
 const MONTHS: Record<string, string> = {
   january: "Jan",
@@ -52,9 +52,14 @@ export default function EventCard({
   // Registration buttons make no sense once the event is over
   const links = done ? [] : (event.links ?? []);
 
-  // Events that show an auto-playing carousel instead of the photo gallery dropdown
-  const isCarousel = /light(ing|ning)/i.test(event.title);
-  const galleryItems = (event.gallery ?? []).flatMap((g) => g.items);
+  // This event shows an auto-playing carousel (main picture + all gallery photos)
+  // in the picture column instead of the thumbnail and the photo gallery dropdown.
+  const isCarousel = event.slug === "christmas-tree-lighting-ceremony";
+  const galleryItems = [
+    ...(event.images ?? []),
+    ...(event.gallery ?? []).flatMap((g) => g.items),
+  ];
+  const showCarousel = isCarousel && galleryItems.length > 0;
 
   return (
     <article
@@ -69,7 +74,7 @@ export default function EventCard({
     >
       <div
         className={`grid gap-6 p-5 sm:gap-8 sm:p-7 ${
-          hasImages || videoOnly
+          hasImages || videoOnly || showCarousel
             ? featured
               ? "lg:grid-cols-[1.1fr_0.9fr]"
               : "lg:grid-cols-[1fr_0.85fr]"
@@ -287,8 +292,17 @@ export default function EventCard({
           )}
         </div>
 
-        {/* Pictures: shown at their own shape, never cropped. Click opens a modal, not a new tab. */}
-        {hasImages && (
+        {/* Pictures: carousel for the tree lighting, otherwise the normal thumbnails.
+            Click opens a modal, not a new tab. */}
+        {showCarousel ? (
+          <div className="min-w-0 content-start">
+            <AutoCarousel
+              items={galleryItems}
+              dark={dark}
+              aspectClass="aspect-square"
+            />
+          </div>
+        ) : hasImages ? (
           <div className="grid grid-cols-2 content-start gap-3">
             {images.map((img, i) => {
               const big = images.length !== 2 && i === 0;
@@ -320,7 +334,7 @@ export default function EventCard({
               );
             })}
           </div>
-        )}
+        ) : null}
 
         {/* Video-only posts get a play panel instead of a picture */}
         {videoOnly && event.video && (
@@ -347,16 +361,7 @@ export default function EventCard({
         )}
       </div>
 
-      {isCarousel && galleryItems.length > 0 && (
-        <div
-          className={`border-t p-5 sm:p-7 ${
-            dark ? "border-white/15" : "border-line"
-          }`}
-        >
-          <AutoCarousel items={galleryItems} dark={dark} />
-        </div>
-      )}
-
+      {/* Photo gallery dropdown for every event except the carousel one */}
       {!isCarousel && event.gallery && event.gallery.length > 0 && (
         <details
           className={`group border-t ${

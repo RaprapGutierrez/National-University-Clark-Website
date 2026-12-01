@@ -10,10 +10,13 @@ export default function AutoCarousel({
   items,
   interval = 4000,
   dark = false,
+  aspectClass = "aspect-[4/3] sm:aspect-video",
 }: {
   items: Item[];
   interval?: number;
   dark?: boolean;
+  /** Tailwind aspect classes for the picture frame */
+  aspectClass?: string;
 }) {
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -28,6 +31,8 @@ export default function AutoCarousel({
 
   const go = (i: number) => setIndex((i + count) % count);
   const current = items[index];
+  const useDots = count > 1 && count <= 8;
+  const useCounter = count > 8;
 
   return (
     <div
@@ -39,32 +44,42 @@ export default function AutoCarousel({
       aria-roledescription="carousel"
       aria-label="Photo carousel"
     >
-      <div className="relative aspect-[4/3] overflow-hidden rounded-2xl border-2 border-gold bg-black sm:aspect-video">
-        {items.map((img, i) => (
-          <div
-            key={img.src}
-            inert={i !== index}
-            aria-hidden={i !== index}
-            className={`absolute inset-0 transition-opacity duration-700 motion-reduce:transition-none ${
-              i === index ? "opacity-100" : "pointer-events-none opacity-0"
-            }`}
-          >
-            <ImageLightbox
-              src={img.src}
-              alt={img.alt}
-              className="relative block h-full w-full"
+      <div
+        className={`relative ${aspectClass} overflow-hidden rounded-2xl border-2 border-gold bg-black`}
+      >
+        {items.map((img, i) => {
+          // Only render the current slide and its neighbours so we don't load every photo at once
+          const near =
+            i === index ||
+            i === (index + 1) % count ||
+            i === (index - 1 + count) % count;
+          if (!near) return null;
+          return (
+            <div
+              key={img.src}
+              inert={i !== index}
+              aria-hidden={i !== index}
+              className={`absolute inset-0 transition-opacity duration-700 motion-reduce:transition-none ${
+                i === index ? "opacity-100" : "pointer-events-none opacity-0"
+              }`}
             >
-              <Image
+              <ImageLightbox
                 src={img.src}
                 alt={img.alt}
-                fill
-                sizes="(min-width: 1152px) 1100px, 100vw"
-                draggable={false}
-                className="select-none object-contain"
-              />
-            </ImageLightbox>
-          </div>
-        ))}
+                className="relative block h-full w-full"
+              >
+                <Image
+                  src={img.src}
+                  alt={img.alt}
+                  fill
+                  sizes="(min-width: 1024px) 480px, 100vw"
+                  draggable={false}
+                  className="select-none object-contain"
+                />
+              </ImageLightbox>
+            </div>
+          );
+        })}
 
         {count > 1 && (
           <>
@@ -95,9 +110,11 @@ export default function AutoCarousel({
             dark ? "text-white/80" : "text-slate"
           }`}
         >
-          {current.caption}
+          {/* With many photos the counter is enough, so skip the caption */}
+          {useCounter ? "" : current.caption}
         </p>
-        {count > 1 && (
+
+        {useDots && (
           <div className="flex shrink-0 gap-1.5">
             {items.map((img, i) => (
               <button
@@ -116,6 +133,16 @@ export default function AutoCarousel({
               />
             ))}
           </div>
+        )}
+
+        {useCounter && (
+          <p
+            className={`shrink-0 text-sm font-bold ${
+              dark ? "text-gold" : "text-navy"
+            }`}
+          >
+            {index + 1} / {count}
+          </p>
         )}
       </div>
     </div>
