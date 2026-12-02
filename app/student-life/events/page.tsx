@@ -3,7 +3,11 @@ import AcademicsBanner from "@/components/AcademicsBanner";
 import EventCard from "@/components/events/EventCard";
 import Reveal from "@/components/Reveal";
 import SectionTitle from "@/components/SectionTitle";
-import { events as staticEvents, isUpcoming, type EventPost } from "@/lib/events";
+import {
+  events as staticEvents,
+  isUpcoming,
+  type EventPost,
+} from "@/lib/events";
 import { getPublishedEvents } from "@/lib/cms/public";
 
 export const metadata: Metadata = {
@@ -12,7 +16,7 @@ export const metadata: Metadata = {
     "Keep up with what's happening at NU Clark, from workshops and assemblies to Christmas celebrations and Paskung KabaleNU.",
 };
 
-export const revalidate = 60;
+export const dynamic = "force-dynamic";
 
 const crumbs = [
   { label: "Home", href: "/" },
