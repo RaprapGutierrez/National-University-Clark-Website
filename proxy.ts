@@ -145,9 +145,23 @@ export async function proxy(request: NextRequest) {
     );
   }
 
-  // Admin UI: staff only. Everyone else gets a plain 404 — no login tease.
+  // Admin UI: staff only. Guests go to sign-in; signed-in non-staff stay opaque.
   if (adminUi) {
-    if (!userId || !isStaff) {
+    if (!userId) {
+      const url = request.nextUrl.clone();
+      url.pathname = "/admin/login";
+      url.search = "";
+      if (pathname !== "/admin") {
+        url.searchParams.set("next", pathname);
+      }
+      return withNoIndex(
+        copySessionCookies(
+          sessionResponse,
+          secure(request, NextResponse.redirect(url), { isAdmin: true }),
+        ),
+      );
+    }
+    if (!isStaff) {
       return notFoundResponse(request, sessionResponse);
     }
     return withNoIndex(

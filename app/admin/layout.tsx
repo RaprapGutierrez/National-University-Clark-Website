@@ -50,9 +50,17 @@ export default async function AdminLayout({
   }
 
   const session = await getStaffSession();
-  // Students / random visitors / signed-in non-staff → identical 404.
+  // Guests → login. Signed-in students / non-staff → identical 404.
   if (!session) {
-    notFound();
+    const next =
+      pathname.startsWith("/admin") && pathname !== "/admin/login"
+        ? pathname
+        : "/admin";
+    redirect(
+      next === "/admin"
+        ? "/admin/login"
+        : `/admin/login?next=${encodeURIComponent(next)}`,
+    );
   }
 
   return <AdminShell session={session}>{children}</AdminShell>;
