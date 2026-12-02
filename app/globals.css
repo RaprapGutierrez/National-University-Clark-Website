@@ -99,12 +99,80 @@ body {
   animation: adminGoldSweep 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+@keyframes adminStepIn {
+  from {
+    opacity: 0;
+    transform: translateX(18px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+@keyframes adminPulseRing {
+  0% {
+    box-shadow: 0 0 0 0 rgba(245, 197, 24, 0.45);
+  }
+  70% {
+    box-shadow: 0 0 0 14px rgba(245, 197, 24, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(245, 197, 24, 0);
+  }
+}
+
+@keyframes adminProgressFill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes adminSuccessPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.admin-step-in {
+  animation: adminStepIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.admin-pulse-ring {
+  animation: adminPulseRing 1.8s ease-out infinite;
+}
+
+.admin-progress-fill {
+  transform-origin: left center;
+  animation: adminProgressFill 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.admin-success-pop {
+  animation: adminSuccessPop 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .fade-rise,
   .admin-fade,
   .admin-fade-delay,
   .admin-fade-delay-2,
-  .admin-gold-sweep {
+  .admin-gold-sweep,
+  .admin-step-in,
+  .admin-pulse-ring,
+  .admin-progress-fill,
+  .admin-success-pop {
     animation: none !important;
   }
 }

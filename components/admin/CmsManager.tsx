@@ -1,7 +1,6 @@
 "use client";
 
 import { adminFetch } from "@/lib/admin/admin-fetch";
-
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
@@ -12,6 +11,8 @@ import {
   AdminAlert,
   AdminPanel,
   AdminPanelTitle,
+  CoachNote,
+  GuideSteps,
   dangerBtnClass,
   fieldClass,
   labelClass,
@@ -20,16 +21,13 @@ import {
 } from "@/components/admin/ui";
 
 type ListResponse = { items: CmsEntry[]; count: number };
-
 type MediaPick = {
   id: string;
   url: string;
   filename: string;
   mime_type: string | null;
 };
-
 type FriendlyKind = "news" | "event" | "page";
-
 type StoryBody = {
   tag?: string;
   date?: string;
@@ -45,29 +43,40 @@ type StoryBody = {
   blocks?: unknown[];
 };
 
+const WIZARD_STEPS = [
+  { id: "choose", label: "Choose", hint: "What are you posting?" },
+  { id: "write", label: "Write", hint: "Title and story" },
+  { id: "photo", label: "Photo", hint: "Optional picture" },
+  { id: "publish", label: "Publish", hint: "Review and go live" },
+];
+
 const KIND_OPTIONS: Array<{
   id: FriendlyKind;
   title: string;
   text: string;
   where: string;
+  image: string;
 }> = [
   {
     id: "news",
     title: "News story",
-    text: "Announcements, awards, and campus updates.",
-    where: "News page",
+    text: "Share an announcement, award, or campus update.",
+    where: "Shows on the News page",
+    image: "/about/hero/campus-02.jpg",
   },
   {
     id: "event",
     title: "Campus event",
-    text: "Workshops, assemblies, and celebrations.",
-    where: "Events page",
+    text: "Post a workshop, assembly, or celebration.",
+    where: "Shows on Events",
+    image: "/community/cover.jpg",
   },
   {
     id: "page",
     title: "Website page",
     text: "Update text on an existing campus page.",
-    where: "Chosen page",
+    where: "Updates a chosen page",
+    image: "/careers/campus-01.jpg",
   },
 ];
 
@@ -80,7 +89,7 @@ const FILTERS: Array<{ id: "all" | FriendlyKind; label: string }> = [
 
 const STATUS_FILTERS: Array<{ id: CmsStatus | "all"; label: string }> = [
   { id: "all", label: "Any status" },
-  { id: "draft", label: "Not published" },
+  { id: "draft", label: "Drafts" },
   { id: "published", label: "Live / scheduled" },
   { id: "archived", label: "Archived" },
 ];
@@ -102,7 +111,7 @@ function statusLabel(status: string, publishedAt?: string | null) {
     return "Live";
   }
   if (status === "archived") return "Archived";
-  return "Not published";
+  return "Draft";
 }
 
 function statusClass(status: string, publishedAt?: string | null) {
@@ -182,11 +191,12 @@ export function CmsManager() {
   const [pending, startTransition] = useTransition();
   const [mediaPicks, setMediaPicks] = useState<MediaPick[]>([]);
   const [showPhotoLink, setShowPhotoLink] = useState(false);
-  const [showSlugEdit, setShowSlugEdit] = useState(false);
   const [showExtras, setShowExtras] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [existingBlocks, setExistingBlocks] = useState<unknown[] | null>(null);
+  const [wizardStep, setWizardStep] = useState(0);
+  const [celebrate, setCelebrate] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const formTopRef = useRef<HTMLDivElement>(null);
 
@@ -217,6 +227,10 @@ export function CmsManager() {
     kind === "page" ? pageKey : autoSlug || "title",
     kind === "page" ? { contentKey: pageKey } : undefined,
   );
+
+  const canGoWrite = true;
+  const canGoPhoto = title.trim().length > 0;
+  const canGoPublish = title.trim().length > 0;
 
   async function load() {
     const params = new URLSearchParams();
@@ -261,9 +275,9 @@ export function CmsManager() {
   async function loadMediaPicks() {
     const res = await adminFetch("/api/media?limit=12");
     if (!res.ok) return;
-    const data = await res.json();
+    const json = await res.json();
     setMediaPicks(
-      (data.items as MediaPick[]).filter((m) =>
+      (json.items as MediaPick[]).filter((m) =>
         m.mime_type?.startsWith("image/"),
       ),
     );
@@ -296,6 +310,7 @@ export function CmsManager() {
     setScheduleLocal("");
     setShowExtras(false);
     setShowPreview(false);
+    setWizardStep(0);
   }
 
   function loadIntoForm(item: CmsEntry) {
@@ -357,8 +372,10 @@ export function CmsManager() {
     } else {
       setScheduleLocal("");
     }
-    setInfo(`Editing “${item.title}”. Save when you are done.`);
+    setInfo(`Editing “${item.title}”. Follow the steps, then save.`);
     setError(null);
+    setCelebrate(false);
+    setWizardStep(1);
     formTopRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
@@ -422,13 +439,16 @@ export function CmsManager() {
     startTransition(async () => {
       setError(null);
       setInfo(null);
+      setCelebrate(false);
 
       if (!title.trim()) {
-        setError("Please add a title.");
+        setError("Please add a title first.");
+        setWizardStep(1);
         return;
       }
       if (kind === "page" && !pageKey) {
         setError("Please choose which website page to update.");
+        setWizardStep(1);
         return;
       }
       if (mode === "schedule" && !scheduleLocal) {
@@ -445,7 +465,6 @@ export function CmsManager() {
       const entrySlug = kind === "page" ? pageKey : slug || title;
       const body = buildBody(lines);
       const metadata = kind === "page" ? { contentKey: pageKey } : {};
-
       const publishAt =
         mode === "schedule"
           ? toIsoFromLocal(scheduleLocal)
@@ -479,12 +498,13 @@ export function CmsManager() {
       }
 
       resetForm();
+      setCelebrate(true);
       if (mode === "schedule") {
         setInfo("Scheduled. It will appear on the website at the chosen time.");
       } else if (mode === "publish") {
-        setInfo("Saved and published. You can view it on the website.");
+        setInfo("Published. Visitors can read it on the website now.");
       } else {
-        setInfo("Saved as a draft. It is not on the website yet.");
+        setInfo("Draft saved. Come back anytime to finish and publish.");
       }
       await load();
     });
@@ -504,7 +524,7 @@ export function CmsManager() {
         return;
       }
       setImageUrl(data.item.url);
-      setInfo("Photo uploaded and attached to this story.");
+      setInfo("Photo attached. Continue to review when you are ready.");
       await loadMediaPicks();
     });
   }
@@ -514,18 +534,24 @@ export function CmsManager() {
     .map((p) => p.trim())
     .filter(Boolean);
 
+  const kindMeta = KIND_OPTIONS.find((k) => k.id === kind);
+
   return (
     <div className="space-y-8">
       <div ref={formTopRef}>
-        <AdminPanel className="admin-fade">
+        <AdminPanel className="admin-fade overflow-visible">
           <div className="mb-2 flex flex-wrap items-start justify-between gap-3">
             <AdminPanelTitle
-              kicker={editingId ? "Edit" : "Create"}
-              title={editingId ? "Edit this story" : "Add something new"}
+              kicker={editingId ? "Editing" : "Guided posting"}
+              title={
+                editingId
+                  ? "Update this story"
+                  : "Post something for the campus"
+              }
               text={
                 editingId
-                  ? "Update the fields below, then save a draft or publish."
-                  : "Pick a type, write in plain language, then save as a draft or publish."
+                  ? "Change what you need, then save a draft or publish again."
+                  : "Four easy steps. You can save a draft anytime — nothing goes live until you publish."
               }
             />
             {editingId ? (
@@ -534,198 +560,261 @@ export function CmsManager() {
                 className={secondaryBtnClass}
                 onClick={() => {
                   resetForm();
-                  setInfo("Started a new story.");
+                  setInfo("Started a new post.");
+                  setCelebrate(false);
                 }}
               >
-                New story
+                Start new instead
               </button>
             ) : null}
           </div>
 
-          <ol className="mb-6 grid gap-2 sm:grid-cols-3">
-            {[
-              "1. Choose a type",
-              "2. Write your content",
-              "3. Save or publish",
-            ].map((step) => (
-              <li
-                key={step}
-                className="rounded-2xl bg-mist px-4 py-3 text-sm font-bold text-navy"
-              >
-                {step}
-              </li>
-            ))}
-          </ol>
+          <GuideSteps
+            steps={WIZARD_STEPS}
+            current={wizardStep}
+            onSelect={(index) => {
+              if (index === 0) setWizardStep(0);
+              if (index === 1 && canGoWrite) setWizardStep(1);
+              if (index === 2 && canGoPhoto) setWizardStep(2);
+              if (index === 3 && canGoPublish) setWizardStep(3);
+            }}
+          />
 
-          <div className="grid gap-3 sm:grid-cols-3">
-            {KIND_OPTIONS.map((option) => {
-              const active = kind === option.id;
-              return (
+          {celebrate && info ? (
+            <div className="admin-success-pop mb-6">
+              <AdminAlert tone="success">{info}</AdminAlert>
+            </div>
+          ) : null}
+
+          {/* STEP 0 — Choose */}
+          {wizardStep === 0 ? (
+            <div className="admin-step-in" key="step-0">
+              <CoachNote>
+                Pick one card. News for updates, Event for dates and venues,
+                Page if you are updating an existing campus page.
+              </CoachNote>
+              <div className="grid gap-4 sm:grid-cols-3">
+                {KIND_OPTIONS.map((option) => {
+                  const active = kind === option.id;
+                  return (
+                    <button
+                      key={option.id}
+                      type="button"
+                      onClick={() => {
+                        setKind(option.id);
+                        setWizardStep(1);
+                      }}
+                      className={`group overflow-hidden rounded-3xl border text-left transition hover:-translate-y-1 hover:shadow-lg ${
+                        active
+                          ? "border-navy shadow-md ring-2 ring-gold"
+                          : "border-line bg-white"
+                      }`}
+                    >
+                      <div className="relative h-28 overflow-hidden bg-mist">
+                        <Image
+                          src={option.image}
+                          alt=""
+                          fill
+                          className="object-cover transition duration-500 group-hover:scale-105"
+                          sizes="(max-width: 640px) 100vw, 33vw"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-navy/70 to-transparent" />
+                        <p className="absolute bottom-3 left-4 text-sm font-extrabold text-white">
+                          {option.title}
+                        </p>
+                      </div>
+                      <div className="p-4">
+                        <p className="text-sm leading-relaxed text-slate">
+                          {option.text}
+                        </p>
+                        <p className="mt-3 text-[11px] font-extrabold uppercase tracking-wider text-royal">
+                          {option.where}
+                        </p>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="mt-6 text-center text-sm text-slate">
+                Already posted something? Scroll down to find and edit it.
+              </p>
+            </div>
+          ) : null}
+
+          {/* STEP 1 — Write */}
+          {wizardStep === 1 ? (
+            <div className="admin-step-in" key="step-1">
+              <CoachNote>
+                Write like you are telling a coworker. One clear title, then a
+                few short paragraphs. You can fix spelling later.
+              </CoachNote>
+              <div className="mb-4 inline-flex items-center gap-2 rounded-full bg-mist px-3 py-1.5 text-xs font-extrabold uppercase tracking-wider text-royal">
+                {kindMeta?.title ?? "Story"}
                 <button
-                  key={option.id}
                   type="button"
+                  className="text-navy underline"
+                  onClick={() => setWizardStep(0)}
                   disabled={Boolean(editingId)}
-                  onClick={() => setKind(option.id)}
-                  className={`rounded-2xl border p-4 text-left transition ${
-                    active
-                      ? "border-navy bg-navy text-white shadow-md"
-                      : "border-line bg-white hover:border-navy/30"
-                  } disabled:opacity-70`}
                 >
-                  <p className="font-extrabold">{option.title}</p>
-                  <p
-                    className={`mt-1 text-sm ${active ? "text-white/75" : "text-slate"}`}
-                  >
-                    {option.text}
-                  </p>
-                  <p
-                    className={`mt-3 text-xs font-bold uppercase tracking-wider ${
-                      active ? "text-gold" : "text-royal"
-                    }`}
-                  >
-                    Goes to {option.where}
-                  </p>
+                  Change
                 </button>
-              );
-            })}
-          </div>
+              </div>
 
-          <div className="mt-6 rounded-2xl bg-mist/70 px-4 py-3 text-sm text-slate">
-            After publishing, people will see this on{" "}
-            <span className="font-bold text-navy">{previewPath}</span>
-          </div>
-
-          <div className="mt-6 grid gap-5 sm:grid-cols-2">
-            <label className={`${labelClass} sm:col-span-2`}>
-              Title
-              <input
-                required
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                className={fieldClass}
-                placeholder={
-                  kind === "event"
-                    ? "Example: Christmas celebration on campus"
-                    : "Example: NU Clark wins recognition"
-                }
-              />
-            </label>
-
-            {kind === "page" ? (
-              <>
+              <div className="grid gap-5 sm:grid-cols-2">
                 <label className={`${labelClass} sm:col-span-2`}>
-                  Which page are you updating?
-                  <select
-                    value={pageKey}
-                    onChange={(e) => setPageKey(e.target.value)}
-                    className={fieldClass}
-                    disabled={Boolean(editingId)}
-                  >
-                    {pageChoices.map((p) => (
-                      <option key={p.key} value={p.key}>
-                        {p.label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className={`${labelClass} sm:col-span-2`}>
-                  Page text
-                  <textarea
-                    value={paragraphs}
-                    onChange={(e) => setParagraphs(e.target.value)}
-                    rows={6}
+                  Title
+                  <input
+                    required
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
                     className={fieldClass}
                     placeholder={
-                      "Write the page content.\n\nOne idea per line or paragraph."
+                      kind === "event"
+                        ? "Example: Christmas celebration on campus"
+                        : "Example: NU Clark wins recognition"
                     }
+                    autoFocus
                   />
                 </label>
-                <p className="sm:col-span-2 text-sm text-slate">
-                  This replaces the main text block on that page when published.
-                  Extra layout blocks added by a developer are kept.
+
+                {kind === "page" ? (
+                  <>
+                    <label className={`${labelClass} sm:col-span-2`}>
+                      Which page are you updating?
+                      <select
+                        value={pageKey}
+                        onChange={(e) => setPageKey(e.target.value)}
+                        className={fieldClass}
+                        disabled={Boolean(editingId)}
+                      >
+                        {pageChoices.map((p) => (
+                          <option key={p.key} value={p.key}>
+                            {p.label}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className={`${labelClass} sm:col-span-2`}>
+                      Page text
+                      <textarea
+                        value={paragraphs}
+                        onChange={(e) => setParagraphs(e.target.value)}
+                        rows={7}
+                        className={fieldClass}
+                        placeholder="Write the page content. One idea per paragraph."
+                      />
+                    </label>
+                  </>
+                ) : (
+                  <>
+                    <label className={labelClass}>
+                      Category
+                      <input
+                        value={category}
+                        onChange={(e) => setCategory(e.target.value)}
+                        className={fieldClass}
+                        placeholder="Campus, Recognition, Upcoming"
+                      />
+                    </label>
+                    <label className={labelClass}>
+                      Date to show
+                      <input
+                        type="date"
+                        value={displayDate}
+                        onChange={(e) => setDisplayDate(e.target.value)}
+                        className={fieldClass}
+                      />
+                    </label>
+                  </>
+                )}
+
+                {kind === "event" ? (
+                  <>
+                    <label className={`${labelClass} sm:col-span-2`}>
+                      Where is it?
+                      <input
+                        value={venue}
+                        onChange={(e) => setVenue(e.target.value)}
+                        className={fieldClass}
+                        placeholder="Main Lobby, Gym, Online"
+                      />
+                    </label>
+                    <label className={labelClass}>
+                      Starts
+                      <input
+                        type="datetime-local"
+                        value={startLocal}
+                        onChange={(e) => setStartLocal(e.target.value)}
+                        className={fieldClass}
+                      />
+                    </label>
+                    <label className={labelClass}>
+                      Ends
+                      <input
+                        type="datetime-local"
+                        value={endLocal}
+                        onChange={(e) => setEndLocal(e.target.value)}
+                        className={fieldClass}
+                      />
+                    </label>
+                  </>
+                ) : null}
+
+                {kind !== "page" ? (
+                  <label className={`${labelClass} sm:col-span-2`}>
+                    Story text
+                    <textarea
+                      value={paragraphs}
+                      onChange={(e) => setParagraphs(e.target.value)}
+                      rows={7}
+                      className={fieldClass}
+                      placeholder={
+                        "Write one idea per line.\n\nExample:\nStudents gathered for the opening program.\nFaculty and guests joined the celebration."
+                      }
+                    />
+                  </label>
+                ) : null}
+              </div>
+
+              <div className="mt-6 flex flex-wrap gap-3">
+                <button
+                  type="button"
+                  className={secondaryBtnClass}
+                  onClick={() => setWizardStep(0)}
+                  disabled={Boolean(editingId)}
+                >
+                  Back
+                </button>
+                <button
+                  type="button"
+                  className={primaryBtnClass}
+                  disabled={!canGoPhoto}
+                  onClick={() => setWizardStep(2)}
+                >
+                  Next: add a photo
+                </button>
+              </div>
+            </div>
+          ) : null}
+
+          {/* STEP 2 — Photo */}
+          {wizardStep === 2 ? (
+            <div className="admin-step-in" key="step-2">
+              <CoachNote>
+                Photos are optional. Upload from your computer, or tap a recent
+                photo. Skip if you do not have one yet.
+              </CoachNote>
+
+              <div className="rounded-3xl border-2 border-dashed border-navy/15 bg-mist/50 px-5 py-8 text-center">
+                <p className="text-base font-extrabold text-navy">
+                  Drop or choose a photo
                 </p>
-              </>
-            ) : (
-              <>
-                <label className={labelClass}>
-                  Category
-                  <input
-                    value={category}
-                    onChange={(e) => setCategory(e.target.value)}
-                    className={fieldClass}
-                    placeholder="Campus, Recognition, Upcoming"
-                  />
-                </label>
-                <label className={labelClass}>
-                  Date to show
-                  <input
-                    type="date"
-                    value={displayDate}
-                    onChange={(e) => setDisplayDate(e.target.value)}
-                    className={fieldClass}
-                  />
-                </label>
-              </>
-            )}
-
-            {kind === "event" ? (
-              <>
-                <label className={`${labelClass} sm:col-span-2`}>
-                  Where is it?
-                  <input
-                    value={venue}
-                    onChange={(e) => setVenue(e.target.value)}
-                    className={fieldClass}
-                    placeholder="Main Lobby, Gym, Online"
-                  />
-                </label>
-                <label className={labelClass}>
-                  Starts
-                  <input
-                    type="datetime-local"
-                    value={startLocal}
-                    onChange={(e) => setStartLocal(e.target.value)}
-                    className={fieldClass}
-                  />
-                </label>
-                <label className={labelClass}>
-                  Ends
-                  <input
-                    type="datetime-local"
-                    value={endLocal}
-                    onChange={(e) => setEndLocal(e.target.value)}
-                    className={fieldClass}
-                  />
-                </label>
-              </>
-            ) : null}
-
-            {kind !== "page" ? (
-              <label className={`${labelClass} sm:col-span-2`}>
-                Story text
-                <textarea
-                  value={paragraphs}
-                  onChange={(e) => setParagraphs(e.target.value)}
-                  rows={6}
-                  className={fieldClass}
-                  placeholder={
-                    "Write one idea per line.\n\nExample:\nStudents gathered for the opening program.\nFaculty and guests joined the celebration."
-                  }
-                />
-              </label>
-            ) : null}
-
-            <div className="sm:col-span-2">
-              <p className={labelClass}>Photo (optional)</p>
-              <p className="mt-1 text-sm text-slate">
-                Upload here, or pick a recent photo.
-              </p>
-              <div className="mt-3 flex flex-wrap gap-3">
+                <p className="mt-1 text-sm text-slate">JPG or PNG works best</p>
                 <input
                   ref={fileRef}
                   type="file"
                   accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
-                  className="block w-full max-w-md text-sm font-semibold text-navy file:mr-4 file:rounded-full file:border-0 file:bg-navy file:px-4 file:py-2 file:text-xs file:font-extrabold file:uppercase file:tracking-wider file:text-white"
+                  className="mx-auto mt-5 block w-full max-w-md text-sm font-semibold text-navy file:mr-4 file:rounded-full file:border-0 file:bg-navy file:px-4 file:py-2 file:text-xs file:font-extrabold file:uppercase file:tracking-wider file:text-white"
                   onChange={(e) => {
                     const file = e.target.files?.[0];
                     if (file) uploadInline(file);
@@ -733,40 +822,45 @@ export function CmsManager() {
                 />
                 <button
                   type="button"
-                  className={secondaryBtnClass}
+                  className={`${secondaryBtnClass} mt-4`}
                   disabled={pending}
                   onClick={() => fileRef.current?.click()}
                 >
-                  Upload photo
+                  {pending ? "Uploading" : "Choose photo"}
                 </button>
               </div>
+
               {mediaPicks.length > 0 ? (
-                <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
-                  {mediaPicks.map((m) => (
-                    <button
-                      key={m.id}
-                      type="button"
-                      onClick={() => setImageUrl(m.url)}
-                      className={`relative h-20 w-28 shrink-0 overflow-hidden rounded-xl border-2 transition ${
-                        imageUrl === m.url
-                          ? "border-gold"
-                          : "border-transparent hover:border-navy/20"
-                      }`}
-                      title={m.filename}
-                    >
-                      <Image
-                        src={m.url}
-                        alt=""
-                        fill
-                        unoptimized
-                        className="object-cover"
-                      />
-                    </button>
-                  ))}
+                <div className="mt-5">
+                  <p className={labelClass}>Or pick a recent upload</p>
+                  <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
+                    {mediaPicks.map((m) => (
+                      <button
+                        key={m.id}
+                        type="button"
+                        onClick={() => setImageUrl(m.url)}
+                        className={`relative h-20 w-28 shrink-0 overflow-hidden rounded-xl border-2 transition ${
+                          imageUrl === m.url
+                            ? "border-gold"
+                            : "border-transparent hover:border-navy/20"
+                        }`}
+                        title={m.filename}
+                      >
+                        <Image
+                          src={m.url}
+                          alt=""
+                          fill
+                          unoptimized
+                          className="object-cover"
+                        />
+                      </button>
+                    ))}
+                  </div>
                 </div>
               ) : null}
+
               {imageUrl ? (
-                <div className="relative mt-3 h-40 w-full max-w-sm overflow-hidden rounded-2xl bg-mist">
+                <div className="relative mt-5 aspect-[16/9] max-w-lg overflow-hidden rounded-3xl bg-mist shadow-md">
                   <Image
                     src={imageUrl}
                     alt=""
@@ -774,11 +868,19 @@ export function CmsManager() {
                     unoptimized
                     className="object-cover"
                   />
+                  <button
+                    type="button"
+                    className="absolute right-3 top-3 rounded-full bg-white/95 px-3 py-1.5 text-xs font-extrabold text-navy shadow"
+                    onClick={() => setImageUrl("")}
+                  >
+                    Remove
+                  </button>
                 </div>
               ) : null}
+
               <button
                 type="button"
-                className="mt-3 text-sm font-bold text-royal underline"
+                className="mt-4 text-sm font-bold text-royal underline"
                 onClick={() => setShowPhotoLink((v) => !v)}
               >
                 {showPhotoLink ? "Hide photo link" : "Paste a photo link instead"}
@@ -791,17 +893,96 @@ export function CmsManager() {
                   placeholder="Paste the photo link you copied"
                 />
               ) : null}
-            </div>
 
-            <div className="sm:col-span-2">
+              <div className="mt-6 flex flex-wrap gap-3">
+                <button
+                  type="button"
+                  className={secondaryBtnClass}
+                  onClick={() => setWizardStep(1)}
+                >
+                  Back
+                </button>
+                <button
+                  type="button"
+                  className={secondaryBtnClass}
+                  onClick={() => setWizardStep(3)}
+                >
+                  Skip photo
+                </button>
+                <button
+                  type="button"
+                  className={primaryBtnClass}
+                  onClick={() => setWizardStep(3)}
+                >
+                  Next: review and publish
+                </button>
+              </div>
+            </div>
+          ) : null}
+
+          {/* STEP 3 — Publish */}
+          {wizardStep === 3 ? (
+            <div className="admin-step-in" key="step-3">
+              <CoachNote>
+                Check the summary. Save as draft if you are not ready, or
+                publish when it should appear on the website.
+              </CoachNote>
+
+              <div className="overflow-hidden rounded-3xl border border-line bg-gradient-to-br from-white via-mist/40 to-gold/10 shadow-sm">
+                <div className="grid gap-0 lg:grid-cols-2">
+                  <div className="relative min-h-[180px] bg-mist lg:min-h-full">
+                    {imageUrl ? (
+                      <Image
+                        src={imageUrl}
+                        alt=""
+                        fill
+                        unoptimized
+                        className="object-cover"
+                      />
+                    ) : (
+                      <div className="flex h-full min-h-[180px] items-center justify-center p-6 text-center text-sm font-semibold text-slate">
+                        No photo — that is fine
+                      </div>
+                    )}
+                  </div>
+                  <div className="p-6 sm:p-8">
+                    <p className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-royal">
+                      {kindMeta?.title} preview
+                    </p>
+                    <h3 className="mt-2 text-2xl font-extrabold text-navy">
+                      {title || "Untitled"}
+                    </h3>
+                    <p className="mt-2 text-sm text-slate">
+                      {kind === "page"
+                        ? `Page · ${pageKey}`
+                        : `${category || "Campus"}${displayDate ? ` · ${formatDisplayDate(displayDate)}` : ""}`}
+                      {venue ? ` · ${venue}` : ""}
+                    </p>
+                    <div className="mt-4 space-y-2 text-sm leading-relaxed text-navy">
+                      {previewLines.length ? (
+                        previewLines.slice(0, 3).map((line) => (
+                          <p key={line}>{line}</p>
+                        ))
+                      ) : (
+                        <p className="text-slate">No story text yet.</p>
+                      )}
+                    </div>
+                    <p className="mt-4 text-xs font-semibold text-slate">
+                      Goes to{" "}
+                      <span className="font-bold text-royal">{previewPath}</span>
+                    </p>
+                  </div>
+                </div>
+              </div>
+
               <button
                 type="button"
-                className="text-sm font-bold text-royal underline"
+                className="mt-4 text-sm font-bold text-royal underline"
                 onClick={() => setShowExtras((v) => !v)}
               >
                 {showExtras
-                  ? "Hide extra options"
-                  : "More options (gallery, link, video, schedule)"}
+                  ? "Hide schedule and extras"
+                  : "Schedule later, or add link / gallery"}
               </button>
               {showExtras ? (
                 <div className="mt-4 grid gap-5 sm:grid-cols-2">
@@ -812,7 +993,7 @@ export function CmsManager() {
                         <textarea
                           value={galleryUrls}
                           onChange={(e) => setGalleryUrls(e.target.value)}
-                          rows={3}
+                          rows={2}
                           className={fieldClass}
                           placeholder="https://..."
                         />
@@ -836,7 +1017,7 @@ export function CmsManager() {
                         />
                       </label>
                       <label className={`${labelClass} sm:col-span-2`}>
-                        Video link (optional)
+                        Video link
                         <input
                           value={videoUrl}
                           onChange={(e) => setVideoUrl(e.target.value)}
@@ -847,95 +1028,69 @@ export function CmsManager() {
                     </>
                   ) : null}
                   <label className={`${labelClass} sm:col-span-2`}>
-                    Schedule publish (optional)
+                    Schedule publish (Philippine time)
                     <input
                       type="datetime-local"
                       value={scheduleLocal}
                       onChange={(e) => setScheduleLocal(e.target.value)}
                       className={fieldClass}
                     />
-                    <span className="mt-1 block text-xs font-semibold normal-case tracking-normal text-slate">
-                      Leave blank to publish immediately. Times use Philippine
-                      time (UTC+8).
-                    </span>
                   </label>
-                  {kind !== "page" ? (
-                    <>
-                      <button
-                        type="button"
-                        className="text-sm font-bold text-royal underline sm:col-span-2"
-                        onClick={() => setShowSlugEdit((v) => !v)}
-                      >
-                        {showSlugEdit
-                          ? "Hide web address"
-                          : "Edit web address (optional)"}
-                      </button>
-                      {showSlugEdit ? (
-                        <label className={`${labelClass} sm:col-span-2`}>
-                          Web address ending
-                          <input
-                            value={slug}
-                            onChange={(e) => setSlug(e.target.value)}
-                            className={fieldClass}
-                            placeholder="Leave blank to create automatically"
-                          />
-                        </label>
-                      ) : null}
-                    </>
-                  ) : null}
                 </div>
               ) : null}
-            </div>
-          </div>
 
-          <div className="mt-6 flex flex-wrap gap-3">
-            <button
-              type="button"
-              disabled={pending}
-              className={secondaryBtnClass}
-              onClick={() => saveEntry("draft")}
-            >
-              {pending ? "Saving" : editingId ? "Save draft" : "Save as draft"}
-            </button>
-            <button
-              type="button"
-              disabled={pending}
-              className={secondaryBtnClass}
-              onClick={() => setShowPreview(true)}
-            >
-              Preview
-            </button>
-            {scheduleLocal ? (
-              <button
-                type="button"
-                disabled={pending}
-                className={primaryBtnClass}
-                onClick={() => saveEntry("schedule")}
-              >
-                {pending ? "Scheduling" : "Schedule publish"}
-              </button>
-            ) : (
-              <button
-                type="button"
-                disabled={pending}
-                className={primaryBtnClass}
-                onClick={() => saveEntry("publish")}
-              >
-                {pending
-                  ? "Publishing"
-                  : editingId
-                    ? "Save & publish"
-                    : "Publish to website"}
-              </button>
-            )}
-          </div>
+              <div className="mt-6 flex flex-wrap gap-3">
+                <button
+                  type="button"
+                  className={secondaryBtnClass}
+                  onClick={() => setWizardStep(2)}
+                >
+                  Back
+                </button>
+                <button
+                  type="button"
+                  className={secondaryBtnClass}
+                  onClick={() => setShowPreview(true)}
+                >
+                  Full preview
+                </button>
+                <button
+                  type="button"
+                  disabled={pending}
+                  className={secondaryBtnClass}
+                  onClick={() => saveEntry("draft")}
+                >
+                  {pending ? "Saving" : "Save draft"}
+                </button>
+                {scheduleLocal ? (
+                  <button
+                    type="button"
+                    disabled={pending}
+                    className={primaryBtnClass}
+                    onClick={() => saveEntry("schedule")}
+                  >
+                    {pending ? "Scheduling" : "Schedule publish"}
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={pending}
+                    className={primaryBtnClass}
+                    onClick={() => saveEntry("publish")}
+                  >
+                    {pending ? "Publishing" : "Publish to website"}
+                  </button>
+                )}
+              </div>
+            </div>
+          ) : null}
 
           {error ? (
             <div className="mt-4">
               <AdminAlert>{error}</AdminAlert>
             </div>
           ) : null}
-          {info ? (
+          {info && !celebrate ? (
             <div className="mt-4">
               <AdminAlert tone="info">{info}</AdminAlert>
             </div>
@@ -945,7 +1100,7 @@ export function CmsManager() {
 
       {showPreview ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-navy/50 p-4">
-          <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-3xl bg-white p-6 shadow-xl">
+          <div className="admin-success-pop max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-3xl bg-white p-6 shadow-xl">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-royal">
@@ -963,11 +1118,6 @@ export function CmsManager() {
                 Close
               </button>
             </div>
-            <p className="mt-2 text-sm text-slate">
-              {kind === "page"
-                ? `Page · ${pageKey}`
-                : `${category || "Campus"}${displayDate ? ` · ${formatDisplayDate(displayDate)}` : ""}`}
-            </p>
             {imageUrl ? (
               <div className="relative mt-4 aspect-[16/9] overflow-hidden rounded-2xl bg-mist">
                 <Image
@@ -986,29 +1136,15 @@ export function CmsManager() {
                 <p className="text-slate">No story text yet.</p>
               )}
             </div>
-            {venue ? (
-              <p className="mt-4 text-sm font-semibold text-royal">
-                Venue: {venue}
-              </p>
-            ) : null}
-            {linkHref ? (
-              <p className="mt-2 text-sm text-slate">
-                Button: {linkLabel || "Learn more"} → {linkHref}
-              </p>
-            ) : null}
-            <p className="mt-6 text-xs text-slate">
-              This is a desk preview. The live page may use campus layout around
-              your content.
-            </p>
           </div>
         </div>
       ) : null}
 
       <AdminPanel className="admin-fade-delay">
         <AdminPanelTitle
-          kicker="Your content"
+          kicker="Your library"
           title={count === 1 ? "1 story" : `${count} stories`}
-          text="Edit drafts, schedule, publish, or open live pages."
+          text="Find a draft, tap Edit, and the guided steps open again with your content filled in."
         />
 
         <div className="flex flex-wrap gap-2">
@@ -1017,7 +1153,7 @@ export function CmsManager() {
               key={f.id}
               type="button"
               onClick={() => setFilterKind(f.id)}
-              className={`rounded-full px-4 py-2 text-xs font-extrabold uppercase tracking-wider ${
+              className={`rounded-full px-4 py-2 text-xs font-extrabold uppercase tracking-wider transition ${
                 filterKind === f.id
                   ? "bg-navy text-gold"
                   : "bg-mist text-navy hover:bg-navy/10"
@@ -1066,12 +1202,24 @@ export function CmsManager() {
         </div>
 
         {count === 0 ? (
-          <div className="mt-6 rounded-2xl bg-mist/70 px-5 py-10 text-center">
-            <p className="text-lg font-extrabold text-navy">Nothing here yet</p>
-            <p className="mx-auto mt-2 max-w-md text-sm text-slate">
-              Create a news story or event above. Save a draft first if you are
-              still writing, then publish when it is ready.
+          <div className="mt-6 rounded-3xl bg-gradient-to-br from-mist to-gold/10 px-5 py-12 text-center">
+            <p className="text-lg font-extrabold text-navy">
+              Your library is empty
             </p>
+            <p className="mx-auto mt-2 max-w-md text-sm text-slate">
+              Use the steps above to post the first news story or event. It only
+              takes a few minutes.
+            </p>
+            <button
+              type="button"
+              className={`${primaryBtnClass} mt-5`}
+              onClick={() => {
+                resetForm();
+                formTopRef.current?.scrollIntoView({ behavior: "smooth" });
+              }}
+            >
+              Start a post
+            </button>
           </div>
         ) : (
           <ul className="mt-6 space-y-3">
@@ -1090,7 +1238,7 @@ export function CmsManager() {
               return (
                 <li
                   key={item.id}
-                  className="rounded-2xl border border-line bg-white px-4 py-4 shadow-sm sm:px-5"
+                  className="rounded-3xl border border-line bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md sm:p-5"
                 >
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0 flex-1">
@@ -1108,16 +1256,14 @@ export function CmsManager() {
                       <p className="mt-1 text-sm text-slate">
                         {kindLabel}
                         <span className="mx-1.5 text-line">|</span>
-                        Appears at{" "}
-                        <span className="font-semibold text-royal">{href}</span>
+                        {href}
                       </p>
                     </div>
                   </div>
-
                   <div className="mt-4 flex flex-wrap gap-2">
                     <button
                       type="button"
-                      className={secondaryBtnClass}
+                      className={primaryBtnClass}
                       onClick={() => loadIntoForm(item)}
                     >
                       Edit
@@ -1127,16 +1273,14 @@ export function CmsManager() {
                       new Date(item.published_at).getTime() > Date.now()) ? (
                       <button
                         type="button"
-                        className={primaryBtnClass}
+                        className={secondaryBtnClass}
                         disabled={pending}
                         onClick={() => {
                           startTransition(async () => {
                             setError(null);
                             const res = await adminFetch(`/api/cms/${item.id}`, {
                               method: "PATCH",
-                              headers: {
-                                "Content-Type": "application/json",
-                              },
+                              headers: { "Content-Type": "application/json" },
                               body: JSON.stringify({
                                 status: "published",
                                 published_at: new Date().toISOString(),
@@ -1147,7 +1291,8 @@ export function CmsManager() {
                               setError(data.error || "Could not publish");
                               return;
                             }
-                            setInfo(`Now live on the website: ${href}`);
+                            setInfo(`Now live: ${href}`);
+                            setCelebrate(true);
                             await load();
                           });
                         }}
@@ -1161,7 +1306,7 @@ export function CmsManager() {
                           target="_blank"
                           className={secondaryBtnClass}
                         >
-                          View on website
+                          View live
                         </Link>
                         <button
                           type="button"
@@ -1169,21 +1314,22 @@ export function CmsManager() {
                           disabled={pending}
                           onClick={() => {
                             startTransition(async () => {
-                              const res = await adminFetch(`/api/cms/${item.id}`, {
-                                method: "PATCH",
-                                headers: {
-                                  "Content-Type": "application/json",
+                              const res = await adminFetch(
+                                `/api/cms/${item.id}`,
+                                {
+                                  method: "PATCH",
+                                  headers: {
+                                    "Content-Type": "application/json",
+                                  },
+                                  body: JSON.stringify({ status: "draft" }),
                                 },
-                                body: JSON.stringify({ status: "draft" }),
-                              });
+                              );
                               if (!res.ok) {
                                 const data = await res.json();
                                 setError(data.error || "Could not unpublish");
                                 return;
                               }
-                              setInfo(
-                                "Removed from the website. Saved as a draft.",
-                              );
+                              setInfo("Removed from the website. Saved as draft.");
                               await load();
                             });
                           }}

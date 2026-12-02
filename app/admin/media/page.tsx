@@ -11,8 +11,8 @@ export default function AdminMediaPage() {
     <div className="pb-10">
       <AdminPageHeader
         kicker="Photos"
-        title="Upload photos"
-        text="Upload a campus photo, copy its link, then add it to a news story or event."
+        title="Add campus photos"
+        text="Upload a picture, copy the link if you need it, or attach photos while writing a story — whichever feels easier."
       />
       <AdminFrame>
         <MediaManager />

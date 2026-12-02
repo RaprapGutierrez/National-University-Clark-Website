@@ -11,8 +11,8 @@ export default function AdminCmsPage() {
     <div className="pb-10">
       <AdminPageHeader
         kicker="Stories"
-        title="Write and publish"
-        text="Add news or events in plain language. Save a draft while you write, then publish when it is ready for the website."
+        title="Tell the campus story"
+        text="Four simple steps: choose what you are posting, write it, add a photo if you want, then publish when it is ready."
       />
       <AdminFrame>
         <CmsManager />

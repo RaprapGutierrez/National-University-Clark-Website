@@ -150,7 +150,7 @@ export function AdminAlert({
   tone = "error",
   children,
 }: {
-  tone?: "error" | "info";
+  tone?: "error" | "info" | "success";
   children: ReactNode;
 }) {
   return (
@@ -158,7 +158,9 @@ export function AdminAlert({
       className={`rounded-2xl px-4 py-3 text-sm font-semibold ${
         tone === "error"
           ? "bg-red-50 text-red-800"
-          : "bg-mist text-navy"
+          : tone === "success"
+            ? "bg-gold/20 text-navy ring-1 ring-gold/40"
+            : "bg-mist text-navy"
       }`}
     >
       {children}
@@ -169,5 +171,89 @@ export function AdminAlert({
 export function AdminFrame({ children }: { children: ReactNode }) {
   return (
     <div className="mx-auto max-w-6xl px-4 sm:px-5">{children}</div>
+  );
+}
+
+/** Horizontal step guide for non-technical flows. */
+export function GuideSteps({
+  steps,
+  current,
+  onSelect,
+}: {
+  steps: Array<{ id: string; label: string; hint?: string }>;
+  current: number;
+  onSelect?: (index: number) => void;
+}) {
+  const progress = ((current + 1) / steps.length) * 100;
+  return (
+    <div className="mb-8">
+      <div className="mb-4 h-2 overflow-hidden rounded-full bg-mist">
+        <div
+          className="admin-progress-fill h-full rounded-full bg-gradient-to-r from-gold to-[#ffd84a]"
+          style={{ width: `${progress}%` }}
+        />
+      </div>
+      <ol className="grid gap-2 sm:grid-cols-4">
+        {steps.map((step, index) => {
+          const done = index < current;
+          const active = index === current;
+          return (
+            <li key={step.id}>
+              <button
+                type="button"
+                disabled={!onSelect || index > current}
+                onClick={() => onSelect?.(index)}
+                className={`flex w-full items-start gap-3 rounded-2xl px-3 py-3 text-left transition ${
+                  active
+                    ? "bg-navy text-white shadow-md"
+                    : done
+                      ? "bg-gold/20 text-navy"
+                      : "bg-mist/80 text-slate"
+                } ${onSelect && index <= current ? "cursor-pointer hover:-translate-y-0.5" : ""}`}
+              >
+                <span
+                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-extrabold ${
+                    active
+                      ? "admin-pulse-ring bg-gold text-navy"
+                      : done
+                        ? "bg-navy text-gold"
+                        : "bg-white text-slate"
+                  }`}
+                >
+                  {done ? "OK" : index + 1}
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-sm font-extrabold leading-snug">
+                    {step.label}
+                  </span>
+                  {step.hint ? (
+                    <span
+                      className={`mt-0.5 block text-xs font-semibold ${
+                        active ? "text-white/70" : "text-slate"
+                      }`}
+                    >
+                      {step.hint}
+                    </span>
+                  ) : null}
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+}
+
+export function CoachNote({ children }: { children: ReactNode }) {
+  return (
+    <div className="mb-6 flex gap-3 rounded-2xl border border-gold/40 bg-gradient-to-br from-gold/15 via-white to-mist px-4 py-3.5">
+      <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-navy text-[11px] font-extrabold uppercase tracking-wider text-gold">
+        Tip
+      </span>
+      <p className="text-sm font-semibold leading-relaxed text-navy">
+        {children}
+      </p>
+    </div>
   );
 }

@@ -9,6 +9,8 @@ import {
   AdminAlert,
   AdminPanel,
   AdminPanelTitle,
+  CoachNote,
+  GuideSteps,
   dangerBtnClass,
   fieldClass,
   labelClass,
@@ -38,6 +40,7 @@ export function MediaManager() {
   const [dragOver, setDragOver] = useState(false);
   const [fileName, setFileName] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const [step, setStep] = useState(0);
   const fileRef = useRef<HTMLInputElement>(null);
 
   async function load() {
@@ -75,8 +78,9 @@ export function MediaManager() {
       setFileName(null);
       if (fileRef.current) fileRef.current.value = "";
       setInfo(
-        "Photo uploaded. Click Copy link, then paste it when writing a story.",
+        "Photo uploaded. Copy the link below, or open Stories and attach it there.",
       );
+      setStep(2);
       await load();
     });
   }
@@ -86,24 +90,23 @@ export function MediaManager() {
       <AdminPanel className="admin-fade">
         <AdminPanelTitle
           kicker="Photos"
-          title="Upload a photo"
-          text="Add a picture for your news or event. After uploading, copy the link and use it in Stories."
+          title="Upload a campus photo"
+          text="Three quick steps. Prefer attaching photos inside Stories? That works too."
         />
 
-        <ol className="mb-6 grid gap-2 sm:grid-cols-3">
-          {[
-            "1. Choose a photo",
-            "2. Upload",
-            "3. Copy the link",
-          ].map((step) => (
-            <li
-              key={step}
-              className="rounded-2xl bg-mist px-4 py-3 text-sm font-bold text-navy"
-            >
-              {step}
-            </li>
-          ))}
-        </ol>
+        <GuideSteps
+          steps={[
+            { id: "pick", label: "Choose", hint: "Pick a file" },
+            { id: "upload", label: "Upload", hint: "Send it up" },
+            { id: "use", label: "Use it", hint: "Copy or attach" },
+          ]}
+          current={step}
+        />
+
+        <CoachNote>
+          Tip: while writing a story, you can upload a photo in step 3 there —
+          no need to leave Stories.
+        </CoachNote>
 
         <div
           onDragOver={(e) => {
@@ -117,6 +120,7 @@ export function MediaManager() {
             const file = e.dataTransfer.files?.[0];
             if (file) {
               setFileName(file.name);
+              setStep(1);
               if (fileRef.current) {
                 const dt = new DataTransfer();
                 dt.items.add(file);
@@ -141,6 +145,7 @@ export function MediaManager() {
             onChange={(e) => {
               const file = e.target.files?.[0];
               setFileName(file?.name ?? null);
+              if (file) setStep(1);
             }}
           />
           {fileName ? (

@@ -56,8 +56,8 @@ export function AdminShell({
                   priority
                   className="h-8 w-auto sm:h-9"
                 />
-                <span className="hidden rounded-full bg-mist px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.14em] text-royal sm:inline-flex">
-                  Staff
+                <span className="hidden rounded-full bg-gold/25 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.14em] text-navy sm:inline-flex">
+                  Easy publish
                 </span>
               </Link>
 
