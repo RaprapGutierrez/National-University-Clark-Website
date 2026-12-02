@@ -17,6 +17,12 @@ function allowedOrigins(): string[] {
     : null;
   if (vercel) origins.add(vercel);
 
+  // Stable production hostname on Vercel (differs from per-deploy VERCEL_URL).
+  const production = process.env.VERCEL_PROJECT_PRODUCTION_URL
+    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL.replace(/\/$/, "")}`
+    : null;
+  if (production) origins.add(production);
+
   // Local / preview convenience
   origins.add("http://localhost:3000");
   origins.add("http://127.0.0.1:3000");

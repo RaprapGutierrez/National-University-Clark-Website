@@ -39,14 +39,18 @@ export default function AdminSetupPage() {
             className="mb-6 block h-1.5 w-16 rounded-full bg-gold"
           />
           <p className="text-[11px] font-extrabold uppercase tracking-[0.2em] text-royal">
-            One-time setup
+            Desk setup
           </p>
           <h1 className="mt-2 text-3xl font-extrabold tracking-tight">
-            Create developer
+            Staff access
           </h1>
           <p className="mt-3 text-sm leading-relaxed text-slate">
-            Apply the SQL migrations first, then create the first developer.
-            Only developers can add staff roles afterward.
+            Create the first developer, or recover an existing staff password
+            with your setup secret. Remove{" "}
+            <code className="rounded bg-mist px-1.5 py-0.5 text-xs font-semibold">
+              SETUP_SECRET
+            </code>{" "}
+            after you are done.
           </p>
           <SetupForm />
         </div>
