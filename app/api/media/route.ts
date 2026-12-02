@@ -1,33 +1,27 @@
-import {
-  AuthError,
-  jsonAuthError,
-  requirePermission,
-} from "@/lib/auth/rbac";
+import { AuthError, requirePermission } from "@/lib/auth/rbac";
+import { withAdminApi } from "@/lib/security/api";
+import { sanitizeSearchQuery } from "@/lib/security/filters";
 import { listMedia, publicMediaUrl, uploadMedia } from "@/lib/media/storage";
 
-export async function GET(request: Request) {
-  try {
-    const { searchParams } = new URL(request.url);
-    const result = await listMedia({
-      folder: searchParams.get("folder") ?? undefined,
-      q: searchParams.get("q") ?? undefined,
-      limit: Number(searchParams.get("limit") ?? 60),
-      offset: Number(searchParams.get("offset") ?? 0),
-    });
-    return Response.json({
-      ...result,
-      items: result.items.map((item) => ({
-        ...item,
-        url: publicMediaUrl(item.bucket, item.path),
-      })),
-    });
-  } catch (error) {
-    return jsonAuthError(error);
-  }
-}
+export const GET = withAdminApi(async (request) => {
+  const { searchParams } = new URL(request.url);
+  const result = await listMedia({
+    folder: searchParams.get("folder") ?? undefined,
+    q: sanitizeSearchQuery(searchParams.get("q")),
+    limit: Number(searchParams.get("limit") ?? 60),
+    offset: Number(searchParams.get("offset") ?? 0),
+  });
+  return Response.json({
+    ...result,
+    items: result.items.map((item) => ({
+      ...item,
+      url: publicMediaUrl(item.bucket, item.path),
+    })),
+  });
+});
 
-export async function POST(request: Request) {
-  try {
+export const POST = withAdminApi(
+  async (request) => {
     await requirePermission("media.write");
     const form = await request.formData();
     const file = form.get("file");
@@ -46,7 +40,6 @@ export async function POST(request: Request) {
       },
       { status: 201 },
     );
-  } catch (error) {
-    return jsonAuthError(error);
-  }
-}
+  },
+  { heavy: true },
+);

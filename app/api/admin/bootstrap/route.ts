@@ -1,18 +1,42 @@
+import { AuthError } from "@/lib/auth/rbac";
+import { applySecurityHeaders } from "@/lib/security/headers";
+import {
+  enforceBootstrapLimit,
+  enforcePublicAdminMutation,
+  timingSafeEqualString,
+} from "@/lib/security/request-guard";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { hasSupabaseConfig } from "@/lib/supabase/env";
+
+function opaque404() {
+  const res = Response.json({ error: "Not found" }, { status: 404 });
+  applySecurityHeaders(res, { isAdmin: true });
+  return res;
+}
 
 /**
  * One-time developer bootstrap.
  * Requires SETUP_SECRET and that no developer exists yet.
  */
 export async function POST(request: Request) {
-  if (!hasSupabaseConfig()) {
-    return Response.json({ error: "Not found" }, { status: 404 });
-  }
+  if (!hasSupabaseConfig()) return opaque404();
 
   const setupSecret = process.env.SETUP_SECRET?.trim();
-  if (!setupSecret) {
-    return Response.json({ error: "Not found" }, { status: 404 });
+  if (!setupSecret) return opaque404();
+
+  try {
+    enforcePublicAdminMutation(request);
+    enforceBootstrapLimit(request);
+  } catch (error) {
+    if (error instanceof AuthError) {
+      const res = Response.json(
+        { error: error.message },
+        { status: error.status },
+      );
+      applySecurityHeaders(res, { isAdmin: true });
+      return res;
+    }
+    return opaque404();
   }
 
   let body: {
@@ -27,8 +51,8 @@ export async function POST(request: Request) {
     return Response.json({ error: "Invalid JSON" }, { status: 400 });
   }
 
-  if (!body.secret || body.secret !== setupSecret) {
-    return Response.json({ error: "Not found" }, { status: 404 });
+  if (!body.secret || !timingSafeEqualString(body.secret, setupSecret)) {
+    return opaque404();
   }
 
   const email = String(body.email ?? "")
@@ -37,9 +61,9 @@ export async function POST(request: Request) {
   const password = String(body.password ?? "");
   const fullName = body.full_name?.trim() || "NU Clark Developer";
 
-  if (!email || password.length < 8) {
+  if (!email || password.length < 12) {
     return Response.json(
-      { error: "Email and password (min 8 chars) are required" },
+      { error: "Email and password (min 12 chars) are required" },
       { status: 400 },
     );
   }
@@ -56,7 +80,6 @@ export async function POST(request: Request) {
       {
         error:
           "Database not ready. Apply supabase/migrations first, then retry.",
-        detail: countError.message,
       },
       { status: 503 },
     );
@@ -79,7 +102,7 @@ export async function POST(request: Request) {
 
   if (createError || !created.user) {
     return Response.json(
-      { error: createError?.message || "Could not create user" },
+      { error: "Could not create user" },
       { status: 400 },
     );
   }
@@ -92,14 +115,13 @@ export async function POST(request: Request) {
     full_name: fullName,
   });
 
-  // Developer is the only role that can add staff. Also grant superadmin CMS powers.
   const { error: roleError } = await admin.from("user_roles").insert([
     { user_id: userId, role: "developer" },
     { user_id: userId, role: "superadmin" },
   ]);
 
   if (roleError) {
-    return Response.json({ error: roleError.message }, { status: 500 });
+    return Response.json({ error: "Could not assign roles" }, { status: 500 });
   }
 
   await admin.from("audit_logs").insert({
@@ -110,17 +132,19 @@ export async function POST(request: Request) {
     meta: { email },
   });
 
-  return Response.json({
+  const res = Response.json({
     ok: true,
     user_id: userId,
     email,
     next: "/admin/login",
   });
+  applySecurityHeaders(res, { isAdmin: true });
+  return res;
 }
 
 export async function GET() {
   if (!hasSupabaseConfig() || !process.env.SETUP_SECRET?.trim()) {
-    return Response.json({ error: "Not found" }, { status: 404 });
+    return opaque404();
   }
 
   try {
@@ -134,7 +158,6 @@ export async function GET() {
       return Response.json({
         ready: false,
         migrationApplied: false,
-        detail: error.message,
       });
     }
 
@@ -143,11 +166,10 @@ export async function GET() {
       migrationApplied: true,
       bootstrapOpen: (count ?? 0) === 0,
     });
-  } catch (error) {
+  } catch {
     return Response.json({
       ready: false,
       migrationApplied: false,
-      detail: error instanceof Error ? error.message : "error",
     });
   }
 }

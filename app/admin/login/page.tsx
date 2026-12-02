@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import { notFound } from "next/navigation";
+import { ForgotPassword } from "@/components/admin/ForgotPassword";
 import { LoginForm } from "@/components/admin/LoginForm";
 import { Dots } from "@/components/Shapes";
 import { hasSupabaseConfig } from "@/lib/supabase/env";
@@ -148,6 +149,7 @@ export default async function AdminLoginPage({
           ) : null}
 
           <LoginForm nextPath={nextPath} />
+          <ForgotPassword />
         </div>
       </div>
     </div>

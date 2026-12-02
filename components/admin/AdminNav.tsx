@@ -7,9 +7,9 @@ const links = [
   { href: "/admin", label: "Home", exact: true },
   { href: "/admin/cms", label: "Stories" },
   { href: "/admin/media", label: "Photos" },
+  { href: "/admin/account", label: "Account" },
   { href: "/admin/users", label: "Staff", developer: true },
 ] as const;
-
 export function AdminNav({ isDeveloper }: { isDeveloper: boolean }) {
   const pathname = usePathname() ?? "";
 

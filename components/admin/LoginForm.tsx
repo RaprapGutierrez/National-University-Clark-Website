@@ -1,5 +1,7 @@
 "use client";
 
+import { adminFetch } from "@/lib/admin/admin-fetch";
+
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -19,6 +21,19 @@ export function LoginForm({ nextPath }: { nextPath: string }) {
         e.preventDefault();
         setPending(true);
         setError(null);
+
+        const gate = await adminFetch("/api/admin/auth/gate", { method: "POST" });
+        if (gate.status === 429) {
+          setPending(false);
+          setError("Too many sign-in attempts. Please wait a few minutes.");
+          return;
+        }
+        if (!gate.ok) {
+          setPending(false);
+          setError("Sign-in temporarily unavailable. Refresh and try again.");
+          return;
+        }
+
         const supabase = createClient();
         const { error: signError } = await supabase.auth.signInWithPassword({
           email,
@@ -26,11 +41,11 @@ export function LoginForm({ nextPath }: { nextPath: string }) {
         });
         if (signError) {
           setPending(false);
-          setError(signError.message);
+          setError("Incorrect email or password.");
           return;
         }
 
-        const me = await fetch("/api/admin/me");
+        const me = await adminFetch("/api/admin/me");
         if (!me.ok) {
           await supabase.auth.signOut();
           setPending(false);

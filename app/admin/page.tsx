@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
+import { DeskExtras } from "@/components/admin/DeskExtras";
 import { AdminFrame } from "@/components/admin/ui";
 import { Dots } from "@/components/Shapes";
 import { getStaffSession } from "@/lib/auth/rbac";
@@ -377,6 +378,8 @@ export default async function AdminDashboardPage() {
             )}
           </ul>
         </section>
+
+        <DeskExtras />
       </AdminFrame>
     </div>
   );

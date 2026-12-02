@@ -1,5 +1,7 @@
 "use client";
 
+import { adminFetch } from "@/lib/admin/admin-fetch";
+
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { fieldClass, labelClass, primaryBtnClass } from "@/components/admin/ui";
@@ -15,7 +17,7 @@ export function SetupForm() {
   const [pending, startTransition] = useTransition();
 
   useEffect(() => {
-    fetch("/api/admin/bootstrap")
+    adminFetch("/api/admin/bootstrap")
       .then((r) => r.json())
       .then((data) => {
         if (data.bootstrapOpen === false) {
@@ -40,7 +42,7 @@ export function SetupForm() {
         startTransition(async () => {
           setError(null);
           setStatus(null);
-          const res = await fetch("/api/admin/bootstrap", {
+          const res = await adminFetch("/api/admin/bootstrap", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({

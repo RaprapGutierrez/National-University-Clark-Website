@@ -5,6 +5,9 @@ import {
   withNoIndex,
 } from "@/lib/supabase/proxy";
 import { hasSupabaseConfig } from "@/lib/supabase/env";
+import { ensureCsrfCookie } from "@/lib/security/csrf";
+import { applySecurityHeaders } from "@/lib/security/headers";
+import { clientIp, rateLimit } from "@/lib/security/rate-limit";
 
 function isAdminPath(pathname: string) {
   return pathname === "/admin" || pathname.startsWith("/admin/");
@@ -18,13 +21,36 @@ function isAdminApi(pathname: string) {
   );
 }
 
+function secure(
+  request: NextRequest,
+  response: NextResponse,
+  options?: { isAdmin?: boolean },
+) {
+  applySecurityHeaders(response, options);
+  if (options?.isAdmin) {
+    ensureCsrfCookie(request, response);
+  }
+  return response;
+}
+
 function notFoundResponse(request: NextRequest, sessionResponse: NextResponse) {
   const url = request.nextUrl.clone();
   url.pathname = "/not-found-admin";
-  // Rewrite to a handler that calls notFound() — same 404 as a missing page.
   return withNoIndex(
-    copySessionCookies(sessionResponse, NextResponse.rewrite(url)),
+    copySessionCookies(
+      sessionResponse,
+      secure(request, NextResponse.rewrite(url), { isAdmin: true }),
+    ),
   );
+}
+
+function tooMany(request: NextRequest, retryAfterSec: number) {
+  const res = NextResponse.json(
+    { error: "Too many requests" },
+    { status: 429 },
+  );
+  res.headers.set("Retry-After", String(retryAfterSec));
+  return withNoIndex(secure(request, res, { isAdmin: true }));
 }
 
 export async function proxy(request: NextRequest) {
@@ -47,6 +73,7 @@ export async function proxy(request: NextRequest) {
   const isLogin = pathname === "/admin/login";
   const isSetup = pathname === "/admin/setup";
   const isBootstrapApi = pathname === "/api/admin/bootstrap";
+  const isAuthGate = pathname === "/api/admin/auth/gate";
   const isMeApi = pathname === "/api/admin/me";
   const isAuthCallback = pathname.startsWith("/auth/");
 
@@ -54,21 +81,44 @@ export async function proxy(request: NextRequest) {
     withNoIndex(sessionResponse);
   }
 
+  // Edge rate limit for login page + bootstrap (credential stuffing brake).
+  if (isLogin || isAuthGate || isBootstrapApi) {
+    const limited = rateLimit({
+      key: `edge-auth:${clientIp(request)}:${pathname}`,
+      limit: isBootstrapApi ? 8 : 40,
+      windowMs: 10 * 60_000,
+    });
+    if (!limited.ok) {
+      return tooMany(request, limited.retryAfterSec);
+    }
+  }
+
   // Hide CMS entirely until Supabase is configured (except internal setup).
   if (!hasSupabaseConfig()) {
-    if ((adminUi && !isSetup) || (adminApi && !isBootstrapApi)) {
+    if ((adminUi && !isSetup) || (adminApi && !isBootstrapApi && !isAuthGate)) {
       return notFoundResponse(request, sessionResponse);
     }
-    return sessionResponse;
+    return secure(request, sessionResponse, {
+      isAdmin: adminUi || adminApi,
+    });
   }
 
   if (isAuthCallback) {
-    return sessionResponse;
+    return secure(request, sessionResponse);
+  }
+
+  // Pre-login throttle endpoint — public, no staff cookie required.
+  if (isAuthGate) {
+    return withNoIndex(
+      secure(request, sessionResponse, { isAdmin: true }),
+    );
   }
 
   // One-time bootstrap API (gated by SETUP_SECRET inside the route).
   if (isBootstrapApi) {
-    return withNoIndex(sessionResponse);
+    return withNoIndex(
+      secure(request, sessionResponse, { isAdmin: true }),
+    );
   }
 
   // Staff login is the only public-ish entry — still noindex.
@@ -78,14 +128,21 @@ export async function proxy(request: NextRequest) {
       url.pathname = "/admin";
       url.search = "";
       return withNoIndex(
-        copySessionCookies(sessionResponse, NextResponse.redirect(url)),
+        copySessionCookies(
+          sessionResponse,
+          secure(request, NextResponse.redirect(url), { isAdmin: true }),
+        ),
       );
     }
-    return withNoIndex(sessionResponse);
+    return withNoIndex(
+      secure(request, sessionResponse, { isAdmin: true }),
+    );
   }
 
   if (isSetup) {
-    return withNoIndex(sessionResponse);
+    return withNoIndex(
+      secure(request, sessionResponse, { isAdmin: true }),
+    );
   }
 
   // Admin UI: staff only. Everyone else gets a plain 404 — no login tease.
@@ -93,7 +150,9 @@ export async function proxy(request: NextRequest) {
     if (!userId || !isStaff) {
       return notFoundResponse(request, sessionResponse);
     }
-    return withNoIndex(sessionResponse);
+    return withNoIndex(
+      secure(request, sessionResponse, { isAdmin: true }),
+    );
   }
 
   // /api/admin/me — allow authenticated probe; route returns 404 if not staff.
@@ -102,27 +161,39 @@ export async function proxy(request: NextRequest) {
       return withNoIndex(
         copySessionCookies(
           sessionResponse,
-          NextResponse.json({ error: "Not found" }, { status: 404 }),
+          secure(
+            request,
+            NextResponse.json({ error: "Not found" }, { status: 404 }),
+            { isAdmin: true },
+          ),
         ),
       );
     }
-    return withNoIndex(sessionResponse);
+    return withNoIndex(
+      secure(request, sessionResponse, { isAdmin: true }),
+    );
   }
 
-  // Admin/CMS/media APIs: staff only.
+  // Admin/CMS/media APIs: staff only. Opaque 404 for outsiders.
   if (adminApi) {
     if (!userId || !isStaff) {
       return withNoIndex(
         copySessionCookies(
           sessionResponse,
-          NextResponse.json({ error: "Not found" }, { status: 404 }),
+          secure(
+            request,
+            NextResponse.json({ error: "Not found" }, { status: 404 }),
+            { isAdmin: true },
+          ),
         ),
       );
     }
-    return withNoIndex(sessionResponse);
+    return withNoIndex(
+      secure(request, sessionResponse, { isAdmin: true }),
+    );
   }
 
-  return sessionResponse;
+  return secure(request, sessionResponse);
 }
 
 export const config = {

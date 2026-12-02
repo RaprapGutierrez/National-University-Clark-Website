@@ -93,15 +93,16 @@ export class AuthError extends Error {
 }
 
 export function jsonAuthError(error: unknown) {
+  const prod = process.env.NODE_ENV === "production";
+
   if (error instanceof AuthError) {
-    return Response.json(
-      { error: error.message },
-      { status: error.status },
-    );
+    return Response.json({ error: error.message }, { status: error.status });
   }
   if (error instanceof Error) {
     const status =
-      /required|invalid|unsupported|exceeds|not found/i.test(error.message)
+      /required|invalid|unsupported|exceeds|not found|too large|payload/i.test(
+        error.message,
+      )
         ? 400
         : 500;
     if (status === 400) {
@@ -109,10 +110,21 @@ export function jsonAuthError(error: unknown) {
     }
     console.error(error);
     return Response.json(
-      { error: error.message || "Internal server error" },
+      {
+        error: prod
+          ? "Something went wrong. Please try again."
+          : error.message || "Internal server error",
+      },
       { status: 500 },
     );
   }
   console.error(error);
-  return Response.json({ error: "Internal server error" }, { status: 500 });
+  return Response.json(
+    {
+      error: prod
+        ? "Something went wrong. Please try again."
+        : "Internal server error",
+    },
+    { status: 500 },
+  );
 }

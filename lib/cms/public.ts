@@ -73,15 +73,22 @@ export function entryToEventPost(entry: CmsEntry): EventPost {
   };
 }
 
+const PUBLIC_TYPES = new Set(["news", "post", "event", "page", "block_page"]);
+
 async function fetchPublished(type: string): Promise<CmsEntry[]> {
   if (!hasSupabaseConfig()) return [];
+  if (!PUBLIC_TYPES.has(type)) return [];
   try {
     const supabase = await createClient();
+    const nowIso = new Date().toISOString();
+    // nowIso is server-generated ISO-8601 — safe in PostgREST filters.
     const { data, error } = await supabase
       .from("cms_entries")
       .select("*")
       .eq("type", type)
       .eq("status", "published")
+      // Honor scheduled publish: future published_at stays hidden until due.
+      .or(`published_at.is.null,published_at.lte.${nowIso}`)
       .order("published_at", { ascending: false, nullsFirst: false });
     if (error) {
       console.error("CMS fetch failed", type, error.message);
@@ -130,11 +137,13 @@ export async function getPublishedBlocks(
 
   try {
     const supabase = await createClient();
+    const nowIso = new Date().toISOString();
     const { data, error } = await supabase
       .from("cms_entries")
       .select("*")
       .eq("status", "published")
       .in("type", ["block_page", "page"])
+      .or(`published_at.is.null,published_at.lte.${nowIso}`)
       .order("published_at", { ascending: false, nullsFirst: false });
 
     if (error || !data?.length) return fallback;

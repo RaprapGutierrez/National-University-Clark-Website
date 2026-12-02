@@ -1,5 +1,7 @@
 "use client";
 
+import { adminFetch } from "@/lib/admin/admin-fetch";
+
 import { useEffect, useState, useTransition } from "react";
 import type { AppRole } from "@/lib/supabase/database.types";
 import {
@@ -36,7 +38,7 @@ export function UsersManager({ currentUserId }: { currentUserId: string }) {
   const [pending, startTransition] = useTransition();
 
   async function load() {
-    const res = await fetch("/api/admin/users");
+    const res = await adminFetch("/api/admin/users");
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || "Could not load staff");
     setItems((data.items as UserRow[]).filter((u) => u.roles.length > 0));
@@ -102,7 +104,7 @@ export function UsersManager({ currentUserId }: { currentUserId: string }) {
               setError(null);
               setInfo(null);
               setTempPassword(null);
-              const res = await fetch("/api/admin/users", {
+              const res = await adminFetch("/api/admin/users", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
@@ -229,7 +231,7 @@ export function UsersManager({ currentUserId }: { currentUserId: string }) {
                             : [...user.roles, r];
                           startTransition(async () => {
                             setError(null);
-                            const res = await fetch(
+                            const res = await adminFetch(
                               `/api/admin/users/${user.id}/roles`,
                               {
                                 method: "PUT",
@@ -285,7 +287,7 @@ export function UsersManager({ currentUserId }: { currentUserId: string }) {
                         : [...user.roles, "developer"];
                       startTransition(async () => {
                         setError(null);
-                        const res = await fetch(
+                        const res = await adminFetch(
                           `/api/admin/users/${user.id}/roles`,
                           {
                             method: "PUT",

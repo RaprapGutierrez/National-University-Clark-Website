@@ -1,5 +1,7 @@
 "use client";
 
+import { adminFetch } from "@/lib/admin/admin-fetch";
+
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
@@ -39,7 +41,7 @@ export function MediaManager() {
   const fileRef = useRef<HTMLInputElement>(null);
 
   async function load() {
-    const res = await fetch("/api/media");
+    const res = await adminFetch("/api/media");
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || "Could not load photos");
     setItems(data.items);
@@ -60,7 +62,7 @@ export function MediaManager() {
     startTransition(async () => {
       setError(null);
       setInfo(null);
-      const res = await fetch("/api/media", {
+      const res = await adminFetch("/api/media", {
         method: "POST",
         body,
       });
@@ -265,7 +267,7 @@ export function MediaManager() {
                         onClick={() => {
                           if (!confirm(`Delete this photo?`)) return;
                           startTransition(async () => {
-                            const res = await fetch(`/api/media/${item.id}`, {
+                            const res = await adminFetch(`/api/media/${item.id}`, {
                               method: "DELETE",
                             });
                             if (!res.ok) {
