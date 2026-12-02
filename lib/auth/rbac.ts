@@ -6,7 +6,6 @@ export {
   ASSIGNABLE_STAFF_ROLES,
   ROLE_DESCRIPTIONS,
   ROLE_LABELS,
-  STAFF_ROLES,
 } from "@/lib/auth/roles";
 
 export type StaffSession = {
@@ -61,26 +60,6 @@ export async function requireDeveloper(): Promise<StaffSession> {
     throw new AuthError("Developer required", 403);
   }
   return session;
-}
-
-export async function requireSuperadmin(): Promise<StaffSession> {
-  const session = await requireStaffSession();
-  if (!session.isDeveloper && !session.isSuperadmin) {
-    throw new AuthError("Superadmin required", 403);
-  }
-  return session;
-}
-
-export async function requireRole(role: AppRole): Promise<StaffSession> {
-  const session = await requireStaffSession();
-  if (
-    session.isDeveloper ||
-    session.isSuperadmin ||
-    session.roles.includes(role)
-  ) {
-    return session;
-  }
-  throw new AuthError("Forbidden", 403);
 }
 
 export class AuthError extends Error {

@@ -17,7 +17,7 @@ export default function SectionTitle({
     <div className="mb-8">
       <p
         className={`text-sm font-bold uppercase tracking-[0.2em] ${
-          light ?"text-gold" :"text-royal"
+          light ? "text-gold" : "text-royal"
         }`}
       >
         {kicker}
@@ -39,7 +39,7 @@ export default function SectionTitle({
       {text && (
         <p
           className={`mt-3 max-w-2xl text-base leading-relaxed ${
-            light ?"text-white" :"text-slate"
+            light ? "text-white" : "text-slate"
           }`}
         >
           {text}

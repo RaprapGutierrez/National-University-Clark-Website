@@ -4,20 +4,9 @@ import {
   CSRF_COOKIE,
   CSRF_HEADER,
 } from "@/lib/security/csrf-constants";
+import { timingSafeEqualString } from "@/lib/security/timing-safe";
 
 export { CSRF_COOKIE, CSRF_HEADER } from "@/lib/security/csrf-constants";
-
-function timingSafeEqualString(a: string, b: string) {
-  const enc = new TextEncoder();
-  const aa = enc.encode(a);
-  const bb = enc.encode(b);
-  const len = Math.max(aa.length, bb.length);
-  let mismatch = aa.length === bb.length ? 0 : 1;
-  for (let i = 0; i < len; i++) {
-    mismatch |= (aa[i] ?? 0) ^ (bb[i] ?? 0);
-  }
-  return mismatch === 0;
-}
 
 const TOKEN_RE = /^[a-f0-9]{32,128}$/i;
 const MUTATING = new Set(["POST", "PUT", "PATCH", "DELETE"]);

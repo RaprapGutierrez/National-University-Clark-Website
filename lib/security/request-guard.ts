@@ -2,6 +2,8 @@ import { AuthError } from "@/lib/auth/rbac";
 import { assertCsrf } from "@/lib/security/csrf";
 import { clientIp, rateLimit } from "@/lib/security/rate-limit";
 
+export { timingSafeEqualString } from "@/lib/security/timing-safe";
+
 const MUTATING = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
 function allowedOrigins(): string[] {
@@ -132,18 +134,6 @@ export function enforceBootstrapLimit(request: Request) {
   if (!result.ok) {
     throw new AuthError("Too many attempts", 429);
   }
-}
-
-export function timingSafeEqualString(a: string, b: string) {
-  const enc = new TextEncoder();
-  const aa = enc.encode(a);
-  const bb = enc.encode(b);
-  const len = Math.max(aa.length, bb.length);
-  let mismatch = aa.length === bb.length ? 0 : 1;
-  for (let i = 0; i < len; i++) {
-    mismatch |= (aa[i] ?? 0) ^ (bb[i] ?? 0);
-  }
-  return mismatch === 0;
 }
 
 /** Bootstrap + login gate: origin + CSRF (no full admin API rate tier). */

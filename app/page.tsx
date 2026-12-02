@@ -5,9 +5,11 @@ import HeroSlider from "@/components/HeroSlider";
 import LogoDivider from "@/components/LogoDivider";
 import SchoolCard from "@/components/SchoolCard";
 import AdmissionsPortalCards from "@/components/AdmissionsPortalCards";
+import SectionTitle from "@/components/SectionTitle";
+import { Dots } from "@/components/Shapes";
 import { sections, APPLY_URL } from "@/lib/site";
 
-const CONTACT_URL = "/about"; // change to your contact page
+const CONTACT_URL = "/about";
 
 // slug (from lib/site.ts) -> image in /public
 const schoolImages: Record<string, string> = {
@@ -18,53 +20,6 @@ const schoolImages: Record<string, string> = {
   engineering: "/school-engineering.png",
   hospitality: "/school-dentistry.png", // School of Dentistry and Allied Health
 };
-
-// Small dotted pattern used as decoration
-function Dots({ className = "" }: { className?: string }) {
-  return (
-    <svg
-      aria-hidden="true"
-      className={`pointer-events-none select-none ${className}`}
-      width="140"
-      height="140"
-      viewBox="0 0 140 140"
-    >
-      <defs>
-        <pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse">
-          <circle cx="3" cy="3" r="2.5" fill="currentColor" />
-        </pattern>
-      </defs>
-      <rect width="140" height="140" fill="url(#dots)" />
-    </svg>
-  );
-}
-
-function SectionTitle({
-  kicker,
-  title,
-  text,
-}: {
-  kicker: string;
-  title: string;
-  text?: string;
-}) {
-  return (
-    <div className="mb-8">
-      <p className="text-sm font-bold uppercase tracking-[0.2em] text-royal">
-        {kicker}
-      </p>
-      <h2 className="mt-1 text-2xl font-extrabold text-navy sm:text-3xl lg:text-4xl">
-        {title}
-      </h2>
-      <div className="mt-3 flex items-center gap-2">
-        <span className="h-1.5 w-16 rounded-full bg-gold" />
-        <span className="h-1.5 w-3 rounded-full bg-gold/50" />
-        <span className="h-1.5 w-1.5 rounded-full bg-gold/30" />
-      </div>
-      {text && <p className="mt-3 max-w-xl text-slate">{text}</p>}
-    </div>
-  );
-}
 
 const steps = [
   {

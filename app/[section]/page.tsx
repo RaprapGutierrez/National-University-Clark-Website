@@ -15,7 +15,7 @@ import {
 } from "@/components/Shapes";
 import { sections, APPLY_URL } from "@/lib/site";
 
-const CONTACT_URL = "/about"; // change to your contact page
+const CONTACT_URL = "/about";
 
 // Heading text for the intro card of the non-Academics sections
 const introCopy: Record<string, { kicker: string; heading: string }> = {

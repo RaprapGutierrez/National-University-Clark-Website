@@ -7,7 +7,7 @@ import Reveal from "@/components/Reveal";
 import { sections, APPLY_URL } from "@/lib/site";
 import { programsBySchool } from "@/lib/programs";
 
-const CONTACT_URL ="/about"; // change to your contact page
+const CONTACT_URL = "/about";
 
 // Accreditation name (starts with) -> logo in /public
 const ACCREDITATION_LOGOS: Record<string, string> = {

@@ -16,16 +16,6 @@ export const secondaryBtnClass =
 export const dangerBtnClass =
   "inline-flex items-center justify-center rounded-full px-4 py-2 text-sm font-bold text-red-700 transition hover:bg-red-50";
 
-export function statusPill(status: string) {
-  if (status === "published") {
-    return "inline-flex items-center rounded-full bg-navy px-3 py-1 text-[10px] font-extrabold uppercase tracking-[0.14em] text-gold";
-  }
-  if (status === "draft") {
-    return "inline-flex items-center rounded-full bg-mist px-3 py-1 text-[10px] font-extrabold uppercase tracking-[0.14em] text-slate";
-  }
-  return "inline-flex items-center rounded-full border border-line bg-white px-3 py-1 text-[10px] font-extrabold uppercase tracking-[0.14em] text-slate";
-}
-
 /** Homepage-style navy banner for inner admin pages. */
 export function AdminPageHeader({
   kicker,
@@ -35,7 +25,6 @@ export function AdminPageHeader({
   kicker: string;
   title: string;
   text?: string;
-  image?: string;
 }) {
   return (
     <div className="admin-fade relative mb-8">

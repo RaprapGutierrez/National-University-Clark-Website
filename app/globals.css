@@ -72,17 +72,6 @@ body {
   }
 }
 
-@keyframes adminGoldSweep {
-  from {
-    transform: translateX(-8%) skewX(-8deg);
-    opacity: 0.35;
-  }
-  to {
-    transform: translateX(0) skewX(-8deg);
-    opacity: 1;
-  }
-}
-
 .admin-fade {
   animation: adminFade 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
@@ -93,10 +82,6 @@ body {
 
 .admin-fade-delay-2 {
   animation: adminFade 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.22s both;
-}
-
-.admin-gold-sweep {
-  animation: adminGoldSweep 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @keyframes adminStepIn {
@@ -168,7 +153,6 @@ body {
   .admin-fade,
   .admin-fade-delay,
   .admin-fade-delay-2,
-  .admin-gold-sweep,
   .admin-step-in,
   .admin-pulse-ring,
   .admin-progress-fill,

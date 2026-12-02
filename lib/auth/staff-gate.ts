@@ -30,10 +30,3 @@ export async function resolveStaffSession(): Promise<StaffSession | null> {
     isSuperadmin: roleList.includes("superadmin"),
   };
 }
-
-export async function getAuthUserId(): Promise<string | null> {
-  const supabase = await createClient();
-  const { data, error } = await supabase.auth.getClaims();
-  if (error || !data?.claims?.sub) return null;
-  return data.claims.sub as string;
-}

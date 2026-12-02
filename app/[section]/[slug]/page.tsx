@@ -10,7 +10,7 @@ import { sections, APPLY_URL } from "@/lib/site";
 import { pageContent } from "@/lib/content";
 import { getPublishedBlocks } from "@/lib/cms/public";
 
-const CONTACT_URL ="/about"; // change to your contact page
+const CONTACT_URL = "/about";
 
 type InnerPageProps = { params: Promise<{ section: string; slug: string }> };
 
