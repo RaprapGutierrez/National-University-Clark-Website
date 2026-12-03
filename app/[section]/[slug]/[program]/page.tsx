@@ -6,14 +6,15 @@ import ProgramOutcomes from "@/components/ProgramOutcomes";
 import Reveal from "@/components/Reveal";
 import { sections, APPLY_URL } from "@/lib/site";
 import { programsBySchool } from "@/lib/programs";
+import { getProgramsBySchool } from "@/lib/cms/programs";
 
 const CONTACT_URL = "/about";
 
 // Accreditation name (starts with) -> logo in /public
 const ACCREDITATION_LOGOS: Record<string, string> = {
-  PACUCOA:"/pacucoa.png",
-  CHED:"/ched.png",
-  FAAP:"/faap.png",
+  PACUCOA: "/pacucoa.png",
+  CHED: "/ched.png",
+  FAAP: "/faap.png",
 };
 
 function logoFor(label: string) {
@@ -39,14 +40,10 @@ function SectionTitle({
           {kicker}
         </p>
       )}
-      <h2 className="mt-1 text-xl font-extrabold text-navy">
-        {title}
-      </h2>
+      <h2 className="mt-1 text-xl font-extrabold text-navy">{title}</h2>
       <div className="mt-2 h-1 w-12 rounded-full bg-gold sm:mt-3 sm:h-1.5 sm:w-16" />
       {text && (
-        <p className="mt-2 max-w-2xl text-sm text-slate sm:mt-3">
-          {text}
-        </p>
+        <p className="mt-2 max-w-2xl text-sm text-slate sm:mt-3">{text}</p>
       )}
     </div>
   );
@@ -72,21 +69,19 @@ export default async function ProgramPage({
   const { section, slug, program } = await params;
   const sec = sections.find((s) => s.slug === section);
   const school = sec?.pages.find((p) => p.slug === slug);
-  const programs = programsBySchool[slug] ?? [];
+  const programs = (await getProgramsBySchool())[slug] ?? [];
   const data = programs.find((p) => p.slug === program);
   if (section !== "academics" || !sec || !school || !data) notFound();
 
   const crumbs = [
-    { label:"Home", href:"/" },
-    { label: sec.title, href:`/${sec.slug}` },
-    { label: school.title, href:`/${sec.slug}/${school.slug}` },
+    { label: "Home", href: "/" },
+    { label: sec.title, href: `/${sec.slug}` },
+    { label: school.title, href: `/${sec.slug}/${school.slug}` },
     { label: data.title },
   ];
 
   // Skip the placeholder text from lib/programs.ts
-  const accreditations = data.accreditation.filter(
-    (a) => !a.startsWith("Add"),
-  );
+  const accreditations = data.accreditation.filter((a) => !a.startsWith("Add"));
   const about = data.about.filter((p) => !p.startsWith("Add"));
   const careers = data.careers ?? [];
 
@@ -99,49 +94,49 @@ export default async function ProgramPage({
   // Sections that exist for this program (used by the sidebar jump links)
   const aboutAfterMission = Boolean(data.aboutAfterMission);
   const aboutHeadings = aboutAfterMission
-    ? ["About BS Computer Science","Specialization in Artificial Intelligence"]
+    ? ["About BS Computer Science", "Specialization in Artificial Intelligence"]
     : [];
 
   const toc = [
     {
-      id:"about",
-      label:"About the program",
+      id: "about",
+      label: "About the program",
       show: about.length > 0 && !aboutAfterMission,
     },
-    { id:"careers", label:"Career opportunities", show: careers.length > 0 },
+    { id: "careers", label: "Career opportunities", show: careers.length > 0 },
     {
-      id:"mission-vision",
-      label:"Mission and vision",
+      id: "mission-vision",
+      label: "Mission and vision",
       show: hasMissionVision,
     },
     {
-      id:"about",
-      label:"About the program",
+      id: "about",
+      label: "About the program",
       show: about.length > 0 && aboutAfterMission,
     },
     {
-      id:"specialization",
-      label:"Specialization",
+      id: "specialization",
+      label: "Specialization",
       show: aboutAfterMission && about.length > 1,
     },
     ...extras.map((s, i) => ({
-      id:`extra-${i}`,
+      id: `extra-${i}`,
       label: s.label ?? s.title,
       show: true,
     })),
     {
-      id:"objectives",
-      label:"Educational objectives",
+      id: "objectives",
+      label: "Educational objectives",
       show: data.objectives.length > 0,
     },
     {
-      id:"outcomes",
-      label:"Program outcomes",
+      id: "outcomes",
+      label: "Program outcomes",
       show: data.outcomes.length > 0,
     },
     {
-      id:"accreditation",
-      label:"Accreditation",
+      id: "accreditation",
+      label: "Accreditation",
       show: accreditations.length > 0,
     },
   ].filter((t) => t.show);
@@ -260,13 +255,13 @@ export default async function ProgramPage({
             about.map((para, i) => (
               <section
                 key={i}
-                id={i === 0 ?"about" :"specialization"}
+                id={i === 0 ? "about" : "specialization"}
                 className="scroll-mt-[var(--site-header-offset)]"
               >
                 <Reveal>
                   <SectionTitle
-                    kicker={i === 0 ?"Overview" :"Focus"}
-                    title={aboutHeadings[i] ??`About the ${data.title}`}
+                    kicker={i === 0 ? "Overview" : "Focus"}
+                    title={aboutHeadings[i] ?? `About the ${data.title}`}
                   />
                   <div className="rounded-2xl border border-line bg-white p-4 shadow-sm sm:rounded-3xl sm:p-8">
                     <p className="border-l-[3px] border-gold pl-3 text-[15px] leading-relaxed text-slate sm:border-l-4 sm:pl-4">
@@ -299,7 +294,7 @@ export default async function ProgramPage({
                     {s.items && (
                       <ul
                         className={`space-y-2 text-[15px] text-slate ${
-                          s.paragraphs ?"mt-4 sm:mt-5" :""
+                          s.paragraphs ? "mt-4 sm:mt-5" : ""
                         }`}
                       >
                         {s.items.map((item) => (
@@ -362,11 +357,9 @@ export default async function ProgramPage({
                   <Reveal key={i} delay={(i % 2) * 100} className="h-full">
                     <div className="flex h-full gap-3 rounded-2xl border border-line bg-white p-3.5 shadow-sm transition duration-300 hover:-translate-y-1 hover:border-royal hover:shadow-md motion-reduce:transform-none sm:gap-4 sm:rounded-3xl sm:p-5">
                       <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-navy text-xs font-extrabold text-gold sm:h-11 sm:w-11">
-                        {String(i + 1).padStart(2,"0")}
+                        {String(i + 1).padStart(2, "0")}
                       </span>
-                      <p className="text-sm leading-snug text-slate">
-                        {o}
-                      </p>
+                      <p className="text-sm leading-snug text-slate">{o}</p>
                     </div>
                   </Reveal>
                 ))}
@@ -479,11 +472,11 @@ export default async function ProgramPage({
                   <Link
                     key={p.slug}
                     href={`/${sec.slug}/${school.slug}/${p.slug}`}
-                    aria-current={active ?"page" : undefined}
+                    aria-current={active ? "page" : undefined}
                     className={`rounded-xl border-l-4 px-3 py-2 text-sm transition ${
                       active
-                        ?"border-gold bg-navy font-bold text-white"
-                        :"border-transparent text-slate hover:border-royal hover:bg-royal/5"
+                        ? "border-gold bg-navy font-bold text-white"
+                        : "border-transparent text-slate hover:border-royal hover:bg-royal/5"
                     }`}
                   >
                     {p.title}

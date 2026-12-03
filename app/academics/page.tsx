@@ -11,6 +11,7 @@ import {
   shsClusters,
 } from "@/lib/academics";
 import { APPLY_URL } from "@/lib/site";
+import { getProgramsBySchool } from "@/lib/cms/programs";
 
 export const metadata: Metadata = {
   title: "Academics | NU Clark",
@@ -20,7 +21,8 @@ export const metadata: Metadata = {
 
 const crumbs = [{ label: "Home", href: "/" }, { label: "Academics" }];
 
-export default function AcademicsPage() {
+export default async function AcademicsPage() {
+  const livePrograms = await getProgramsBySchool();
   const leadPartner = academicPartners.find((p) => p.image);
   const logoPartners = academicPartners.filter((p) => p.logo);
 
@@ -117,7 +119,9 @@ export default function AcademicsPage() {
                         <p className="text-sm font-extrabold text-gold">
                           {c.code}
                         </p>
-                        <p className="mt-1 font-extrabold text-navy">{c.name}</p>
+                        <p className="mt-1 font-extrabold text-navy">
+                          {c.name}
+                        </p>
                         <p className="mt-1 text-sm leading-relaxed text-slate">
                           {c.text}
                         </p>
@@ -165,7 +169,12 @@ export default function AcademicsPage() {
 
             <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {academicSchools.map((school, i) => (
-                <Reveal key={school.slug} as="li" delay={i * 60} className="h-full">
+                <Reveal
+                  key={school.slug}
+                  as="li"
+                  delay={i * 60}
+                  className="h-full"
+                >
                   <Link
                     href={`/academics/${school.slug}`}
                     className="group flex h-full flex-col overflow-hidden rounded-3xl border border-line bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-md"
@@ -190,7 +199,13 @@ export default function AcademicsPage() {
                         {school.text}
                       </span>
                       <span className="mt-3 text-xs font-semibold text-navy/60">
-                        {school.programs.slice(0, 3).join(" · ")}
+                        {(
+                          livePrograms[school.slug] ??
+                          school.programs.map((title) => ({ title }))
+                        )
+                          .slice(0, 3)
+                          .map((p) => p.title)
+                          .join(" · ")}
                       </span>
                       <span className="mt-4 text-sm font-bold text-royal">
                         View programs →
@@ -234,7 +249,10 @@ export default function AcademicsPage() {
                 </Reveal>
               )}
 
-              <Reveal delay={50} className="overflow-hidden rounded-3xl border border-line bg-white p-5 shadow-sm sm:p-6">
+              <Reveal
+                delay={50}
+                className="overflow-hidden rounded-3xl border border-line bg-white p-5 shadow-sm sm:p-6"
+              >
                 <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                   {logoPartners.slice(0, 6).map((p) => (
                     <li key={p.name}>

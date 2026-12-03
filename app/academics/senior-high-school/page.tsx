@@ -4,7 +4,7 @@ import Link from "next/link";
 import AcademicsBanner from "@/components/AcademicsBanner";
 import Reveal from "@/components/Reveal";
 import { CardCorner, PanelShapes } from "@/components/Shapes";
-import { programsBySchool } from "@/lib/programs";
+import { getProgramsBySchool } from "@/lib/cms/programs";
 import { APPLY_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -53,8 +53,8 @@ const highlights = [
   },
 ];
 
-export default function SeniorHighSchoolPage() {
-  const programs = programsBySchool["senior-high-school"] ?? [];
+export default async function SeniorHighSchoolPage() {
+  const programs = (await getProgramsBySchool())["senior-high-school"] ?? [];
 
   return (
     <>

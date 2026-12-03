@@ -235,11 +235,7 @@ export default async function Home() {
                 const cls =
                   "group block h-full rounded-2xl border-l-4 border-gold bg-mist p-6 ring-1 ring-line transition hover:-translate-y-1 hover:shadow-md";
                 return (
-                  <Reveal
-                    key={`${i}-${s.title}`}
-                    delay={i * 100}
-                    className="h-full"
-                  >
+                  <Reveal key={`${i}-${s.title}`} delay={i * 100} className="h-full">
                     <SmartLink href={s.href} className={cls}>
                       {inner}
                     </SmartLink>
