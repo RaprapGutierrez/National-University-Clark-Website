@@ -3,16 +3,9 @@
 import Image from "next/image";
 import { useEffect, useState } from "react";
 
-const slides = [
-  { src: "/campus.jpg", alt: "NU Clark campus building" },
-  { src: "/student-1.jpg", alt: "NU Clark students at an orientation" },
-  { src: "/student-2.jpg", alt: "NU Clark students smiling" },
-  { src: "/student-3.jpg", alt: "NU Clark students in the cafeteria" },
-  { src: "/student-4.jpg", alt: "NU Clark students in uniform" },
-  { src: "/student-5.jpg", alt: "NU Clark students in the hallway" },
-];
+type Slide = { src: string; alt: string };
 
-export default function HeroSlider() {
+export default function HeroSlider({ slides }: { slides: Slide[] }) {
   const [index, setIndex] = useState(0);
   const [reduceMotion, setReduceMotion] = useState(false);
 
@@ -25,14 +18,18 @@ export default function HeroSlider() {
   }, []);
 
   useEffect(() => {
-    if (reduceMotion) return;
+    if (reduceMotion || slides.length < 2) return;
     const t = setInterval(() => setIndex((i) => (i + 1) % slides.length), 4500);
     return () => clearInterval(t);
-  }, [reduceMotion]);
+  }, [reduceMotion, slides.length]);
 
-  const active = slides[index];
-  const prev = slides[(index - 1 + slides.length) % slides.length];
-  const next = slides[(index + 1) % slides.length];
+  // If photos were removed in the CMS while the page was open
+  const safeIndex = slides.length > 0 ? index % slides.length : 0;
+  if (slides.length === 0) return null;
+
+  const active = slides[safeIndex];
+  const prev = slides[(safeIndex - 1 + slides.length) % slides.length];
+  const next = slides[(safeIndex + 1) % slides.length];
   const visible = reduceMotion
     ? [active]
     : [prev, active, next].filter(
@@ -43,7 +40,7 @@ export default function HeroSlider() {
     <div className="relative aspect-[3/2] w-full overflow-hidden rounded-3xl bg-navy/70 shadow-2xl ring-4 ring-white/30">
       {visible.map((s) => {
         const i = slides.findIndex((slide) => slide.src === s.src);
-        const isActive = i === index;
+        const isActive = i === safeIndex;
         return (
           <Image
             key={s.src}
@@ -66,9 +63,9 @@ export default function HeroSlider() {
             type="button"
             onClick={() => setIndex(i)}
             aria-label={`Show photo ${i + 1}`}
-            aria-current={i === index}
+            aria-current={i === safeIndex}
             className={`h-2.5 rounded-full transition-[width,background-color] duration-200 ${
-              i === index ? "w-6 bg-gold" : "w-2.5 bg-white/70"
+              i === safeIndex ? "w-6 bg-gold" : "w-2.5 bg-white/70"
             }`}
           />
         ))}

@@ -7,9 +7,32 @@ import SchoolCard from "@/components/SchoolCard";
 import AdmissionsPortalCards from "@/components/AdmissionsPortalCards";
 import SectionTitle from "@/components/SectionTitle";
 import { Dots } from "@/components/Shapes";
-import { sections, APPLY_URL } from "@/lib/site";
+import { sections } from "@/lib/site";
+import { getSiteContent } from "@/lib/cms/site-content";
 
-const CONTACT_URL = "/about";
+/** Site pages use Next's Link; full web addresses open as normal links. */
+function SmartLink({
+  href,
+  className,
+  children,
+}: {
+  href: string;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  if (/^(https?:|mailto:|tel:)/i.test(href)) {
+    return (
+      <a href={href} className={className}>
+        {children}
+      </a>
+    );
+  }
+  return (
+    <Link href={href} className={className}>
+      {children}
+    </Link>
+  );
+}
 
 // slug (from lib/site.ts) -> image in /public
 const schoolImages: Record<string, string> = {
@@ -21,29 +44,13 @@ const schoolImages: Record<string, string> = {
   hospitality: "/school-dentistry.png", // School of Dentistry and Allied Health
 };
 
-const steps = [
-  {
-    n: "1",
-    title: "Choose your school",
-    text: "Browse the schools and programs.",
-    href: "/academics",
-  },
-  {
-    n: "2",
-    title: "Prepare requirements",
-    text: "See what to bring before you enroll.",
-    href: "/admissions/requirements",
-  },
-  {
-    n: "3",
-    title: "Apply online",
-    text: "Submit your application in minutes.",
-    href: APPLY_URL,
-    external: true,
-  },
-];
-
-export default function Home() {
+export default async function Home() {
+  const [hero, schoolsHead, apply, cta] = await Promise.all([
+    getSiteContent("home-hero"),
+    getSiteContent("home-schools"),
+    getSiteContent("home-apply"),
+    getSiteContent("home-cta"),
+  ]);
   const academics = sections.find((s) => s.slug === "academics")!;
   const schools = academics.pages.filter(
     (p) => p.slug !== "office-of-the-academic-director",
@@ -120,12 +127,12 @@ export default function Home() {
             <div className="grid items-center gap-8 pt-8 sm:pt-12 lg:grid-cols-2 lg:gap-10 lg:pt-14">
               <Reveal>
                 <p className="inline-block rounded-full bg-gold/15 px-4 py-1.5 text-xs font-bold uppercase tracking-[0.2em] text-gold">
-                  National University Clark
+                  {hero.badge}
                 </p>
                 <h1 className="mt-4 text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl lg:text-6xl">
-                  Education that works in the heart of{" "}
+                  {hero.titleStart}{" "}
                   <span className="relative inline-block text-gold">
-                    Central Luzon.
+                    {hero.titleHighlight}
                     <span
                       aria-hidden="true"
                       className="absolute -bottom-1 left-0 h-1.5 w-full rounded-full bg-gold/40"
@@ -133,27 +140,26 @@ export default function Home() {
                   </span>
                 </h1>
                 <p className="mt-4 max-w-xl text-base text-white/90 sm:mt-5">
-                  Study at NU Clark inside the Clark Freeport Zone. Explore our
-                  programs, apply online, and see life on campus.
+                  {hero.intro}
                 </p>
                 <div className="mt-6 flex flex-col gap-3 sm:mt-8 sm:flex-row sm:flex-wrap">
-                  <Link
-                    href="/academics"
+                  <SmartLink
+                    href={hero.primaryHref}
                     className="rounded-full bg-gold px-6 py-3 text-center font-bold text-navy shadow-lg shadow-black/20 transition hover:-translate-y-0.5"
                   >
-                    Explore programs
-                  </Link>
-                  <Link
-                    href="/about/campus-tour"
+                    {hero.primaryLabel}
+                  </SmartLink>
+                  <SmartLink
+                    href={hero.secondaryHref}
                     className="rounded-full px-6 py-3 text-center font-bold text-white ring-2 ring-white/70 transition hover:bg-white/10"
                   >
-                    Take the campus tour
-                  </Link>
+                    {hero.secondaryLabel}
+                  </SmartLink>
                 </div>
               </Reveal>
 
               <Reveal delay={200}>
-                <HeroSlider />
+                <HeroSlider slides={hero.slides} />
               </Reveal>
             </div>
           </div>
@@ -174,9 +180,9 @@ export default function Home() {
           <div className="relative">
             <Reveal>
               <SectionTitle
-                kicker="Academics"
-                title="Find your school"
-                text={academics.intro}
+                kicker={schoolsHead.kicker}
+                title={schoolsHead.title}
+                text={schoolsHead.text || academics.intro}
               />
             </Reveal>
 
@@ -208,17 +214,17 @@ export default function Home() {
           <div className="relative">
             <Reveal>
               <SectionTitle
-                kicker="Admissions"
-                title="How to apply"
-                text="Three simple steps from choosing a school to your first day."
+                kicker={apply.kicker}
+                title={apply.title}
+                text={apply.text}
               />
             </Reveal>
             <div className="grid gap-4 md:grid-cols-3">
-              {steps.map((s, i) => {
+              {apply.steps.map((s, i) => {
                 const inner = (
                   <>
                     <span className="flex h-12 w-12 items-center justify-center rounded-full bg-gold text-lg font-extrabold text-navy shadow-md">
-                      {s.n}
+                      {i + 1}
                     </span>
                     <b className="mt-4 block text-lg text-navy">{s.title}</b>
                     <span className="mt-1 block text-sm text-slate">
@@ -229,16 +235,14 @@ export default function Home() {
                 const cls =
                   "group block h-full rounded-2xl border-l-4 border-gold bg-mist p-6 ring-1 ring-line transition hover:-translate-y-1 hover:shadow-md";
                 return (
-                  <Reveal key={s.n} delay={i * 100} className="h-full">
-                    {s.external ? (
-                      <a href={s.href} className={cls}>
-                        {inner}
-                      </a>
-                    ) : (
-                      <Link href={s.href} className={cls}>
-                        {inner}
-                      </Link>
-                    )}
+                  <Reveal
+                    key={`${i}-${s.title}`}
+                    delay={i * 100}
+                    className="h-full"
+                  >
+                    <SmartLink href={s.href} className={cls}>
+                      {inner}
+                    </SmartLink>
                   </Reveal>
                 );
               })}
@@ -283,25 +287,24 @@ export default function Home() {
 
             <div className="text-center md:text-left">
               <h2 className="text-2xl font-extrabold sm:text-3xl">
-                Ready to become a Nationalian?
+                {cta.heading}
               </h2>
               <p className="mx-auto mt-2 max-w-xl text-white/80 md:mx-0">
-                Start your online application today, or scan the QR code with
-                your phone.
+                {cta.text}
               </p>
               <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-center md:justify-start">
-                <a
-                  href={APPLY_URL}
+                <SmartLink
+                  href={cta.applyHref}
                   className="inline-block rounded-full bg-gold px-6 py-3 text-center font-bold text-navy transition hover:-translate-y-0.5"
                 >
-                  Apply now
-                </a>
-                <Link
-                  href={CONTACT_URL}
+                  {cta.applyLabel}
+                </SmartLink>
+                <SmartLink
+                  href={cta.contactHref}
                   className="inline-block rounded-full px-6 py-3 text-center font-bold text-white ring-2 ring-white/70 transition hover:bg-white/10"
                 >
-                  Contact us
-                </Link>
+                  {cta.contactLabel}
+                </SmartLink>
               </div>
             </div>
 
@@ -315,7 +318,7 @@ export default function Home() {
                   className="h-36 w-36 sm:h-40 sm:w-40"
                 />
               </div>
-              <p className="mt-2 text-sm text-white/80">Scan to apply</p>
+              <p className="mt-2 text-sm text-white/80">{cta.qrNote}</p>
             </div>
           </section>
         </Reveal>
