@@ -1,3 +1,5 @@
+import { admissionsSections } from "@/lib/cms/site-sections/admissions";
+import { studentLifeSections } from "@/lib/cms/site-sections/student-life";
 import { APPLY_URL } from "@/lib/site";
 
 /**
@@ -9,7 +11,8 @@ import { APPLY_URL } from "@/lib/site";
 export type SubField = {
   id: string;
   label: string;
-  type: "text" | "textarea" | "url" | "image";
+  /** "lines" is a box where each line becomes one item of a list */
+  type: "text" | "textarea" | "url" | "image" | "lines";
   help?: string;
 };
 
@@ -20,6 +23,14 @@ export type SiteField =
       type: "text" | "textarea" | "url";
       help?: string;
       max?: number;
+      /** When true, saving an empty box really empties it (for notices that can be hidden) */
+      allowEmpty?: boolean;
+    }
+  | {
+      id: string;
+      label: string;
+      type: "lines";
+      help?: string;
     }
   | {
       id: string;
@@ -73,7 +84,7 @@ export type HomeCta = {
   qrNote: string;
 };
 
-export const SITE_SECTIONS: SiteSection[] = [
+const homeSections: SiteSection[] = [
   {
     id: "home-hero",
     page: "Home page",
@@ -230,6 +241,12 @@ export const SITE_SECTIONS: SiteSection[] = [
   },
 ];
 
+export const SITE_SECTIONS: SiteSection[] = [
+  ...homeSections,
+  ...admissionsSections,
+  ...studentLifeSections,
+];
+
 export function getSection(id: string) {
   return SITE_SECTIONS.find((s) => s.id === id);
 }
@@ -259,8 +276,21 @@ function str(value: unknown, max = 500) {
   return value.replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, max);
 }
 
-function cleanSub(f: SubField, value: unknown) {
-  const v = str(value, f.type === "textarea" ? 600 : 300);
+function cleanLines(value: unknown, maxItems = 30) {
+  if (!Array.isArray(value)) return [];
+  return value
+    .map((v) => str(v, 800))
+    .filter(Boolean)
+    .slice(0, maxItems);
+}
+
+function hasValue(v: unknown) {
+  return Array.isArray(v) ? v.length > 0 : Boolean(v);
+}
+
+function cleanSub(f: SubField, value: unknown): string | string[] {
+  if (f.type === "lines") return cleanLines(value);
+  const v = str(value, f.type === "textarea" ? 800 : 300);
   if (f.type === "url") return isSafeHref(v) ? v : "";
   if (f.type === "image") return isSafeImage(v) ? v : "";
   return v;
@@ -291,17 +321,25 @@ export function cleanValues(
             item && typeof item === "object"
               ? (item as Record<string, unknown>)
               : {};
-          const cleaned: Record<string, string> = {};
+          const cleaned: Record<string, string | string[]> = {};
           for (const sf of f.fields) cleaned[sf.id] = cleanSub(sf, rec[sf.id]);
           return cleaned;
         })
         // an item needs at least its first field
-        .filter((item) => item[f.fields[0].id]);
+        .filter((item) => hasValue(item[f.fields[0].id]));
       if (items.length > 0) out[f.id] = items;
       continue;
     }
+    if (f.type === "lines") {
+      const lines = cleanLines(value);
+      if (lines.length > 0) out[f.id] = lines;
+      continue;
+    }
     const v = str(value, f.max ?? 300);
-    if (!v) continue;
+    if (!v) {
+      if (f.allowEmpty && typeof value === "string") out[f.id] = "";
+      continue;
+    }
     if (f.type === "url" && !isSafeHref(v)) continue;
     out[f.id] = v;
   }

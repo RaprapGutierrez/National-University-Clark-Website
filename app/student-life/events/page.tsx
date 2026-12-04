@@ -9,6 +9,7 @@ import {
   type EventPost,
 } from "@/lib/events";
 import { getPublishedEvents } from "@/lib/cms/public";
+import { getSiteContent } from "@/lib/cms/site-content";
 
 export const metadata: Metadata = {
   title: "Events | NU Clark Student Life",
@@ -24,22 +25,15 @@ const crumbs = [
   { label: "Events" },
 ];
 
-// Day-by-day plan shown in the Paskung KabaleNU section. Edit here if dates change.
-const paskoDays = [
-  {
-    day: "Dec 1",
-    items: ["Parol Making Contest", "Bibingka Fest", "PAWSkung Tiangge"],
-  },
-  { day: "Dec 2", items: ["12 Days of Christmas Hunt", "PAWSkung Tiangge"] },
-  { day: "Dec 3", items: ["PAWSkung Tiangge"] },
-  { day: "Dec 4", items: ["Paskong All-Out", "PAWSkung Tiangge"] },
-];
-
 const isPasko = (e: EventPost) =>
   e.hashtags?.includes("#PaskungKabaleNU2026") ?? false;
 
 export default async function EventsPage() {
-  const events = await getPublishedEvents(staticEvents);
+  const [events, content] = await Promise.all([
+    getPublishedEvents(staticEvents),
+    getSiteContent("student-events"),
+  ]);
+  const paskoDays = content.paskoDays;
   const upcoming = events.filter(isUpcoming);
   const past = events.filter((e) => !isUpcoming(e));
   const featured = upcoming[0];
@@ -50,7 +44,7 @@ export default async function EventsPage() {
   const jumps = [
     featured && { label: "Featured", href: "#featured" },
     pasko.length > 0 && {
-      label: "Paskung KabaleNU",
+      label: content.paskoTitle,
       href: "#paskung-kabalenu",
     },
     otherUpcoming.length > 0 && {
@@ -64,7 +58,7 @@ export default async function EventsPage() {
     <>
       <AcademicsBanner
         title="Events"
-        subtitle="Workshops, assemblies, Christmas on campus, and moments that bring Nationalians together."
+        subtitle={content.bannerSubtitle}
         label="Student Life"
         crumbs={crumbs}
       />
@@ -98,8 +92,8 @@ export default async function EventsPage() {
             <div className="mx-auto max-w-6xl px-4 py-10 sm:px-5 sm:py-12">
               <SectionTitle
                 kicker="Happening now"
-                title="Featured event"
-                text="Don't miss what's on campus right now."
+                title={content.featuredTitle}
+                text={content.featuredText}
               />
               <Reveal>
                 <EventCard event={featured} featured />
@@ -116,14 +110,13 @@ export default async function EventsPage() {
           >
             <div className="mx-auto max-w-6xl px-4 py-12 sm:px-5 sm:py-16">
               <p className="text-sm font-bold uppercase tracking-[0.2em] text-gold">
-                December 1–4, 2026
+                {content.paskoDates}
               </p>
               <h2 className="mt-2 text-3xl font-extrabold sm:text-4xl">
-                Paskung KabaleNU 2026
+                {content.paskoTitle}
               </h2>
               <p className="mt-3 max-w-2xl text-white/85">
-                Four days of contests, games, and Christmas cheer. Here is the
-                plan at a glance.
+                {content.paskoText}
               </p>
 
               <ol className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -181,8 +174,8 @@ export default async function EventsPage() {
         >
           <SectionTitle
             kicker="Campus life"
-            title="Highlights & look-backs"
-            text="Recent ceremonies, assemblies, and celebrations at NU Clark."
+            title={content.highlightsTitle}
+            text={content.highlightsText}
           />
           <div className="space-y-6">
             {past.map((e, i) => (

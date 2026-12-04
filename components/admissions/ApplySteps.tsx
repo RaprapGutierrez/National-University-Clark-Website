@@ -1,8 +1,9 @@
 import Link from "next/link";
 import Reveal from "@/components/Reveal";
-import { steps } from "@/lib/admissions";
+import { getSiteContent } from "@/lib/cms/site-content";
 
-export default function ApplySteps() {
+export default async function ApplySteps() {
+  const { steps } = await getSiteContent("admissions-steps");
   return (
     <ol className="mx-auto max-w-3xl space-y-0">
       {steps.map((s, i) => {

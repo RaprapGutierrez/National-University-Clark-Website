@@ -1,60 +1,12 @@
 import Image from "next/image";
 import Reveal from "@/components/Reveal";
-import {
-  APPLY_LOGIN_URL,
-  APPLY_URL,
-  BILLS_LOGIN_URL,
-  BILLS_REGISTER_URL,
-  NUIS_LOGIN_URL,
-} from "@/lib/site";
+import { getSiteContent } from "@/lib/cms/site-content";
 
 type PortalAction = {
   label: string;
   href: string;
   tone: "blue" | "gold";
 };
-
-type PortalCard = {
-  title: string;
-  subtitle: string;
-  body: string;
-  note: string;
-  icon: { src: string; alt: string };
-  actions: PortalAction[];
-};
-
-const cards: PortalCard[] = [
-  {
-    title: "NU Quest",
-    subtitle: "Your NU Journey Starts Here",
-    body: "Start your NU journey with ease by applying for university admission.",
-    note: "For NU Admission Applicants use only.",
-    icon: { src: "/portals/nu-quest.png", alt: "NU Quest" },
-    actions: [
-      { label: "Login", href: APPLY_LOGIN_URL, tone: "blue" },
-      { label: "Register", href: APPLY_URL, tone: "gold" },
-    ],
-  },
-  {
-    title: "NUIS",
-    subtitle: "Central Access to NU Services",
-    body: "Your all-in-one platform for academic services accessible anytime, anywhere.",
-    note: "For Nationalians use only.",
-    icon: { src: "/portals/nuis.png", alt: "NUIS" },
-    actions: [{ label: "Login", href: NUIS_LOGIN_URL, tone: "blue" }],
-  },
-  {
-    title: "NU Bills",
-    subtitle: "Seamless and Secure Payments",
-    body: "Pay tuition and other fees quickly and securely with our online payment facility.",
-    note: "Intended for Nationalians. Register for guests.",
-    icon: { src: "/portals/nu-bills.png", alt: "NU Bills" },
-    actions: [
-      { label: "Login", href: BILLS_LOGIN_URL, tone: "blue" },
-      { label: "Register", href: BILLS_REGISTER_URL, tone: "gold" },
-    ],
-  },
-];
 
 function ActionButton({ action }: { action: PortalAction }) {
   const className =
@@ -74,7 +26,26 @@ function ActionButton({ action }: { action: PortalAction }) {
   );
 }
 
-export default function AdmissionsPortalCards() {
+export default async function AdmissionsPortalCards() {
+  const { cards: saved } = await getSiteContent("admissions-portals");
+  const cards = saved.map((c) => {
+    const actions: PortalAction[] = [];
+    if (c.btn1Label && c.btn1Href) {
+      actions.push({ label: c.btn1Label, href: c.btn1Href, tone: "blue" });
+    }
+    if (c.btn2Label && c.btn2Href) {
+      actions.push({ label: c.btn2Label, href: c.btn2Href, tone: "gold" });
+    }
+    return {
+      title: c.title,
+      subtitle: c.subtitle,
+      body: c.body,
+      note: c.note,
+      icon: { src: c.iconSrc || "/nu-logo.png", alt: c.title },
+      actions,
+    };
+  });
+
   return (
     <div className="relative z-10 mt-0 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">
       {cards.map((card, i) => (

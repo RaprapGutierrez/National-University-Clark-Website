@@ -4,11 +4,11 @@ import Link from "next/link";
 import AcademicsBanner from "@/components/AcademicsBanner";
 import { Icon } from "@/components/Icon";
 import Reveal from "@/components/Reveal";
+import { getSiteContent } from "@/lib/cms/site-content";
 import {
   featuredOrgs,
   orgCategories,
   organizations,
-  organizationsIntro,
   orgsByCategory,
 } from "@/lib/organizations";
 
@@ -55,12 +55,14 @@ function OrgLogo({
   );
 }
 
-export default function OrganizationsPage() {
+export default async function OrganizationsPage() {
+  const content = await getSiteContent("student-organizations");
+
   return (
     <>
       <AcademicsBanner
         title="Organizations"
-        subtitle="Lead. Serve. Create. Belong — find your org at NU Clark."
+        subtitle={content.bannerSubtitle}
         label="Student Life"
         crumbs={crumbs}
         showRule={false}
@@ -73,21 +75,21 @@ export default function OrganizationsPage() {
               className="flex flex-col justify-center px-4 py-12 sm:px-5 sm:py-14 lg:pr-10"
             >
               <p className="text-sm font-semibold text-royal">
-                {organizationsIntro.kicker}
+                {content.kicker}
               </p>
               <h2 className="mt-2 text-2xl font-extrabold leading-tight tracking-tight text-navy sm:text-3xl">
-                {organizationsIntro.heading}
+                {content.heading}
               </h2>
               <p className="mt-4 max-w-lg text-base leading-relaxed text-slate">
-                {organizationsIntro.lead}
+                {content.lead}
               </p>
               <p className="mt-5 max-w-lg text-sm leading-relaxed text-navy/80">
-                {organizationsIntro.howToJoin}
+                {content.howToJoin}
               </p>
               <p className="mt-8 text-3xl font-extrabold tabular-nums text-navy">
                 {organizations.length}
                 <span className="ml-2 text-base font-semibold text-slate">
-                  recognized organizations
+                  {content.countLabel}
                 </span>
               </p>
             </Reveal>
@@ -218,11 +220,10 @@ export default function OrganizationsPage() {
           <div className="mx-auto flex max-w-6xl flex-col gap-5 px-4 py-12 sm:flex-row sm:items-end sm:justify-between sm:px-5 sm:py-14">
             <Reveal>
               <h2 className="text-2xl font-extrabold tracking-tight">
-                Ready to join?
+                {content.ctaTitle}
               </h2>
               <p className="mt-2 max-w-lg text-sm leading-relaxed text-white/75">
-                Watch for recruitment weeks, org fairs on the events calendar,
-                or ask Student Development and the USC about getting involved.
+                {content.ctaText}
               </p>
             </Reveal>
             <Reveal delay={50} className="flex flex-wrap gap-3">

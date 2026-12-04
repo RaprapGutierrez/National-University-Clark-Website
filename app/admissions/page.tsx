@@ -8,7 +8,8 @@ import { JourneyPanel } from "@/components/admissions/JourneyVisuals";
 import Reveal from "@/components/Reveal";
 import SectionTitle from "@/components/SectionTitle";
 import { admissionsEmail } from "@/lib/about";
-import { APPLY_URL, ENROLLMENT_NOTE, steps } from "@/lib/admissions";
+import { APPLY_URL } from "@/lib/admissions";
+import { getSiteContent } from "@/lib/cms/site-content";
 import { sections } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -41,7 +42,13 @@ const destinations = [
   },
 ] as const;
 
-export default function AdmissionsPage() {
+export default async function AdmissionsPage() {
+  const [general, stepsContent] = await Promise.all([
+    getSiteContent("admissions-general"),
+    getSiteContent("admissions-steps"),
+  ]);
+  const ENROLLMENT_NOTE = general.enrollmentNote;
+  const steps = stepsContent.steps;
   const section = sections.find((s) => s.slug === "admissions");
 
   return (

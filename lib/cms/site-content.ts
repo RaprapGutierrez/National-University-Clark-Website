@@ -9,6 +9,26 @@ import {
   type HomeHero,
   type HomeSchools,
 } from "@/lib/cms/site-schema";
+import type {
+  AdmissionsGeneral,
+  AdmissionsPortals,
+  AdmissionsRequirements,
+  AdmissionsSteps,
+  ScholarshipApply,
+  ScholarshipDiscounts,
+  ScholarshipIntro,
+  ScholarshipPrograms,
+  ScholarshipUaeb,
+} from "@/lib/cms/site-sections/admissions";
+import type {
+  StudentEvents,
+  StudentLifeCta,
+  StudentLifeIntro,
+  StudentLifeMoments,
+  StudentLifePathways,
+  StudentOrganizations,
+  StudentServices,
+} from "@/lib/cms/site-sections/student-life";
 import { hasSupabaseConfig } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
 
@@ -24,6 +44,22 @@ type ContentMap = {
   "home-schools": HomeSchools;
   "home-apply": HomeApply;
   "home-cta": HomeCta;
+  "admissions-general": AdmissionsGeneral;
+  "admissions-steps": AdmissionsSteps;
+  "admissions-requirements": AdmissionsRequirements;
+  "admissions-portals": AdmissionsPortals;
+  "scholarship-intro": ScholarshipIntro;
+  "scholarship-programs": ScholarshipPrograms;
+  "scholarship-apply": ScholarshipApply;
+  "scholarship-uaeb": ScholarshipUaeb;
+  "scholarship-discounts": ScholarshipDiscounts;
+  "student-life-intro": StudentLifeIntro;
+  "student-life-pathways": StudentLifePathways;
+  "student-life-moments": StudentLifeMoments;
+  "student-life-cta": StudentLifeCta;
+  "student-events": StudentEvents;
+  "student-organizations": StudentOrganizations;
+  "student-services": StudentServices;
 };
 
 /** For public pages: saved text if there is any, otherwise the backup text. */

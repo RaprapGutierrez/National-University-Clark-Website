@@ -5,22 +5,14 @@ import CheckIcon from "@/components/CheckIcon";
 import ProtectedPic from "@/components/ProtectedPic";
 import Reveal from "@/components/Reveal";
 import SectionTitle from "@/components/SectionTitle";
-import { APPLY_URL, SCHOLARSHIPS_URL, otherDiscounts } from "@/lib/admissions";
+import { APPLY_URL, SCHOLARSHIPS_URL } from "@/lib/admissions";
+import { getSiteContent } from "@/lib/cms/site-content";
 import {
   ADMISSIONS_EMAIL,
   ADMISSIONS_PHONE,
   SDAO_EMAIL,
-  SCHOLARSHIP_NOTICE,
-  applySteps,
-  documents,
-  documentsNote,
-  importantNote,
-  intro,
-  otherInfo,
   pics,
-  programs,
-  reminders,
-  uaeb,
+  uaeb as staticUaeb,
 } from "@/lib/scholarships";
 
 export const metadata: Metadata = {
@@ -68,14 +60,41 @@ const programAccent: Record<
   },
 };
 
-export default function ScholarshipsPage() {
+export default async function ScholarshipsPage() {
+  const [introC, programsC, applyC, uaebC, discountsC] = await Promise.all([
+    getSiteContent("scholarship-intro"),
+    getSiteContent("scholarship-programs"),
+    getSiteContent("scholarship-apply"),
+    getSiteContent("scholarship-uaeb"),
+    getSiteContent("scholarship-discounts"),
+  ]);
+
+  // Same names the page already uses, now filled from the CMS
+  const intro = { title: introC.title, lead: introC.lead, body: introC.body };
+  const importantNote = introC.importantNote;
+  const programs = programsC.programs.map((p) => ({
+    ...p,
+    image: { src: p.imageSrc || "/nu-clark-logo.png", alt: p.imageAlt || p.name },
+  }));
+  const { steps: applySteps, documents, documentsNote, reminders, otherInfo } = applyC;
+  const uaeb = {
+    title: uaebC.title,
+    dates: uaebC.dates,
+    intro: uaebC.intro,
+    eligibility: uaebC.eligibility,
+    requirements: uaebC.requirements,
+    letter: { text: uaebC.letterText, include: uaebC.letterInclude },
+    images: staticUaeb.images,
+  };
+  const otherDiscounts = discountsC.discounts;
+
   return (
     <AdmissionsShell
       active="scholarships"
       title="Scholarships"
       subtitle="Academic scholarships, UAEB support, and other tuition discounts at NU Clark."
       crumbs={crumbs}
-      notice={SCHOLARSHIP_NOTICE || undefined}
+      notice={introC.notice || undefined}
     >
       <div className="mx-auto max-w-6xl space-y-16 px-4 py-10 sm:px-5 sm:py-14">
         <nav
@@ -459,7 +478,7 @@ export default function ScholarshipsPage() {
             {otherDiscounts.map((d) => (
               <a
                 key={d.id}
-                href={`${SCHOLARSHIPS_URL}/${d.id}`}
+                href={`${SCHOLARSHIPS_URL}/${encodeURIComponent(d.id)}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="group flex items-center justify-between gap-3 rounded-2xl border border-line bg-white px-5 py-4 text-base font-bold leading-snug text-navy transition hover:-translate-y-0.5 hover:border-royal/40 hover:shadow-sm"

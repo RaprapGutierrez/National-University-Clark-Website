@@ -4,11 +4,7 @@ import AdmissionsShell from "@/components/admissions/AdmissionsShell";
 import RequirementsPanel from "@/components/admissions/RequirementsPanel";
 import Reveal from "@/components/Reveal";
 import SectionTitle from "@/components/SectionTitle";
-import {
-  ENROLLMENT_NOTE,
-  requirementGroups,
-  requirementTips,
-} from "@/lib/admissions";
+import { getSiteContent } from "@/lib/cms/site-content";
 
 export const metadata: Metadata = {
   title: "Admission Requirements | NU Clark",
@@ -22,7 +18,14 @@ const crumbs = [
   { label: "Requirements" },
 ];
 
-export default function RequirementsPage() {
+export default async function RequirementsPage() {
+  const [general, requirements] = await Promise.all([
+    getSiteContent("admissions-general"),
+    getSiteContent("admissions-requirements"),
+  ]);
+  const ENROLLMENT_NOTE = general.enrollmentNote;
+  const requirementGroups = requirements.groups;
+  const requirementTips = requirements.tips;
   return (
     <AdmissionsShell
       active="requirements"

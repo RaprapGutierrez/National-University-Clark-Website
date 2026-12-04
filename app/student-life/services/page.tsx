@@ -4,12 +4,8 @@ import AcademicsBanner from "@/components/AcademicsBanner";
 import Reveal from "@/components/Reveal";
 import SectionTitle from "@/components/SectionTitle";
 import { PanelShapes } from "@/components/Shapes";
-import {
-  OFFICE_HOURS,
-  quickLinks,
-  serviceGroups,
-  servicesIntro,
-} from "@/lib/services";
+import { getSiteContent } from "@/lib/cms/site-content";
+import { serviceGroups } from "@/lib/services";
 
 export const metadata: Metadata = {
   title: "Services | NU Clark Student Life",
@@ -23,12 +19,14 @@ const crumbs = [
   { label: "Services" },
 ];
 
-export default function ServicesPage() {
+export default async function ServicesPage() {
+  const content = await getSiteContent("student-services");
+
   return (
     <>
       <AcademicsBanner
         title="Services"
-        subtitle={servicesIntro.lead}
+        subtitle={content.bannerSubtitle}
         label="Student Life"
         crumbs={crumbs}
       />
@@ -39,15 +37,15 @@ export default function ServicesPage() {
           <div className="relative z-10 mx-auto flex max-w-6xl flex-col gap-6 px-4 py-10 sm:px-5 sm:py-12 lg:flex-row lg:items-end lg:justify-between">
             <div className="max-w-2xl">
               <p className="text-sm font-bold uppercase tracking-[0.2em] text-gold">
-                Office hours
+                {content.hoursLabel}
               </p>
               <h2 className="mt-2 text-2xl font-extrabold">
-                {servicesIntro.title}
+                {content.title}
               </h2>
-              <p className="mt-3 text-white/85">{OFFICE_HOURS}</p>
+              <p className="mt-3 text-white/85">{content.hoursText}</p>
             </div>
             <div className="flex flex-wrap gap-2">
-              {quickLinks.map((l) => (
+              {content.links.map((l) => (
                 <Link
                   key={l.href}
                   href={l.href}

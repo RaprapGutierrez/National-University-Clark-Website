@@ -6,7 +6,7 @@ import { Icon } from "@/components/Icon";
 import Reveal from "@/components/Reveal";
 import SectionTitle from "@/components/SectionTitle";
 import { LifePanel } from "@/components/StudentLifeVisual";
-import { sections } from "@/lib/site";
+import { getSiteContent } from "@/lib/cms/site-content";
 
 export const metadata: Metadata = {
   title: "Student Life | NU Clark",
@@ -16,51 +16,28 @@ export const metadata: Metadata = {
 
 const crumbs = [{ label: "Home", href: "/" }, { label: "Student Life" }];
 
-// slug picks the illustration in StudentLifeVisual
-const pathways = [
-  {
-    slug: "organizations",
-    title: "Organizations",
-    text: "Councils, academic societies, campus media, and interest groups — find where you lead and belong.",
-    cta: "Browse organizations",
-  },
-  {
-    slug: "sports",
-    title: "Sports",
-    text: "Friendship games, varsity pathways, and campus athletics with Bulldogs pride.",
-    cta: "See sports",
-  },
-  {
-    slug: "events",
-    title: "Events",
-    text: "Assemblies, workshops, Christmas on campus, and the calendar that brings Nationalians together.",
-    cta: "View events",
-  },
-  {
-    slug: "services",
-    title: "Services",
-    text: "Guidance, registrar, clinic, ITSO, SDAO, and the desks that support you through graduation.",
-    cta: "Find services",
-  },
-] as const;
+export default async function StudentLifePage() {
+  const [intro, ways, gallery, cta] = await Promise.all([
+    getSiteContent("student-life-intro"),
+    getSiteContent("student-life-pathways"),
+    getSiteContent("student-life-moments"),
+    getSiteContent("student-life-cta"),
+  ]);
 
-const moments = [
-  { src: "/student-3.jpg", alt: "Students collaborating at NU Clark" },
-  { src: "/student-4.jpg", alt: "Campus life at NU Clark" },
-  { src: "/carousel-img-3.jpg", alt: "Nationalians at a campus gathering" },
-  { src: "/carousel-img-4.jpg", alt: "Students at NU Clark" },
-] as const;
-
-export default function StudentLifePage() {
-  const section = sections.find((s) => s.slug === "student-life");
+  // slug picks the illustration in StudentLifeVisual and the page the card opens
+  const pathways = [
+    { slug: "organizations", title: ways.orgTitle, text: ways.orgText, cta: ways.orgCta },
+    { slug: "sports", title: ways.sportsTitle, text: ways.sportsText, cta: ways.sportsCta },
+    { slug: "events", title: ways.eventsTitle, text: ways.eventsText, cta: ways.eventsCta },
+    { slug: "services", title: ways.servicesTitle, text: ways.servicesText, cta: ways.servicesCta },
+  ];
+  const moments = gallery.photos;
 
   return (
     <>
       <AcademicsBanner
         title="Student Life"
-        subtitle={
-          section?.intro ?? "Life at NU Clark goes beyond the classroom."
-        }
+        subtitle={intro.bannerSubtitle}
         label="Campus"
         crumbs={crumbs}
         showRule={false}
@@ -85,27 +62,26 @@ export default function StudentLifePage() {
 
               <div className="px-1 pb-2 sm:px-2 lg:pb-0">
                 <p className="inline-block rounded-full bg-gold/15 px-4 py-1.5 text-xs font-bold uppercase tracking-[0.2em] text-royal">
-                  Beyond the classroom
+                  {intro.badge}
                 </p>
                 <h2 className="mt-4 text-3xl font-extrabold leading-tight tracking-tight text-navy sm:text-4xl">
-                  Where Nationalians lead, compete, and belong
+                  {intro.heading}
                 </h2>
                 <p className="mt-4 max-w-md text-base leading-relaxed text-slate">
-                  Organizations, athletics, campus events, and student services
-                  — four ways into life at NU Clark.
+                  {intro.text}
                 </p>
                 <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
                   <a
                     href="#pathways"
                     className="rounded-full bg-gold px-6 py-3 text-center text-sm font-bold text-navy shadow-md shadow-black/10 transition hover:-translate-y-0.5"
                   >
-                    Explore campus life
+                    {intro.primaryLabel}
                   </a>
                   <Link
                     href="/student-life/organizations"
                     className="rounded-full px-6 py-3 text-center text-sm font-bold text-navy ring-2 ring-navy/15 transition hover:bg-mist"
                   >
-                    Browse organizations
+                    {intro.secondaryLabel}
                   </Link>
                 </div>
               </div>
@@ -119,9 +95,9 @@ export default function StudentLifePage() {
           >
             <Reveal>
               <SectionTitle
-                kicker="Campus life"
-                title="Four ways in"
-                text="Pick a path — lead in an org, compete in sports, join events, or get support from campus services."
+                kicker={ways.kicker}
+                title={ways.title}
+                text={ways.text}
               />
             </Reveal>
 
@@ -161,9 +137,9 @@ export default function StudentLifePage() {
           <section className="mt-14 sm:mt-20">
             <Reveal>
               <SectionTitle
-                kicker="Gallery"
-                title="Campus moments"
-                text="Everyday Nationalian life at Clark."
+                kicker={gallery.kicker}
+                title={gallery.title}
+                text={gallery.text}
               />
             </Reveal>
 
@@ -176,6 +152,7 @@ export default function StudentLifePage() {
                       alt={m.alt}
                       fill
                       sizes="(min-width: 640px) 45vw, 100vw"
+                      unoptimized={m.src.startsWith("http")}
                       className="object-cover object-center"
                     />
                   </figure>
@@ -216,27 +193,26 @@ export default function StudentLifePage() {
 
               <div className="text-center md:text-left">
                 <p className="text-sm font-bold uppercase tracking-[0.2em] text-gold">
-                  New to campus?
+                  {cta.kicker}
                 </p>
                 <h2 className="mt-2 text-2xl font-extrabold sm:text-3xl">
-                  Find your place at NU Clark
+                  {cta.heading}
                 </h2>
                 <p className="mx-auto mt-2 max-w-xl text-white/80 md:mx-0">
-                  Start with organizations and services, then check the events
-                  calendar.
+                  {cta.text}
                 </p>
                 <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-center md:justify-start">
                   <Link
                     href="/student-life/organizations"
                     className="inline-block rounded-full bg-gold px-6 py-3 text-center font-bold text-navy transition hover:-translate-y-0.5"
                   >
-                    Explore orgs
+                    {cta.primaryLabel}
                   </Link>
                   <Link
                     href="/student-life/events"
                     className="inline-block rounded-full px-6 py-3 text-center font-bold text-white ring-2 ring-white/70 transition hover:bg-white/10"
                   >
-                    Events
+                    {cta.secondaryLabel}
                   </Link>
                 </div>
               </div>

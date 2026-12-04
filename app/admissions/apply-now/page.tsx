@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import AdmissionsCta from "@/components/admissions/AdmissionsCta";
 import AdmissionsShell from "@/components/admissions/AdmissionsShell";
 import ApplySteps from "@/components/admissions/ApplySteps";
-import { APPLY_URL, ENROLLMENT_NOTE } from "@/lib/admissions";
+import { getSiteContent } from "@/lib/cms/site-content";
+import { APPLY_URL } from "@/lib/admissions";
 
 export const metadata: Metadata = {
   title:"Apply Now | NU Clark Admissions",
@@ -16,7 +17,10 @@ const crumbs = [
   { label:"Apply Now" },
 ];
 
-export default function ApplyNowPage() {
+export default async function ApplyNowPage() {
+  const { enrollmentNote: ENROLLMENT_NOTE } = await getSiteContent(
+    "admissions-general",
+  );
   return (
     <AdmissionsShell
       active="apply-now"

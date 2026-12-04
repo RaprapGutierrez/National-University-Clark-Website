@@ -119,9 +119,7 @@ export default async function AcademicsPage() {
                         <p className="text-sm font-extrabold text-gold">
                           {c.code}
                         </p>
-                        <p className="mt-1 font-extrabold text-navy">
-                          {c.name}
-                        </p>
+                        <p className="mt-1 font-extrabold text-navy">{c.name}</p>
                         <p className="mt-1 text-sm leading-relaxed text-slate">
                           {c.text}
                         </p>
@@ -169,12 +167,7 @@ export default async function AcademicsPage() {
 
             <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {academicSchools.map((school, i) => (
-                <Reveal
-                  key={school.slug}
-                  as="li"
-                  delay={i * 60}
-                  className="h-full"
-                >
+                <Reveal key={school.slug} as="li" delay={i * 60} className="h-full">
                   <Link
                     href={`/academics/${school.slug}`}
                     className="group flex h-full flex-col overflow-hidden rounded-3xl border border-line bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-md"
@@ -199,10 +192,7 @@ export default async function AcademicsPage() {
                         {school.text}
                       </span>
                       <span className="mt-3 text-xs font-semibold text-navy/60">
-                        {(
-                          livePrograms[school.slug] ??
-                          school.programs.map((title) => ({ title }))
-                        )
+                        {(livePrograms[school.slug] ?? school.programs.map((title) => ({ title })))
                           .slice(0, 3)
                           .map((p) => p.title)
                           .join(" · ")}
@@ -249,10 +239,7 @@ export default async function AcademicsPage() {
                 </Reveal>
               )}
 
-              <Reveal
-                delay={50}
-                className="overflow-hidden rounded-3xl border border-line bg-white p-5 shadow-sm sm:p-6"
-              >
+              <Reveal delay={50} className="overflow-hidden rounded-3xl border border-line bg-white p-5 shadow-sm sm:p-6">
                 <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                   {logoPartners.slice(0, 6).map((p) => (
                     <li key={p.name}>
