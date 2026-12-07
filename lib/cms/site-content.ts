@@ -31,6 +31,14 @@ import type {
   ScholarshipUaeb,
 } from "@/lib/cms/site-sections/admissions";
 import type {
+  AlumniPeople,
+  AlumniText,
+} from "@/lib/cms/site-sections/alumni";
+import type {
+  ResearchOffice,
+  ResearchResearchers,
+} from "@/lib/cms/site-sections/research";
+import type {
   StudentEvents,
   StudentLifeCta,
   StudentLifeIntro,
@@ -78,6 +86,10 @@ type ContentMap = {
   "about-accreditation": AboutAccreditationText;
   "about-recognitions": AboutRecognitionsText;
   "about-tour": AboutTourText;
+  "research-office": ResearchOffice;
+  "research-researchers": ResearchResearchers;
+  "alumni-text": AlumniText;
+  "alumni-people": AlumniPeople;
 };
 
 /** For public pages: saved text if there is any, otherwise the backup text. */

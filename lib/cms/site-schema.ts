@@ -1,5 +1,7 @@
 import { aboutSections } from "@/lib/cms/site-sections/about";
 import { admissionsSections } from "@/lib/cms/site-sections/admissions";
+import { alumniSections } from "@/lib/cms/site-sections/alumni";
+import { researchSections } from "@/lib/cms/site-sections/research";
 import { studentLifeSections } from "@/lib/cms/site-sections/student-life";
 import { APPLY_URL } from "@/lib/site";
 
@@ -247,6 +249,8 @@ export const SITE_SECTIONS: SiteSection[] = [
   ...admissionsSections,
   ...studentLifeSections,
   ...aboutSections,
+  ...researchSections,
+  ...alumniSections,
 ];
 
 export function getSection(id: string) {

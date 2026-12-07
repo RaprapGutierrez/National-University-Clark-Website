@@ -3,8 +3,9 @@ import Image from "next/image";
 import Link from "next/link";
 import AcademicsBanner from "@/components/AcademicsBanner";
 import { Icon } from "@/components/Icon";
-import { alumni, alumniInfo } from "@/lib/alumni";
-import { programsBySchool } from "@/lib/programs";
+import { getProgramsBySchool, slugify } from "@/lib/cms/programs";
+import { getSiteContent } from "@/lib/cms/site-content";
+import type { AlumniPeople } from "@/lib/cms/site-sections/alumni";
 import { sections } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -25,22 +26,67 @@ const shortName: Record<string, string> = {
   hospitality: "Health",
 };
 
-export default function AlumniPage() {
+type Person = AlumniPeople["people"][number] & { slug: string };
+type ProgramRef = { slug: string; title: string };
+type Group = {
+  school: { slug: string; title: string };
+  rows: { program: ProgramRef; people: Person[] }[];
+  people: { person: Person; program: ProgramRef }[];
+};
+
+export default async function AlumniPage() {
+  const [info, directory, livePrograms] = await Promise.all([
+    getSiteContent("alumni-text"),
+    getSiteContent("alumni-people"),
+    getProgramsBySchool(),
+  ]);
+
+  // The web address of each profile is made from the name
+  const seen = new Set<string>();
+  const alumni: Person[] = directory.people.map((p, i) => {
+    let slug = slugify(p.name) || `alumnus-${i + 1}`;
+    while (seen.has(slug)) slug = `${slug}-${i + 1}`;
+    seen.add(slug);
+    return { ...p, slug };
+  });
+
+  // The Program box can hold the program's address name or its full title
+  const inProgram = (a: Person, program: ProgramRef) => {
+    const key = a.program.trim().toLowerCase();
+    return (
+      key === program.slug.toLowerCase() || key === program.title.toLowerCase()
+    );
+  };
+
   const academics = sections.find((s) => s.slug === "academics");
   const schools = (academics?.pages ?? []).filter(
     (p) => p.slug !== "office-of-the-academic-director",
   );
 
-  const groups = schools.map((school) => {
-    const rows = (programsBySchool[school.slug] ?? []).map((program) => ({
+  const groups: Group[] = schools.map((school) => {
+    const rows = (livePrograms[school.slug] ?? []).map((program) => ({
       program,
-      people: alumni.filter((a) => a.program === program.slug),
+      people: alumni.filter((a) => inProgram(a, program)),
     }));
     const people = rows.flatMap((r) =>
       r.people.map((person) => ({ person, program: r.program })),
     );
     return { school, rows, people };
   });
+
+  // Alumni whose program was not found still appear, so nobody goes missing
+  const placed = new Set(groups.flatMap((g) => g.people.map((p) => p.person.slug)));
+  const others = alumni.filter((a) => !placed.has(a.slug));
+  if (others.length > 0) {
+    groups.push({
+      school: { slug: "other", title: "Other programs" },
+      rows: [],
+      people: others.map((person) => ({
+        person,
+        program: { slug: "", title: person.program || "NU Clark graduate" },
+      })),
+    });
+  }
 
   const withAlumni = groups.filter((g) => g.people.length > 0);
   const total = alumni.length;
@@ -49,7 +95,7 @@ export default function AlumniPage() {
     <>
       <AcademicsBanner
         title="Alumni"
-        subtitle="Once a Nationalian, always a Nationalian."
+        subtitle={info.bannerSubtitle}
         label="Nationalians"
         crumbs={crumbs}
         showRule={false}
@@ -60,13 +106,13 @@ export default function AlumniPage() {
           <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:px-5 sm:py-16 lg:grid-cols-[1.3fr_0.7fr] lg:gap-16">
             <div>
               <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-royal">
-                {alumniInfo.kicker}
+                {info.kicker}
               </p>
               <h2 className="mt-3 text-3xl font-extrabold leading-tight tracking-tight text-navy sm:text-4xl">
-                {alumniInfo.heading}
+                {info.heading}
               </h2>
               <div className="mt-6 max-w-xl space-y-4 text-base leading-relaxed text-slate">
-                {alumniInfo.paragraphs.map((p, i) => (
+                {info.paragraphs.map((p, i) => (
                   <p key={i}>{p}</p>
                 ))}
               </div>
@@ -74,14 +120,14 @@ export default function AlumniPage() {
                 href={CONTACT_URL}
                 className="mt-8 inline-block text-[11px] font-bold uppercase tracking-[0.16em] text-royal underline-offset-4 hover:underline"
               >
-                Want to be featured? Contact us
+                {info.featureLinkLabel}
               </Link>
             </div>
 
             <ol className="divide-y divide-line self-start border-y border-line">
-              {alumniInfo.points.map((p, i) => (
+              {info.points.map((p, i) => (
                 <li
-                  key={p.title}
+                  key={`${p.title}-${i}`}
                   className="grid grid-cols-[2.5rem_1fr] gap-3 py-4"
                 >
                   <span className="font-extrabold tabular-nums text-gold">
@@ -126,17 +172,16 @@ export default function AlumniPage() {
             {total === 0 ? (
               <div className="border border-line bg-white p-6 sm:p-8">
                 <p className="text-xl font-extrabold text-navy sm:text-2xl">
-                  Graduates are being added
+                  {info.emptyTitle}
                 </p>
                 <p className="mt-3 max-w-md text-slate">
-                  Nationalians who agree to be listed will appear here with
-                  photos, batch, and where they are now.
+                  {info.emptyText}
                 </p>
                 <Link
                   href={CONTACT_URL}
                   className="mt-6 inline-block text-[11px] font-bold uppercase tracking-[0.16em] text-royal underline-offset-4 hover:underline"
                 >
-                  Nominate an alumnus
+                  {info.nominateLabel}
                 </Link>
 
                 <p className="mt-10 text-[11px] font-bold uppercase tracking-[0.18em] text-royal">
@@ -216,6 +261,7 @@ export default function AlumniPage() {
                                     alt={person.name}
                                     fill
                                     sizes="64px"
+                                    unoptimized={person.photo.startsWith("http")}
                                     className="object-cover"
                                   />
                                 </div>

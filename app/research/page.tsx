@@ -6,12 +6,9 @@ import EmptyState from "@/components/EmptyState";
 import { Icon } from "@/components/Icon";
 import FeaturedLead from "@/components/news/FeaturedLead";
 import PhotoBoard from "@/components/news/PhotoBoard";
-import {
-  RESEARCH_EMAIL,
-  RESEARCH_OFFICE_FACEBOOK_URL,
-  researchers,
-  researchUpdates,
-} from "@/lib/research";
+import { getSiteContent } from "@/lib/cms/site-content";
+import { parseLinkLines, slugify } from "@/lib/cms/research-text";
+import { researchUpdates, type Researcher } from "@/lib/research";
 import { sections } from "@/lib/site";
 import { toTeaser } from "@/lib/story";
 
@@ -23,7 +20,32 @@ export const metadata: Metadata = {
 
 const crumbs = [{ label: "Home", href: "/" }, { label: "Research" }];
 
-export default function ResearchPage() {
+export default async function ResearchPage() {
+  const [office, people] = await Promise.all([
+    getSiteContent("research-office"),
+    getSiteContent("research-researchers"),
+  ]);
+  const RESEARCH_EMAIL = office.email;
+  const RESEARCH_OFFICE_FACEBOOK_URL = office.facebookUrl;
+
+  // Same shape the page already uses, now filled from the CMS
+  const usedSlugs = new Set<string>();
+  const researchers: Researcher[] = people.researchers.map((r, i) => {
+    let slug = r.slug || slugify(r.name.replace(/,.*$/, "")) || `researcher-${i + 1}`;
+    if (usedSlugs.has(slug)) slug = `${slug}-${i + 1}`;
+    usedSlugs.add(slug);
+    return {
+      slug,
+      name: r.name,
+      title: r.title || undefined,
+      department: r.department || undefined,
+      school: r.school || undefined,
+      bio: r.bio || undefined,
+      photo: r.photo || undefined,
+      links: parseLinkLines(r.links),
+    };
+  });
+
   const academics = sections.find((s) => s.slug === "academics");
   const schools = (academics?.pages ?? []).filter(
     (p) => p.slug !== "office-of-the-academic-director",
@@ -57,7 +79,7 @@ export default function ResearchPage() {
     <>
       <AcademicsBanner
         title="Research"
-        subtitle="Research Office updates and the people behind the work."
+        subtitle={office.subtitle}
         label="Research Office"
         crumbs={crumbs}
         showRule={false}
@@ -218,11 +240,10 @@ export default function ResearchPage() {
                 Collaborate
               </p>
               <h2 className="mt-2 text-2xl font-extrabold sm:text-3xl">
-                Research Office
+                {office.collaborateTitle}
               </h2>
               <p className="mt-3 max-w-lg text-white/80">
-                Trainings, colloquia, conference support, and faculty research
-                coordination.
+                {office.collaborateText}
               </p>
             </div>
             <div className="flex flex-col justify-end gap-3 sm:items-end">
