@@ -10,6 +10,16 @@ import {
   type HomeSchools,
 } from "@/lib/cms/site-schema";
 import type {
+  AboutAccreditationText,
+  AboutLeadershipText,
+  AboutOverviewText,
+  AboutRecognitionsText,
+  AboutStoryText,
+  AboutTourText,
+  AboutValuesText,
+  AboutVmgoText,
+} from "@/lib/cms/site-sections/about";
+import type {
   AdmissionsGeneral,
   AdmissionsPortals,
   AdmissionsRequirements,
@@ -60,6 +70,14 @@ type ContentMap = {
   "student-events": StudentEvents;
   "student-organizations": StudentOrganizations;
   "student-services": StudentServices;
+  "about-overview": AboutOverviewText;
+  "about-story": AboutStoryText;
+  "about-leadership": AboutLeadershipText;
+  "about-vmgo": AboutVmgoText;
+  "about-values": AboutValuesText;
+  "about-accreditation": AboutAccreditationText;
+  "about-recognitions": AboutRecognitionsText;
+  "about-tour": AboutTourText;
 };
 
 /** For public pages: saved text if there is any, otherwise the backup text. */

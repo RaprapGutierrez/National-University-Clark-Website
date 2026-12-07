@@ -9,23 +9,19 @@ import Reveal from "@/components/Reveal";
 import { sections, APPLY_URL } from "@/lib/site";
 import { pageContent } from "@/lib/content";
 import { getPublishedBlocks } from "@/lib/cms/public";
+import { getProgramsBySchool } from "@/lib/cms/programs";
 
 const CONTACT_URL = "/about";
 
 type InnerPageProps = { params: Promise<{ section: string; slug: string }> };
 
-const dedicatedStudentLife = new Set([
-  "organizations",
-  "events",
-  "services",
-]);
+const dedicatedStudentLife = new Set(["organizations", "events", "services"]);
 
 export function generateStaticParams() {
   return sections.flatMap((s) =>
     s.pages
       .filter(
-        (p) =>
-          !(s.slug === "student-life" && dedicatedStudentLife.has(p.slug)),
+        (p) => !(s.slug === "student-life" && dedicatedStudentLife.has(p.slug)),
       )
       .map((p) => ({ section: s.slug, slug: p.slug })),
   );
@@ -41,7 +37,7 @@ export async function generateMetadata({
     .find((entry) => entry.slug === section)
     ?.pages.find((entry) => entry.slug === slug);
   return page
-    ? { title:`${aboutPageTitle(page)} | NU Clark`, description: page.summary }
+    ? { title: `${aboutPageTitle(page)} | NU Clark`, description: page.summary }
     : {};
 }
 
@@ -53,19 +49,37 @@ export default async function InnerPage({ params }: InnerPageProps) {
   if (section === "about") return <AboutDetail page={page} section={sec} />;
 
   const contentKey = `${section}/${slug}`;
-  const blocks = await getPublishedBlocks(
-    contentKey,
-    pageContent[contentKey],
-  );
+  const stored = await getPublishedBlocks(contentKey, pageContent[contentKey]);
+
+  // School pages: show the programs staff added or changed in /admin/programs,
+  // not only the ones written in lib/programs.ts
+  const livePrograms =
+    section === "academics" ? (await getProgramsBySchool())[slug] : undefined;
+  const blocks =
+    stored && livePrograms
+      ? stored.map((b) =>
+          b.type === "cards" && b.heading === "Programs offered"
+            ? {
+                ...b,
+                items: livePrograms.map((p) => ({
+                  title: p.title,
+                  text: p.text,
+                  image: p.image,
+                  href: `/academics/${slug}/${p.slug}`,
+                })),
+              }
+            : b,
+        )
+      : stored;
   const crumbs = [
-    { label:"Home", href:"/" },
-    { label: sec.title, href:`/${sec.slug}` },
+    { label: "Home", href: "/" },
+    { label: sec.title, href: `/${sec.slug}` },
     { label: page.title },
   ];
 
   const isAcademics = section === "academics";
   const showApply = section !== "student-life";
-  const backLabel = isAcademics ?"← All schools" :`← All ${sec.title}`;
+  const backLabel = isAcademics ? "← All schools" : `← All ${sec.title}`;
 
   return (
     <>
@@ -140,11 +154,11 @@ export default async function InnerPage({ params }: InnerPageProps) {
                   <Link
                     key={p.slug}
                     href={`/${sec.slug}/${p.slug}`}
-                    aria-current={active ?"page" : undefined}
+                    aria-current={active ? "page" : undefined}
                     className={`rounded-xl border-l-4 px-3 py-2 text-sm transition ${
                       active
-                        ?"border-gold bg-navy font-bold text-white"
-                        :"border-transparent text-slate hover:border-royal hover:bg-royal/5"
+                        ? "border-gold bg-navy font-bold text-white"
+                        : "border-transparent text-slate hover:border-royal hover:bg-royal/5"
                     }`}
                   >
                     {p.title}

@@ -3,6 +3,8 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import type { PageItem, Section } from "@/lib/site";
 import { founderPortrait } from "@/lib/about";
+import { getSiteContent } from "@/lib/cms/site-content";
+import type { AboutOverviewText } from "@/lib/cms/site-sections/about";
 import { AboutIcon } from "./AboutIcon";
 import { Accreditation, CampusTour, Leadership, OurStory, Vmgo } from "./AboutSections";
 import { CampusHighlights } from "./CampusHighlights";
@@ -56,7 +58,9 @@ function AboutHeader({ page, children }: { page?: PageItem; children?: ReactNode
   );
 }
 
-export function AboutOverview({ section }: { section: Section }) {
+export async function AboutOverview({ section }: { section: Section }) {
+  const content = await getSiteContent("about-overview");
+
   return (
     <div className={surface}>
       <AboutHeader>
@@ -66,14 +70,14 @@ export function AboutOverview({ section }: { section: Section }) {
               About <span className="whitespace-nowrap">NU Clark</span>
             </h1>
             <p className="mt-4 max-w-xl text-base text-white/90 sm:mt-5 sm:text-lg">
-              {section.intro}
+              {content.intro}
             </p>
             <div className="mt-6 flex flex-wrap items-center gap-3 sm:mt-8">
               <Link href="/about/campus-tour" className="inline-flex min-h-11 items-center gap-2.5 rounded-full bg-gold px-6 py-3 font-bold text-navy transition-colors hover:bg-[#ffda51] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold">
-                <AboutIcon name="play" /> Take a campus tour
+                <AboutIcon name="play" /> {content.tourLabel}
               </Link>
               <a href="#about-contents" className="inline-flex min-h-11 items-center rounded-full border-2 border-white/70 px-5 py-2.5 font-bold hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold">
-                Explore About NU Clark
+                {content.exploreLabel}
               </a>
             </div>
           </div>
@@ -83,7 +87,7 @@ export function AboutOverview({ section }: { section: Section }) {
       <main className={`${frame} space-y-12 pt-9 pb-14 sm:space-y-16 sm:pt-12 sm:pb-20`}>
         <section aria-labelledby="about-contents">
           <h2 id="about-contents" className="mb-5 scroll-mt-6 font-serif text-3xl leading-tight tracking-tight sm:mb-7 sm:text-4xl" tabIndex={-1}>
-            Explore About NU Clark
+            {content.contentsHeading}
           </h2>
           <ul className="grid md:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)] md:gap-x-8 lg:gap-x-12">
             {section.pages.map((page) => (
@@ -125,41 +129,27 @@ export function AboutOverview({ section }: { section: Section }) {
             ))}
           </ul>
         </section>
-        <AboutResources />
+        <AboutResources content={content} />
         <div className="mx-auto max-w-4xl border-t border-[#d8d4c7] pt-8">
-          <UniversityHymn />
+          <UniversityHymn heading={content.hymnHeading} videoId={content.hymnVideoId} />
         </div>
       </main>
     </div>
   );
 }
 
-const resources = [
-  {
-    title:"Brochure",
-    description:"Get an overview of National University’s programs and campus life.",
-    href:"https://drive.google.com/file/d/1t8Bn-_q9IBj8_IWvFtZhJgNT5rtAMiz9/view",
-    action:"Open brochure",
-    download: false,
-  },
-  {
-    title:"Student Handbook",
-    description:"Read National University’s student policies and guidelines for academic year 2023–2024.",
-    href:"/about/NU-Student-Handbook-2023-2024.pdf",
-    action:"Download handbook",
-    download: true,
-  },
-];
-
-function AboutResources() {
+function AboutResources({ content }: { content: AboutOverviewText }) {
   return (
     <section aria-labelledby="about-resources">
       <h2 id="about-resources" className="mb-5 border-b-2 border-gold pb-3 font-serif text-3xl tracking-tight sm:text-4xl">
-        Resources
+        {content.resourcesHeading}
       </h2>
       <ul className="grid gap-4 sm:grid-cols-2">
-        {resources.map(({ title, description, href, action, download }) => (
-          <li key={title} className="flex flex-col items-start rounded-lg border border-[#d8d4c7] bg-white p-5 sm:p-6">
+        {content.resources.map(({ title, description, href, action }, index) => {
+          // a file on this website is downloaded; a full address opens normally
+          const download = href.startsWith("/");
+          return (
+          <li key={`${title}-${index}`} className="flex flex-col items-start rounded-lg border border-[#d8d4c7] bg-white p-5 sm:p-6">
             <h3 className="text-xl font-bold">{title}</h3>
             <p className="mt-2 mb-5 text-sm leading-relaxed text-[#535a70]">{description}</p>
             <a href={href} download={download || undefined} className={`mt-auto inline-flex min-h-11 items-center gap-2.5 rounded-md border border-line px-3 py-2 text-sm font-semibold hover:border-royal hover:bg-mist ${focus}`}>
@@ -168,7 +158,8 @@ function AboutResources() {
               <AboutIcon name={download ?"download" :"external"} className="size-4 shrink-0 text-royal" />
             </a>
           </li>
-        ))}
+          );
+        })}
       </ul>
     </section>
   );

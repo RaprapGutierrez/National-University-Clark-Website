@@ -3,33 +3,44 @@
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { AboutIcon } from "@/components/about/AboutIcon";
-import { campusPhotos } from "@/lib/about";
 
 const mediaHeading =
   "font-serif text-[1.85rem] leading-tight font-normal tracking-tight text-[#101f55]";
 const galleryButton =
   "inline-grid size-11 shrink-0 place-items-center border border-[#d8d7cf] text-[#101f55] transition-colors hover:border-[#101f55] hover:bg-[#101f55] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#101f55]";
 
-export function TourVideo() {
+export function TourVideo({
+  heading,
+  videoId,
+}: {
+  heading: string;
+  videoId: string;
+}) {
   return (
     <AboutVideo
       id="virtual-tour"
-      heading="Virtual tour"
+      heading={heading}
       title="NU Clark campus tour"
-      videoId="d7SNxrYSodI"
+      videoId={videoId}
       poster="/about/tour.jpg"
       playLabel="Play campus tour"
     />
   );
 }
 
-export function UniversityHymn() {
+export function UniversityHymn({
+  heading,
+  videoId,
+}: {
+  heading: string;
+  videoId: string;
+}) {
   return (
     <AboutVideo
       id="university-hymn"
-      heading="National University Hymn"
-      title="National University Hymn"
-      videoId="mtnyFP46MMM"
+      heading={heading}
+      title={heading}
+      videoId={videoId}
       poster="/about/hymn.jpg"
       playLabel="Play the university hymn"
     />
@@ -53,6 +64,7 @@ function AboutVideo({
 }) {
   const [playing, setPlaying] = useState(false);
   const player = useRef<HTMLDivElement>(null);
+  const validId = /^[A-Za-z0-9_-]{6,20}$/.test(videoId);
   const videoUrl = `https://www.youtube.com/watch?v=${videoId}`;
 
   // Go back to the poster when the page is left or hidden, so the video
@@ -60,6 +72,8 @@ function AboutVideo({
   useEffect(() => {
     return () => setPlaying(false);
   }, []);
+
+  if (!validId) return null;
 
   return (
     <section aria-labelledby={id}>
@@ -128,11 +142,16 @@ function AboutVideo({
   );
 }
 
-export function CampusGallery() {
+export function CampusGallery({
+  heading,
+  photos: campusPhotos,
+}: {
+  heading: string;
+  photos: { src: string; caption: string }[];
+}) {
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLAnchorElement>(null);
   const [selected, setSelected] = useState(0);
-  const photo = campusPhotos[selected];
 
   function move(amount: number) {
     setSelected(
@@ -141,10 +160,13 @@ export function CampusGallery() {
     );
   }
 
+  if (campusPhotos.length === 0) return null;
+  const photo = campusPhotos[Math.min(selected, campusPhotos.length - 1)];
+
   return (
     <section aria-labelledby="campus-gallery">
       <h2 id="campus-gallery" className={`mb-4 ${mediaHeading}`}>
-        Campus gallery
+        {heading}
       </h2>
       <ul className="grid grid-cols-2 gap-x-3 gap-y-5 sm:gap-x-4 lg:grid-cols-4">
         {campusPhotos.map(({ src, caption }, index) => (
@@ -174,6 +196,7 @@ export function CampusGallery() {
                   src={src}
                   alt=""
                   fill
+                  unoptimized={src.startsWith("http")}
                   sizes={
                     index < 2
                       ? "(min-width: 1024px) 460px, 50vw"
@@ -207,7 +230,7 @@ export function CampusGallery() {
       >
         <div className="flex items-center justify-between gap-3 px-4 py-2 sm:px-5">
           <h3 id="photo-dialog-title" className="font-serif text-xl">
-            Campus gallery
+            {heading}
           </h3>
           <button
             type="button"
@@ -223,6 +246,7 @@ export function CampusGallery() {
             src={photo.src}
             alt={photo.caption}
             fill
+            unoptimized={photo.src.startsWith("http")}
             sizes="(min-width: 1024px) 856px, 100vw"
             className="object-contain"
           />
