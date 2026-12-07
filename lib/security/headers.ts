@@ -9,7 +9,7 @@ export function applySecurityHeaders(
   const isProd = process.env.NODE_ENV === "production";
 
   headers.set("X-Content-Type-Options", "nosniff");
-  headers.set("X-Frame-Options", "DENY");
+  headers.set("X-Frame-Options", options?.isAdmin ? "DENY" : "SAMEORIGIN");
   headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
   headers.set("X-DNS-Prefetch-Control", "off");
   headers.set(
@@ -36,7 +36,7 @@ export function applySecurityHeaders(
     "default-src 'self'",
     "base-uri 'self'",
     "form-action 'self'",
-    "frame-ancestors 'none'",
+    options?.isAdmin ? "frame-ancestors 'none'" : "frame-ancestors 'self'",
     "object-src 'none'",
     "font-src 'self' data:",
     "style-src 'self' 'unsafe-inline'",
