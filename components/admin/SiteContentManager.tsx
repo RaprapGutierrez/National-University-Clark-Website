@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { adminFetch } from "@/lib/admin/admin-fetch";
 import {
   SITE_SECTIONS,
@@ -21,6 +21,9 @@ import {
 
 type Values = Record<string, unknown>;
 type ListItem = Record<string, unknown>;
+type Section = (typeof SITE_SECTIONS)[number];
+type SectionData = { values: Values; customized: boolean };
+type Data = Record<string, SectionData>;
 type MediaPick = {
   id: string;
   url: string;
@@ -33,13 +36,12 @@ type MediaPick = {
 /* -------------------------------------------------------------------------- */
 
 /**
- * Top navigation of the editor. `key` is matched against `section.page`
- * (letters only, lowercase), `path` is the live page shown in the preview.
- * Change the paths to match your real website routes.
+ * Top navigation. `key` is matched against `section.page` (letters only,
+ * lowercase). `path` is the live page shown in the preview.
  */
 const NAV = [
   { key: "home", label: "Home", path: "/" },
-  { key: "admission", label: "Admission", path: "/admission" },
+  { key: "admission", label: "Admission", path: "/admissions" },
   { key: "studentlife", label: "Student Life", path: "/student-life" },
   { key: "about", label: "About", path: "/about" },
   { key: "research", label: "Research", path: "/research" },
@@ -50,39 +52,65 @@ const NAV = [
 type NavKey = (typeof NAV)[number]["key"];
 
 /**
- * Optional: the live page for a specific section (the second row of buttons).
- * Key = section id from SITE_SECTIONS. If a section is not listed here, the
- * preview shows the page route from NAV above.
+ * Which live page a section belongs to. If a section is not listed here it
+ * belongs to the main page of its nav item (see NAV above).
  *
  * Example:
  *   "student-life-organizations": "/student-life/organizations",
  */
 const SECTION_ROUTES: Record<string, string> = {};
 
-function normalizePage(page: string) {
-  return page.toLowerCase().replace(/[^a-z]/g, "");
-}
+/**
+ * Extra sub-pages to show in the second row of buttons, even if they have no
+ * editable section yet.
+ *
+ * Example:
+ *   studentlife: [{ label: "Organizations", path: "/student-life/organizations" }],
+ */
+const SUBPAGES: Partial<Record<NavKey, { label: string; path: string }[]>> = {};
+
+const pathOf = (r: string) =>
+  r.split(/[?#]/)[0].replace(/(.)\/+$/, "$1") || "/";
 
 function navKeyFor(page: string): NavKey | null {
-  const p = normalizePage(page);
+  const p = page.toLowerCase().replace(/[^a-z]/g, "");
   return NAV.find((n) => p.includes(n.key))?.key ?? null;
 }
 
+function navKeyForPath(p: string): NavKey | null {
+  if (p === "/") return "home";
+  const m = NAV.filter((n) => n.key !== "home").find(
+    (n) => p === n.path || p.startsWith(n.path + "/"),
+  );
+  return m?.key ?? null;
+}
+
+function sectionRoute(s: Section): string | null {
+  if (SECTION_ROUTES[s.id]) return pathOf(SECTION_ROUTES[s.id]);
+  const k = navKeyFor(s.page);
+  return k ? NAV.find((n) => n.key === k)!.path : null;
+}
+
 /* -------------------------------------------------------------------------- */
-/*  Matching text on the live page to schema fields                            */
+/*  Matching things on the live page to schema fields                          */
 /* -------------------------------------------------------------------------- */
 
 type EditTarget =
-  | { kind: "section" }
-  | { kind: "field"; fieldId: string }
-  | { kind: "item"; fieldId: string; index: number };
+  | { kind: "page" }
+  | { kind: "section"; sectionId: string }
+  | { kind: "field"; sectionId: string; fieldId: string }
+  | { kind: "item"; sectionId: string; fieldId: string; index: number };
 
 type Entry = {
   text: string;
-  target: Exclude<EditTarget, { kind: "section" }>;
+  sectionId: string;
+  fieldId: string;
+  index?: number;
   subId?: string;
   image: boolean;
   isLines: boolean;
+  /** What opens when this element is clicked. */
+  open: EditTarget;
 };
 
 type Hit = { el: Element; entry: Entry };
@@ -101,55 +129,87 @@ function imagePath(src: string): string {
   }
 }
 
-function collectEntries(fields: SiteField[], values: Values): Entry[] {
+function hasOwnText(el: Element) {
+  return Array.from(el.childNodes).some(
+    (n) => n.nodeType === 3 && (n.textContent ?? "").trim().length > 0,
+  );
+}
+
+function collectEntries(section: Section, values: Values): Entry[] {
   const out: Entry[] = [];
+  const sectionId = section.id;
 
   function push(
     value: unknown,
-    base: Pick<Entry, "target" | "subId">,
-    kind: { image: boolean },
+    base: Pick<Entry, "fieldId" | "index" | "subId" | "open">,
+    image: boolean,
   ) {
     if (typeof value === "string") {
       const text = norm(value);
-      if (text) out.push({ ...base, text, image: kind.image, isLines: false });
+      if (text) out.push({ ...base, sectionId, text, image, isLines: false });
     } else if (Array.isArray(value)) {
       value.forEach((line) => {
         if (typeof line !== "string") return;
         const text = norm(line);
-        if (text) out.push({ ...base, text, image: false, isLines: true });
+        if (text)
+          out.push({ ...base, sectionId, text, image: false, isLines: true });
       });
     }
   }
 
-  for (const f of fields) {
+  for (const f of section.fields) {
     const v = values[f.id];
     if (f.type === "list") {
       const items = (Array.isArray(v) ? v : []) as ListItem[];
       items.forEach((item, index) => {
         for (const sf of f.fields) {
+          const isImage = sf.type === "image";
           push(
             item[sf.id],
-            { target: { kind: "item", fieldId: f.id, index }, subId: sf.id },
-            { image: sf.type === "image" },
+            {
+              fieldId: f.id,
+              index,
+              subId: sf.id,
+              // Photos open the whole list so photos can be added / removed.
+              open: isImage
+                ? { kind: "field", sectionId, fieldId: f.id }
+                : { kind: "item", sectionId, fieldId: f.id, index },
+            },
+            isImage,
           );
         }
       });
     } else {
-      push(v, { target: { kind: "field", fieldId: f.id } }, { image: false });
+      push(
+        v,
+        {
+          fieldId: f.id,
+          open: { kind: "field", sectionId, fieldId: f.id },
+        },
+        false,
+      );
     }
   }
   return out;
 }
 
 function valueAt(vals: Values, e: Entry): unknown {
-  const raw = vals[e.target.fieldId];
-  if (e.target.kind === "item") {
-    const item = (Array.isArray(raw) ? raw : [])[e.target.index] as
+  const raw = vals[e.fieldId];
+  if (e.index !== undefined) {
+    const item = (Array.isArray(raw) ? raw : [])[e.index] as
       | ListItem
       | undefined;
     return item?.[e.subId ?? ""];
   }
   return raw;
+}
+
+function structureChanged(before: Values, after: Values) {
+  return Object.keys(after).some((k) => {
+    const a = after[k];
+    const b = before[k];
+    return Array.isArray(a) && Array.isArray(b) && a.length !== b.length;
+  });
 }
 
 const FRAME_CSS = `
@@ -163,27 +223,15 @@ const FRAME_CSS = `
 
 export function SiteContentManager() {
   const [navKey, setNavKey] = useState<NavKey>(NAV[0].key);
+  const [route, setRoute] = useState<string>(NAV[0].path);
   const navItem = NAV.find((n) => n.key === navKey)!;
 
-  const sectionsOfNav = useMemo(
-    () => SITE_SECTIONS.filter((s) => navKeyFor(s.page) === navKey),
-    [navKey],
-  );
-
-  const [sectionId, setSectionId] = useState<string>(
-    () => SITE_SECTIONS.find((s) => navKeyFor(s.page) === NAV[0].key)?.id ?? "",
-  );
-  const section = useMemo(
-    () => SITE_SECTIONS.find((s) => s.id === sectionId) ?? null,
-    [sectionId],
-  );
-
-  const [values, setValues] = useState<Values>({});
-  const [customized, setCustomized] = useState(false);
+  const [data, setData] = useState<Data>({});
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [info, setInfo] = useState("");
+  const [hint, setHint] = useState("");
   const [media, setMedia] = useState<MediaPick[]>([]);
 
   const [device, setDevice] = useState<"desktop" | "mobile">("desktop");
@@ -192,58 +240,116 @@ export function SiteContentManager() {
   const frameRef = useRef<HTMLIFrameElement>(null);
 
   const [target, setTarget] = useState<EditTarget | null>(null);
-  const snapshotRef = useRef<Values>({});
+  const snapshotRef = useRef<Data>({});
 
-  const route = (section && SECTION_ROUTES[section.id]) || navItem.path;
+  const dataRef = useRef(data);
+  dataRef.current = data;
+  const hitsRef = useRef<Hit[]>([]);
+  const hintTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  /* ---- navigation handlers ---- */
+  /* ---- which sections are on the page being previewed ---- */
+
+  const sectionsOnRoute = useMemo(
+    () => SITE_SECTIONS.filter((s) => sectionRoute(s) === pathOf(route)),
+    [route],
+  );
+  const sectionsOfNav = useMemo(
+    () => SITE_SECTIONS.filter((s) => navKeyFor(s.page) === navKey),
+    [navKey],
+  );
+
+  const subPages = useMemo(() => {
+    const list: { label: string; path: string }[] = [
+      { label: "Main page", path: navItem.path },
+    ];
+    const add = (label: string, path: string) => {
+      const p = pathOf(path);
+      if (!list.some((x) => x.path === p)) list.push({ label, path: p });
+    };
+    (SUBPAGES[navKey] ?? []).forEach((s) => add(s.label, s.path));
+    sectionsOfNav.forEach((s) => {
+      if (SECTION_ROUTES[s.id]) add(s.title, SECTION_ROUTES[s.id]);
+    });
+    const here = pathOf(route);
+    if (navKeyForPath(here) === navKey && !list.some((x) => x.path === here)) {
+      const last = here.split("/").filter(Boolean).pop() ?? here;
+      const label = last.replace(/-/g, " ");
+      list.push({
+        label: label.charAt(0).toUpperCase() + label.slice(1),
+        path: here,
+      });
+    }
+    return list;
+  }, [navKey, navItem.path, sectionsOfNav, route]);
+
+  const anyCustomized = sectionsOnRoute.some((s) => data[s.id]?.customized);
+
+  /* ---- navigation ---- */
+
+  function goTo(path: string) {
+    const p = pathOf(path);
+    setRoute(p);
+    const k = navKeyForPath(p);
+    if (k) setNavKey(k);
+    setError("");
+    setInfo("");
+  }
 
   function pickNav(key: NavKey) {
-    setNavKey(key);
-    const first = SITE_SECTIONS.find((s) => navKeyFor(s.page) === key);
-    setSectionId(first?.id ?? "");
-    setError("");
-    setInfo("");
+    goTo(NAV.find((n) => n.key === key)!.path);
   }
 
-  function pickSection(id: string) {
-    setSectionId(id);
-    setError("");
-    setInfo("");
+  function showHint(text: string) {
+    setHint(text);
+    if (hintTimer.current) clearTimeout(hintTimer.current);
+    hintTimer.current = setTimeout(() => setHint(""), 3500);
   }
 
-  /* ---- load section values ---- */
+  /* ---- load every section on this page ---- */
+
+  const sectionIdsKey = sectionsOnRoute.map((s) => s.id).join("|");
 
   useEffect(() => {
-    if (!sectionId) {
-      setValues({});
-      setCustomized(false);
+    const missing = sectionsOnRoute.filter((s) => !dataRef.current[s.id]);
+    if (missing.length === 0) {
+      setLoading(false);
       return;
     }
     let cancelled = false;
-    async function load() {
-      setLoading(true);
-      try {
-        const res = await adminFetch(`/api/admin/site-content?id=${sectionId}`);
+    setLoading(true);
+    setError("");
+
+    Promise.all(
+      missing.map(async (s) => {
+        const res = await adminFetch(`/api/admin/site-content?id=${s.id}`);
         const json = await res.json();
         if (!res.ok)
-          throw new Error(json.error || "Could not load this section.");
-        if (!cancelled) {
-          setValues(json.values as Values);
-          setCustomized(Boolean(json.customized));
-        }
-      } catch (e) {
+          throw new Error(json.error || `Could not load “${s.title}”.`);
+        return [
+          s.id,
+          {
+            values: json.values as Values,
+            customized: Boolean(json.customized),
+          },
+        ] as const;
+      }),
+    )
+      .then((rows) => {
+        if (!cancelled) setData((d) => ({ ...d, ...Object.fromEntries(rows) }));
+      })
+      .catch((e) => {
         if (!cancelled)
           setError(e instanceof Error ? e.message : "Could not load.");
-      } finally {
+      })
+      .finally(() => {
         if (!cancelled) setLoading(false);
-      }
-    }
-    load();
+      });
+
     return () => {
       cancelled = true;
     };
-  }, [sectionId]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sectionIdsKey]);
 
   /* ---- media library ---- */
 
@@ -261,70 +367,118 @@ export function SiteContentManager() {
       .catch(() => undefined);
   }, []);
 
-  /* ---- field edits ---- */
+  /* ---- edits ---- */
 
-  function setField(id: string, value: unknown) {
-    setValues((v) => ({ ...v, [id]: value }));
+  function setField(sectionId: string, id: string, value: unknown) {
+    setData((d) => {
+      const cur = d[sectionId] ?? { values: {}, customized: false };
+      return {
+        ...d,
+        [sectionId]: { ...cur, values: { ...cur.values, [id]: value } },
+      };
+    });
     setInfo("");
   }
 
-  /* ---- live preview: mark editable text + handle clicks ---- */
+  function openModal(t: EditTarget) {
+    snapshotRef.current = dataRef.current;
+    setError("");
+    setInfo("");
+    setTarget(t);
+  }
 
-  const hitsRef = useRef<Hit[]>([]);
-  const openRef = useRef<(t: EditTarget) => void>(() => undefined);
+  /* ---- live preview wiring ---- */
 
-  const openModal = useCallback(
-    (t: EditTarget) => {
-      snapshotRef.current = values;
-      setError("");
-      setInfo("");
-      setTarget(t);
-    },
-    [values],
-  );
+  const openRef = useRef(openModal);
   openRef.current = openModal;
+  const goToRef = useRef(goTo);
+  goToRef.current = goTo;
+  const hintRef = useRef(showHint);
+  hintRef.current = showHint;
+  const routeRef = useRef(route);
+  routeRef.current = route;
 
-  // Reset the frame handle whenever the page being previewed changes.
+  // Forget the old page whenever the frame reloads.
   useEffect(() => {
     setFrameDoc(null);
   }, [route, reloadKey]);
 
-  // Attach style + click handler once the page inside the frame has loaded.
+  // Style + click handling inside the frame.
   useEffect(() => {
     if (!frameDoc) return;
+    const doc = frameDoc;
 
-    const style = frameDoc.createElement("style");
+    const style = doc.createElement("style");
     style.setAttribute("data-cms-style", "1");
     style.textContent = FRAME_CSS;
-    frameDoc.head.appendChild(style);
+    doc.head.appendChild(style);
 
     function onClick(e: MouseEvent) {
-      const el = (e.target as Element | null)?.closest?.("[data-cms-hit]");
-      // Never let links navigate away inside the editor preview.
+      // Nothing inside the preview should navigate or submit on its own.
       e.preventDefault();
       e.stopPropagation();
-      if (!el) return;
-      const hit = hitsRef.current.find((h) => h.el === el);
-      if (hit) openRef.current(hit.entry.target);
+
+      // 1. Editable thing under the cursor (works even through overlays).
+      for (const el of doc.elementsFromPoint(e.clientX, e.clientY)) {
+        if (el.tagName === "HTML" || el.tagName === "BODY") continue;
+        const idx = el.getAttribute("data-cms-hit");
+        if (idx !== null) {
+          const hit = hitsRef.current[Number(idx)];
+          if (hit) {
+            openRef.current(hit.entry.open);
+            return;
+          }
+        }
+        if (hasOwnText(el)) break; // text that is not editable
+      }
+
+      // 2. Internal link → show that page in the preview.
+      const t = e.target as Element | null;
+      const a = t?.closest?.("a[href]") as HTMLAnchorElement | null;
+      if (a) {
+        try {
+          const u = new URL(a.href, doc.baseURI);
+          const internal =
+            u.origin === doc.location.origin &&
+            !u.pathname.startsWith("/admin") &&
+            !u.pathname.startsWith("/api");
+          if (internal) {
+            if (pathOf(u.pathname) !== pathOf(routeRef.current))
+              goToRef.current(u.pathname);
+            return;
+          }
+        } catch {
+          /* ignore */
+        }
+      }
+
+      // 3. Text / photo that has no editor yet.
+      if (t && (t.tagName === "IMG" || hasOwnText(t))) {
+        hintRef.current("This part isn’t editable yet.");
+      }
     }
 
-    frameDoc.addEventListener("click", onClick, true);
+    doc.addEventListener("click", onClick, true);
     return () => {
-      frameDoc.removeEventListener("click", onClick, true);
+      doc.removeEventListener("click", onClick, true);
       style.remove();
     };
   }, [frameDoc]);
 
-  // Mark the elements on the live page that match editable text.
+  // Mark everything on the live page that can be edited.
   useEffect(() => {
-    if (!frameDoc || !section || loading) return;
+    if (!frameDoc || loading || target) return;
 
     frameDoc
       .querySelectorAll("[data-cms-hit]")
       .forEach((el) => el.removeAttribute("data-cms-hit"));
     hitsRef.current = [];
 
-    const entries = collectEntries(section.fields, values);
+    const entries = sectionsOnRoute.flatMap((s) =>
+      data[s.id] ? collectEntries(s, data[s.id].values) : [],
+    );
+    if (entries.length === 0) return;
+
     const textEntries = entries.filter((e) => !e.image && e.text.length > 1);
     const imageEntries = entries.filter((e) => e.image);
     const skip = new Set([
@@ -335,15 +489,14 @@ export function SiteContentManager() {
       "HEAD",
       "BODY",
     ]);
+    const win = frameDoc.defaultView;
 
     frameDoc.body.querySelectorAll("*").forEach((el) => {
       if (skip.has(el.tagName)) return;
-
       let entry: Entry | undefined;
 
       if (el.tagName === "IMG") {
-        const src = el.getAttribute("src") ?? "";
-        const path = imagePath(src);
+        const path = imagePath(el.getAttribute("src") ?? "");
         entry = imageEntries.find((e) => imagePath(e.text) === path);
       } else {
         const raw =
@@ -354,74 +507,73 @@ export function SiteContentManager() {
                 .map((n) => n.textContent ?? "")
                 .join(" ");
         const t = norm(raw);
-        if (t.length < 2) return;
-        entry =
-          textEntries.find((e) => e.text === t) ??
-          (t.length >= 12
-            ? textEntries.find(
-                (e) => e.text.length > t.length && e.text.includes(t),
-              )
-            : undefined);
+        if (t.length >= 2) {
+          entry =
+            textEntries.find((e) => e.text === t) ??
+            (t.length >= 12
+              ? textEntries.find(
+                  (e) => e.text.length > t.length && e.text.includes(t),
+                )
+              : undefined);
+        }
+
+        // Photos used as CSS backgrounds (hero banners, slider slides).
+        if (!entry && imageEntries.length > 0 && win) {
+          const bg = win.getComputedStyle(el).backgroundImage;
+          const m =
+            bg && bg !== "none" ? /url\(["']?(.*?)["']?\)/.exec(bg) : null;
+          if (m) {
+            const path = imagePath(m[1]);
+            entry = imageEntries.find((e) => imagePath(e.text) === path);
+          }
+        }
       }
 
       if (!entry) return;
       el.setAttribute("data-cms-hit", String(hitsRef.current.length));
       hitsRef.current.push({ el, entry });
     });
-  }, [frameDoc, section, values, loading]);
+  }, [frameDoc, data, sectionsOnRoute, loading, target]);
 
-  /* ---- save / reset ---- */
+  /* ---- save / cancel / reset ---- */
 
-  async function save(): Promise<Values | null> {
-    setSaving(true);
-    setError("");
-    setInfo("");
-    try {
-      const res = await adminFetch(`/api/admin/site-content?id=${sectionId}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ values }),
-      });
-      const json = await res.json();
-      if (!res.ok)
-        throw new Error(json.error || "Could not save. Please try again.");
-      const saved = json.values as Values;
-      setValues(saved);
-      setCustomized(true);
-      setInfo("Saved. The website shows your changes within a minute.");
-      return saved;
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not save.");
-      return null;
-    } finally {
-      setSaving(false);
-    }
+  async function saveSection(id: string): Promise<Values> {
+    const res = await adminFetch(`/api/admin/site-content?id=${id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ values: dataRef.current[id]?.values ?? {} }),
+    });
+    const json = await res.json();
+    if (!res.ok)
+      throw new Error(json.error || "Could not save. Please try again.");
+    const saved = json.values as Values;
+    setData((d) => ({ ...d, [id]: { values: saved, customized: true } }));
+    return saved;
   }
 
-  // Show the saved words in the preview straight away.
-  function patchPreview(saved: Values, t: EditTarget) {
+  // Show the saved words / photos in the preview straight away.
+  function patchPreview(savedMap: Record<string, Values>, t: EditTarget) {
     for (const { el, entry } of hitsRef.current) {
-      if (
-        t.kind === "field" &&
-        !(entry.target.kind === "field" && entry.target.fieldId === t.fieldId)
-      )
-        continue;
+      const saved = savedMap[entry.sectionId];
+      if (!saved || entry.isLines) continue;
+      if (t.kind === "field" && entry.fieldId !== t.fieldId) continue;
       if (
         t.kind === "item" &&
-        !(
-          entry.target.kind === "item" &&
-          entry.target.fieldId === t.fieldId &&
-          entry.target.index === t.index
-        )
+        !(entry.fieldId === t.fieldId && entry.index === t.index)
       )
         continue;
-      if (entry.isLines) continue;
+
       const v = valueAt(saved, entry);
       if (typeof v !== "string" || !v.trim()) continue;
+
       if (entry.image) {
-        el.setAttribute("src", v);
-        el.removeAttribute("srcset");
-      } else {
+        if (el.tagName === "IMG") {
+          el.setAttribute("src", v);
+          el.removeAttribute("srcset");
+        } else {
+          (el as HTMLElement).style.backgroundImage = `url("${v}")`;
+        }
+      } else if (el.children.length === 0) {
         el.textContent = v;
       }
     }
@@ -429,32 +581,74 @@ export function SiteContentManager() {
 
   async function saveFromModal() {
     if (!target) return;
-    const saved = await save();
-    if (saved) {
-      patchPreview(saved, target);
+    const ids =
+      target.kind === "page"
+        ? sectionsOnRoute
+            .map((s) => s.id)
+            .filter(
+              (id) =>
+                JSON.stringify(data[id]?.values) !==
+                JSON.stringify(snapshotRef.current[id]?.values),
+            )
+        : [target.sectionId];
+
+    if (ids.length === 0) {
       setTarget(null);
-    }
-  }
-
-  function cancelModal() {
-    setValues(snapshotRef.current);
-    setTarget(null);
-  }
-
-  async function reset() {
-    if (!window.confirm("Go back to the original text for this section?"))
       return;
+    }
+
     setSaving(true);
     setError("");
     setInfo("");
     try {
-      const res = await adminFetch(`/api/admin/site-content?id=${sectionId}`, {
-        method: "DELETE",
-      });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error || "Could not reset.");
-      setValues(json.values as Values);
-      setCustomized(false);
+      const savedMap: Record<string, Values> = {};
+      let structural = false;
+      for (const id of ids) {
+        const saved = await saveSection(id);
+        savedMap[id] = saved;
+        if (structureChanged(snapshotRef.current[id]?.values ?? {}, saved))
+          structural = true;
+      }
+      patchPreview(savedMap, target);
+      setInfo(
+        structural
+          ? "Saved. Added or removed photos show on the live view within a minute. Press Refresh preview to check."
+          : "Saved. The website shows your changes within a minute.",
+      );
+      setTarget(null);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not save.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  function cancelModal() {
+    setData(snapshotRef.current);
+    setTarget(null);
+  }
+
+  async function resetPage() {
+    const ids = sectionsOnRoute
+      .filter((s) => data[s.id]?.customized)
+      .map((s) => s.id);
+    if (ids.length === 0) return;
+    if (!window.confirm("Go back to the original text for this page?")) return;
+
+    setSaving(true);
+    setError("");
+    setInfo("");
+    try {
+      const next: Data = {};
+      for (const id of ids) {
+        const res = await adminFetch(`/api/admin/site-content?id=${id}`, {
+          method: "DELETE",
+        });
+        const json = await res.json();
+        if (!res.ok) throw new Error(json.error || "Could not reset.");
+        next[id] = { values: json.values as Values, customized: false };
+      }
+      setData((d) => ({ ...d, ...next }));
       setInfo("Back to the original text.");
       setReloadKey((k) => k + 1);
     } catch (e) {
@@ -477,16 +671,18 @@ export function SiteContentManager() {
 
   /* ---- render ---- */
 
+  const pageTitle =
+    subPages.find((p) => p.path === pathOf(route))?.label ?? navItem.label;
+
   return (
     <div className="space-y-6">
       <AdminPanel className="admin-fade">
         <AdminPanelTitle
           kicker="Website editor"
           title="Website Editor"
-          text="Pick a page, then click any text or photo on it to change it. Your edits show on the website after you save."
+          text="Pick a page, then click any text or photo on it to change it. For a photo slider, click a photo to add, remove or reorder its photos."
         />
 
-        {/* Page navigation */}
         <nav aria-label="Website pages" className="mt-4 flex flex-wrap gap-2">
           {NAV.map((n) => (
             <button
@@ -501,24 +697,25 @@ export function SiteContentManager() {
           ))}
         </nav>
 
-        {/* Sub-navigation (e.g. Student Life → Organizations) */}
-        {sectionsOfNav.length > 1 ? (
+        {subPages.length > 1 ? (
           <div className="mt-4 border-t border-line pt-4">
             <p className="text-sm font-semibold text-navy">
               {navItem.label} pages
             </p>
             <div className="mt-2 flex flex-wrap gap-2">
-              {sectionsOfNav.map((s) => (
+              {subPages.map((p) => (
                 <button
-                  key={s.id}
+                  key={p.path}
                   type="button"
-                  onClick={() => pickSection(s.id)}
-                  aria-current={s.id === sectionId ? "true" : undefined}
+                  onClick={() => goTo(p.path)}
+                  aria-current={p.path === pathOf(route) ? "page" : undefined}
                   className={
-                    s.id === sectionId ? primaryBtnClass : secondaryBtnClass
+                    p.path === pathOf(route)
+                      ? primaryBtnClass
+                      : secondaryBtnClass
                   }
                 >
-                  {s.title}
+                  {p.label}
                 </button>
               ))}
             </div>
@@ -529,15 +726,15 @@ export function SiteContentManager() {
       <AdminPanel className="admin-fade-delay">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-base font-extrabold text-navy">
-              {section ? section.title : navItem.label}
-            </p>
+            <p className="text-base font-extrabold text-navy">{pageTitle}</p>
             <p className="mt-1 text-sm text-slate">
-              {section
-                ? customized
-                  ? "This section has your own text."
-                  : "This section still shows the original text."
-                : "No editable text has been set up for this page yet."}
+              {loading
+                ? "Loading…"
+                : sectionsOnRoute.length === 0
+                  ? "No editable text has been set up for this page yet."
+                  : anyCustomized
+                    ? "This page has your own text."
+                    : "This page still shows the original text."}
             </p>
           </div>
 
@@ -567,21 +764,21 @@ export function SiteContentManager() {
             >
               Refresh preview
             </button>
-            {section ? (
+            {sectionsOnRoute.length > 0 ? (
               <button
                 type="button"
                 className={secondaryBtnClass}
-                onClick={() => openModal({ kind: "section" })}
+                onClick={() => openModal({ kind: "page" })}
                 disabled={loading}
               >
-                Edit all text in this section
+                Edit all text on this page
               </button>
             ) : null}
-            {section && customized ? (
+            {anyCustomized ? (
               <button
                 type="button"
                 className={dangerBtnClass}
-                onClick={reset}
+                onClick={resetPage}
                 disabled={saving}
               >
                 Use original text
@@ -590,16 +787,11 @@ export function SiteContentManager() {
           </div>
         </div>
 
-        {section?.help ? (
-          <p className="mt-2 text-xs text-slate">{section.help}</p>
-        ) : null}
-
         {error && !target ? <AdminAlert>{error}</AdminAlert> : null}
         {info && !target ? (
           <AdminAlert tone="success">{info}</AdminAlert>
         ) : null}
 
-        {/* Live view */}
         <div className="mt-4 overflow-hidden rounded-2xl border border-line bg-mist/50 p-2 sm:p-3">
           <div className="mb-2 flex items-center gap-2 px-1 text-xs text-slate">
             <span
@@ -607,7 +799,9 @@ export function SiteContentManager() {
               aria-hidden
             />
             <span className="truncate">Live view · {route}</span>
-            {section ? (
+            {hint ? (
+              <span className="ml-auto font-semibold text-royal">{hint}</span>
+            ) : sectionsOnRoute.length > 0 ? (
               <span className="ml-auto hidden sm:inline">
                 Click any dotted text or photo to edit it
               </span>
@@ -623,7 +817,7 @@ export function SiteContentManager() {
               key={`${route}-${reloadKey}`}
               ref={frameRef}
               src={route}
-              title={`Live view of ${navItem.label}`}
+              title={`Live view of ${pageTitle}`}
               className="h-[70vh] w-full rounded-xl border border-line bg-white"
               onLoad={() => {
                 try {
@@ -637,13 +831,12 @@ export function SiteContentManager() {
         </div>
       </AdminPanel>
 
-      {/* Edit modal */}
-      {target && section ? (
+      {target ? (
         <div
           className="fixed inset-0 z-50 grid place-items-center bg-navy/60 p-4"
           role="dialog"
           aria-modal="true"
-          aria-label="Edit website text"
+          aria-label="Edit website"
           onMouseDown={(e) => {
             if (e.target === e.currentTarget) cancelModal();
           }}
@@ -651,24 +844,25 @@ export function SiteContentManager() {
           <div className="flex max-h-[88vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl bg-white shadow-2xl">
             <div className="border-b border-line px-6 py-4">
               <p className="text-lg font-extrabold text-navy">
-                {target.kind === "section"
-                  ? section.title
-                  : modalTitle(section.fields, target)}
+                {modalTitle(target, sectionsOnRoute, pageTitle)}
               </p>
               <p className="mt-0.5 text-sm text-slate">
-                Change the words, then save. Leave a box empty to keep the
-                original text.
+                Change the words or photos, then save. Leave a box empty to keep
+                the original text.
               </p>
             </div>
 
             <div className="flex-1 space-y-6 overflow-y-auto px-6 py-5">
               {error ? <AdminAlert>{error}</AdminAlert> : null}
               <ModalBody
-                section={section.fields}
+                sections={sectionsOnRoute}
                 target={target}
-                values={values}
+                data={data}
                 setField={setField}
                 media={media}
+                onManageList={(sectionId, fieldId) =>
+                  setTarget({ kind: "field", sectionId, fieldId })
+                }
               />
             </div>
 
@@ -701,9 +895,11 @@ export function SiteContentManager() {
 /*  Modal content                                                              */
 /* -------------------------------------------------------------------------- */
 
-function modalTitle(fields: SiteField[], t: EditTarget): string {
-  if (t.kind === "section") return "";
-  const f = fields.find((x) => x.id === t.fieldId);
+function modalTitle(t: EditTarget, sections: Section[], pageTitle: string) {
+  if (t.kind === "page") return `All text on ${pageTitle}`;
+  const s = sections.find((x) => x.id === t.sectionId);
+  if (t.kind === "section") return s?.title ?? "Edit section";
+  const f = s?.fields.find((x) => x.id === t.fieldId);
   if (!f) return "Edit text";
   if (t.kind === "item" && f.type === "list")
     return `${f.itemLabel} ${t.index + 1}`;
@@ -711,39 +907,57 @@ function modalTitle(fields: SiteField[], t: EditTarget): string {
 }
 
 function ModalBody({
-  section,
+  sections,
   target,
-  values,
+  data,
   setField,
   media,
+  onManageList,
 }: {
-  section: SiteField[];
+  sections: Section[];
   target: EditTarget;
-  values: Values;
-  setField: (id: string, value: unknown) => void;
+  data: Data;
+  setField: (sectionId: string, id: string, value: unknown) => void;
   media: MediaPick[];
+  onManageList: (sectionId: string, fieldId: string) => void;
 }) {
-  if (target.kind === "section") {
+  if (target.kind === "page" || target.kind === "section") {
+    const list =
+      target.kind === "page"
+        ? sections
+        : sections.filter((s) => s.id === target.sectionId);
     return (
       <>
-        {section.map((f) => (
-          <FieldEditor
-            key={f.id}
-            field={f}
-            value={values[f.id]}
-            onChange={(v) => setField(f.id, v)}
-            media={media}
-          />
+        {list.map((s) => (
+          <div key={s.id} className="space-y-6">
+            {target.kind === "page" && list.length > 1 ? (
+              <p className="border-b border-line pb-2 text-sm font-extrabold text-navy">
+                {s.title}
+              </p>
+            ) : null}
+            {s.fields.map((f) => (
+              <FieldEditor
+                key={f.id}
+                field={f}
+                value={data[s.id]?.values[f.id]}
+                onChange={(v) => setField(s.id, f.id, v)}
+                media={media}
+              />
+            ))}
+          </div>
         ))}
       </>
     );
   }
 
-  const field = section.find((f) => f.id === target.fieldId);
-  if (!field)
+  const section = sections.find((s) => s.id === target.sectionId);
+  const field = section?.fields.find((f) => f.id === target.fieldId);
+  if (!section || !field)
     return (
       <p className="text-sm text-slate">This text can’t be edited here.</p>
     );
+
+  const values = data[section.id]?.values ?? {};
 
   if (target.kind === "item" && field.type === "list") {
     const items = (
@@ -753,23 +967,33 @@ function ModalBody({
     if (!item)
       return <p className="text-sm text-slate">This item no longer exists.</p>;
     return (
-      <div className="space-y-3">
-        {field.fields.map((sf) => (
-          <SubFieldEditor
-            key={sf.id}
-            field={sf}
-            value={item[sf.id]}
-            onChange={(v) =>
-              setField(
-                field.id,
-                items.map((it, i) =>
-                  i === target.index ? { ...it, [sf.id]: v } : it,
-                ),
-              )
-            }
-            media={media}
-          />
-        ))}
+      <div className="space-y-4">
+        <div className="space-y-3">
+          {field.fields.map((sf) => (
+            <SubFieldEditor
+              key={sf.id}
+              field={sf}
+              value={item[sf.id]}
+              onChange={(v) =>
+                setField(
+                  section.id,
+                  field.id,
+                  items.map((it, i) =>
+                    i === target.index ? { ...it, [sf.id]: v } : it,
+                  ),
+                )
+              }
+              media={media}
+            />
+          ))}
+        </div>
+        <button
+          type="button"
+          className={secondaryBtnClass}
+          onClick={() => onManageList(section.id, field.id)}
+        >
+          See the whole list (add, remove, reorder)
+        </button>
       </div>
     );
   }
@@ -778,7 +1002,7 @@ function ModalBody({
     <FieldEditor
       field={field}
       value={values[field.id]}
-      onChange={(v) => setField(field.id, v)}
+      onChange={(v) => setField(section.id, field.id, v)}
       media={media}
     />
   );
@@ -799,8 +1023,16 @@ function FieldEditor({
   onChange: (value: unknown) => void;
   media: MediaPick[];
 }) {
+  const [libOpen, setLibOpen] = useState(false);
+
   if (field.type === "list") {
     const items = (Array.isArray(value) ? value : []) as ListItem[];
+    const imageSub = field.fields.find((sf) => sf.type === "image");
+    const full = items.length >= field.maxItems;
+    const blank = () =>
+      Object.fromEntries(
+        field.fields.map((sf) => [sf.id, sf.type === "lines" ? [] : ""]),
+      );
 
     function update(index: number, id: string, v: unknown) {
       onChange(
@@ -813,6 +1045,10 @@ function FieldEditor({
       const next = [...items];
       [next[index], next[to]] = [next[to], next[index]];
       onChange(next);
+    }
+    function addPhoto(url: string) {
+      if (!imageSub || full) return;
+      onChange([...items, { ...blank(), [imageSub.id]: url }]);
     }
 
     return (
@@ -878,29 +1114,72 @@ function FieldEditor({
           ))}
         </div>
 
-        {items.length < field.maxItems ? (
-          <button
-            type="button"
-            className={`${secondaryBtnClass} mt-3`}
-            onClick={() =>
-              onChange([
-                ...items,
-                Object.fromEntries(
-                  field.fields.map((sf) => [
-                    sf.id,
-                    sf.type === "lines" ? [] : "",
-                  ]),
-                ),
-              ])
-            }
-          >
-            + Add {field.itemLabel.toLowerCase()}
-          </button>
-        ) : (
-          <p className="mt-3 text-xs text-slate">
-            You reached the limit of {field.maxItems}.
+        {items.length === 0 ? (
+          <p className="mt-3 text-sm text-slate">
+            Nothing here yet. Add the first {field.itemLabel.toLowerCase()}.
           </p>
-        )}
+        ) : null}
+
+        <div className="mt-3 flex flex-wrap gap-2">
+          {imageSub ? (
+            <button
+              type="button"
+              className={secondaryBtnClass}
+              onClick={() => setLibOpen((o) => !o)}
+            >
+              {libOpen ? "Done adding photos" : "+ Add photos from the library"}
+            </button>
+          ) : null}
+          {!full ? (
+            <button
+              type="button"
+              className={secondaryBtnClass}
+              onClick={() => onChange([...items, blank()])}
+            >
+              + Add {field.itemLabel.toLowerCase()}
+            </button>
+          ) : (
+            <p className="self-center text-xs text-slate">
+              You reached the limit of {field.maxItems}.
+            </p>
+          )}
+        </div>
+
+        {imageSub && libOpen ? (
+          <div className="mt-3 rounded-2xl border border-line p-3">
+            <p className="mb-2 text-xs text-slate">
+              Click a photo to add it ({items.length}/{field.maxItems}). You can
+              add more than one.
+            </p>
+            {media.length === 0 ? (
+              <p className="text-sm text-slate">
+                No photos in the media library yet. Upload some in Media first.
+              </p>
+            ) : (
+              <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6">
+                {media.map((m) => (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => addPhoto(m.url)}
+                    disabled={full}
+                    className="overflow-hidden rounded-lg border-2 border-line bg-white hover:border-gold disabled:opacity-50"
+                    title={m.filename}
+                  >
+                    <Image
+                      src={m.url}
+                      alt={m.filename}
+                      width={120}
+                      height={80}
+                      unoptimized
+                      className="h-16 w-full object-cover"
+                    />
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        ) : null}
       </div>
     );
   }
