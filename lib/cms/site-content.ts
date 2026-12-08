@@ -31,8 +31,8 @@ import type {
   ScholarshipUaeb,
 } from "@/lib/cms/site-sections/admissions";
 import type {
-  AlumniPeople,
-  AlumniText,
+  AlumniDirectory,
+  AlumniIntro,
 } from "@/lib/cms/site-sections/alumni";
 import type {
   ResearchOffice,
@@ -88,8 +88,8 @@ type ContentMap = {
   "about-tour": AboutTourText;
   "research-office": ResearchOffice;
   "research-researchers": ResearchResearchers;
-  "alumni-text": AlumniText;
-  "alumni-people": AlumniPeople;
+  "alumni-intro": AlumniIntro;
+  "alumni-directory": AlumniDirectory;
 };
 
 /** For public pages: saved text if there is any, otherwise the backup text. */
