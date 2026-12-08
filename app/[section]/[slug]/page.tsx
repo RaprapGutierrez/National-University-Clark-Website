@@ -10,6 +10,7 @@ import { sections, APPLY_URL } from "@/lib/site";
 import { pageContent } from "@/lib/content";
 import { getPublishedBlocks } from "@/lib/cms/public";
 import { getProgramsBySchool } from "@/lib/cms/programs";
+import { getSiteContent } from "@/lib/cms/site-content";
 
 const CONTACT_URL = "/about";
 
@@ -47,6 +48,108 @@ export default async function InnerPage({ params }: InnerPageProps) {
   const page = sec?.pages.find((p) => p.slug === slug);
   if (!sec || !page) notFound();
   if (section === "about") return <AboutDetail page={page} section={sec} />;
+
+  if (section === "academics" && slug === "office-of-the-academic-director") {
+    const office = await getSiteContent("academic-office");
+    const hasContent =
+      office.paragraphs.length > 0 ||
+      office.message.length > 0 ||
+      office.points.length > 0 ||
+      Boolean(office.directorName);
+
+    return (
+      <>
+        <AcademicsBanner
+          title={page.title}
+          subtitle={page.summary}
+          label={sec.title}
+          crumbs={[
+            { label: "Home", href: "/" },
+            { label: sec.title, href: `/${sec.slug}` },
+            { label: page.title },
+          ]}
+        />
+        <main className="mx-auto max-w-6xl px-5 py-12">
+          {!hasContent ? (
+            <div className="rounded-2xl border border-dashed border-line bg-white p-8 text-slate">
+              {office.emptyText}
+            </div>
+          ) : (
+            <div className="space-y-12">
+              {(office.heading || office.paragraphs.length > 0) && (
+                <section>
+                  {office.kicker && (
+                    <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-royal">
+                      {office.kicker}
+                    </p>
+                  )}
+                  {office.heading && (
+                    <h2 className="mt-3 text-3xl font-extrabold text-navy">
+                      {office.heading}
+                    </h2>
+                  )}
+                  <div className="mt-6 max-w-2xl space-y-4 text-base leading-relaxed text-slate">
+                    {office.paragraphs.map((p, i) => (
+                      <p key={i}>{p}</p>
+                    ))}
+                  </div>
+                </section>
+              )}
+
+              {(office.directorName || office.message.length > 0) && (
+                <section className="flex flex-col gap-6 border-y border-line py-8 sm:flex-row">
+                  {office.directorPhoto && (
+                    <div className="relative h-40 w-40 shrink-0 overflow-hidden bg-navy">
+                      <Image
+                        src={office.directorPhoto}
+                        alt={office.directorName || "Academic Director"}
+                        fill
+                        sizes="160px"
+                        className="object-cover"
+                      />
+                    </div>
+                  )}
+                  <div>
+                    {office.directorName && (
+                      <p className="text-xl font-extrabold text-navy">
+                        {office.directorName}
+                      </p>
+                    )}
+                    {office.directorTitle && (
+                      <p className="mt-1 text-sm text-royal">
+                        {office.directorTitle}
+                      </p>
+                    )}
+                    <div className="mt-4 max-w-2xl space-y-4 text-slate">
+                      {office.message.map((m, i) => (
+                        <p key={i}>{m}</p>
+                      ))}
+                    </div>
+                  </div>
+                </section>
+              )}
+
+              {office.points.length > 0 && (
+                <section>
+                  <h2 className="mb-4 text-2xl font-extrabold text-navy">
+                    What the office does
+                  </h2>
+                  <ul className="divide-y divide-line border-y border-line bg-white">
+                    {office.points.map((p) => (
+                      <li key={p.title} className="px-4 py-4">
+                        <p className="font-extrabold text-navy">{p.title}</p>
+                        <p className="mt-1 text-sm text-slate">{p.text}</p>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+            </div>
+          )}
+        </main>
+      </>
+    );
+  }
 
   const contentKey = `${section}/${slug}`;
   const stored = await getPublishedBlocks(contentKey, pageContent[contentKey]);

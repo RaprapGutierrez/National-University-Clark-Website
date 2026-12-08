@@ -30,6 +30,7 @@ import type {
   ScholarshipPrograms,
   ScholarshipUaeb,
 } from "@/lib/cms/site-sections/admissions";
+import type { AcademicOffice } from "@/lib/cms/site-sections/academic-office";
 import type {
   AlumniDirectory,
   AlumniIntro,
@@ -90,6 +91,7 @@ type ContentMap = {
   "research-researchers": ResearchResearchers;
   "alumni-intro": AlumniIntro;
   "alumni-directory": AlumniDirectory;
+  "academic-office": AcademicOffice;
 };
 
 /** For public pages: saved text if there is any, otherwise the backup text. */

@@ -104,7 +104,8 @@ export function slugify(input: string) {
 export const SCHOOLS =
   sections
     .find((s) => s.slug === "academics")
-    ?.pages.map((p) => ({ slug: p.slug, title: p.title })) ?? [];
+    ?.pages.filter((p) => p.slug !== "office-of-the-academic-director")
+    .map((p) => ({ slug: p.slug, title: p.title })) ?? [];
 
 function assertSchool(school: string) {
   if (!SCHOOLS.some((s) => s.slug === school)) {
