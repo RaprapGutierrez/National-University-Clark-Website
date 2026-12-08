@@ -1,8 +1,10 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { adminFetch } from "@/lib/admin/admin-fetch";
+import { sections as siteSections } from "@/lib/site";
 import {
   SITE_SECTIONS,
   type SiteField,
@@ -41,6 +43,7 @@ type MediaPick = {
  */
 const NAV = [
   { key: "home", label: "Home", path: "/" },
+  { key: "academics", label: "Academics", path: "/academics" },
   { key: "admission", label: "Admission", path: "/admissions" },
   { key: "studentlife", label: "Student Life", path: "/student-life" },
   { key: "about", label: "About", path: "/about" },
@@ -86,9 +89,76 @@ function navKeyForPath(p: string): NavKey | null {
 }
 
 function sectionRoute(s: Section): string | null {
-  if (SECTION_ROUTES[s.id]) return pathOf(SECTION_ROUTES[s.id]);
-  const k = navKeyFor(s.page);
-  return k ? NAV.find((n) => n.key === k)!.path : null;
+  return SECTION_ROUTES[s.id] ? pathOf(SECTION_ROUTES[s.id]) : null;
+}
+
+/** The groups of pages in lib/site.ts (shown as the second row of buttons). */
+const SITE_GROUP: Partial<Record<NavKey, string>> = {
+  academics: "academics",
+  admission: "admissions",
+  studentlife: "student-life",
+  about: "about",
+};
+
+/**
+ * Finds the sections whose words or photos are really on the live page.
+ * This is how every sub-page becomes editable without listing it by hand.
+ */
+function detectSections(doc: Document, data: Data): string[] {
+  const clone = doc.body.cloneNode(true) as HTMLElement;
+  clone
+    .querySelectorAll("script,style,noscript,template")
+    .forEach((n) => n.remove());
+  const pageText = norm(clone.textContent ?? "");
+  const imgs = new Set(
+    Array.from(doc.querySelectorAll("img")).map((i) =>
+      imagePath(i.getAttribute("src") ?? ""),
+    ),
+  );
+
+  const ids: string[] = [];
+  for (const s of SITE_SECTIONS) {
+    const d = data[s.id];
+    if (!d) continue;
+    let strong = 0;
+    let weak = 0;
+    for (const e of collectEntries(s, d.values)) {
+      if (e.image) {
+        if (imgs.has(imagePath(e.text))) strong++;
+        continue;
+      }
+      if (e.text.length >= 10 && pageText.includes(e.text)) strong++;
+      else if (e.text.length >= 4 && pageText.includes(e.text)) weak++;
+    }
+    if (strong >= 1 || weak >= 3) ids.push(s.id);
+  }
+  return ids;
+}
+
+async function fetchAllSections(): Promise<Data> {
+  // One request for everything, when the server supports it.
+  try {
+    const res = await adminFetch("/api/admin/site-content?all=1");
+    if (res.ok) {
+      const json = await res.json();
+      if (json?.items) return json.items as Data;
+    }
+  } catch {
+    /* fall back below */
+  }
+  const rows = await Promise.all(
+    SITE_SECTIONS.map(async (s) => {
+      const res = await adminFetch(`/api/admin/site-content?id=${s.id}`);
+      const json = await res.json();
+      if (!res.ok)
+        throw new Error(json.error || `Could not load “${s.title}”.`);
+      return [
+        s.id,
+        { values: json.values as Values, customized: Boolean(json.customized) },
+      ] as const;
+    }),
+  );
+  return Object.fromEntries(rows);
 }
 
 /* -------------------------------------------------------------------------- */
@@ -249,9 +319,15 @@ export function SiteContentManager() {
 
   /* ---- which sections are on the page being previewed ---- */
 
+  const [detected, setDetected] = useState<string[] | null>(null);
+  const [blocked, setBlocked] = useState(false);
+
   const sectionsOnRoute = useMemo(
-    () => SITE_SECTIONS.filter((s) => sectionRoute(s) === pathOf(route)),
-    [route],
+    () =>
+      SITE_SECTIONS.filter(
+        (s) => detected?.includes(s.id) || sectionRoute(s) === pathOf(route),
+      ),
+    [detected, route],
   );
   const sectionsOfNav = useMemo(
     () => SITE_SECTIONS.filter((s) => navKeyFor(s.page) === navKey),
@@ -267,6 +343,8 @@ export function SiteContentManager() {
       if (!list.some((x) => x.path === p)) list.push({ label, path: p });
     };
     (SUBPAGES[navKey] ?? []).forEach((s) => add(s.label, s.path));
+    const group = siteSections.find((g) => g.slug === SITE_GROUP[navKey]);
+    group?.pages.forEach((p) => add(p.title, `/${group.slug}/${p.slug}`));
     sectionsOfNav.forEach((s) => {
       if (SECTION_ROUTES[s.id]) add(s.title, SECTION_ROUTES[s.id]);
     });
@@ -307,35 +385,13 @@ export function SiteContentManager() {
 
   /* ---- load every section on this page ---- */
 
-  const sectionIdsKey = sectionsOnRoute.map((s) => s.id).join("|");
-
   useEffect(() => {
-    const missing = sectionsOnRoute.filter((s) => !dataRef.current[s.id]);
-    if (missing.length === 0) {
-      setLoading(false);
-      return;
-    }
     let cancelled = false;
     setLoading(true);
     setError("");
-
-    Promise.all(
-      missing.map(async (s) => {
-        const res = await adminFetch(`/api/admin/site-content?id=${s.id}`);
-        const json = await res.json();
-        if (!res.ok)
-          throw new Error(json.error || `Could not load “${s.title}”.`);
-        return [
-          s.id,
-          {
-            values: json.values as Values,
-            customized: Boolean(json.customized),
-          },
-        ] as const;
-      }),
-    )
-      .then((rows) => {
-        if (!cancelled) setData((d) => ({ ...d, ...Object.fromEntries(rows) }));
+    fetchAllSections()
+      .then((all) => {
+        if (!cancelled) setData(all);
       })
       .catch((e) => {
         if (!cancelled)
@@ -344,12 +400,10 @@ export function SiteContentManager() {
       .finally(() => {
         if (!cancelled) setLoading(false);
       });
-
     return () => {
       cancelled = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sectionIdsKey]);
+  }, []);
 
   /* ---- media library ---- */
 
@@ -401,7 +455,14 @@ export function SiteContentManager() {
   // Forget the old page whenever the frame reloads.
   useEffect(() => {
     setFrameDoc(null);
+    setDetected(null);
   }, [route, reloadKey]);
+
+  // Find out which editable sections are on the page that is showing.
+  useEffect(() => {
+    if (!frameDoc || loading) return;
+    setDetected(detectSections(frameDoc, dataRef.current));
+  }, [frameDoc, loading]);
 
   // Style + click handling inside the frame.
   useEffect(() => {
@@ -467,7 +528,7 @@ export function SiteContentManager() {
 
   // Mark everything on the live page that can be edited.
   useEffect(() => {
-    if (!frameDoc || loading || target) return;
+    if (!frameDoc || loading || target || detected === null) return;
 
     frameDoc
       .querySelectorAll("[data-cms-hit]")
@@ -728,14 +789,46 @@ export function SiteContentManager() {
           <div className="min-w-0">
             <p className="text-base font-extrabold text-navy">{pageTitle}</p>
             <p className="mt-1 text-sm text-slate">
-              {loading
-                ? "Loading…"
-                : sectionsOnRoute.length === 0
-                  ? "No editable text has been set up for this page yet."
-                  : anyCustomized
-                    ? "This page has your own text."
-                    : "This page still shows the original text."}
+              {blocked
+                ? "The live view could not be shown."
+                : loading || detected === null
+                  ? "Loading…"
+                  : sectionsOnRoute.length === 0
+                    ? "This page is for viewing only."
+                    : anyCustomized
+                      ? "This page has your own text."
+                      : "This page still shows the original text."}
             </p>
+            {blocked ? (
+              <p className="mt-2 text-sm text-slate">
+                The site’s security settings don’t allow it to be shown inside
+                this editor. Ask the developer to allow the site to be framed by
+                itself: set <code>X-Frame-Options</code> to{" "}
+                <code>SAMEORIGIN</code> and <code>frame-ancestors</code> to{" "}
+                <code>&apos;self&apos;</code>.
+              </p>
+            ) : null}
+            {!loading &&
+            !blocked &&
+            detected !== null &&
+            sectionsOnRoute.length === 0 ? (
+              <p className="mt-2 text-sm text-slate">
+                {navKey === "news" ? (
+                  <>
+                    News stories are written in{" "}
+                    <Link
+                      href="/admin/cms"
+                      className="font-semibold text-royal underline"
+                    >
+                      Stories
+                    </Link>
+                    .
+                  </>
+                ) : (
+                  "You can look at this page here, but its text can’t be edited from this screen."
+                )}
+              </p>
+            ) : null}
           </div>
 
           <div className="flex flex-wrap gap-2">
@@ -820,11 +913,14 @@ export function SiteContentManager() {
               title={`Live view of ${pageTitle}`}
               className="h-[70vh] w-full rounded-xl border border-line bg-white"
               onLoad={() => {
+                let doc: Document | null = null;
                 try {
-                  setFrameDoc(frameRef.current?.contentDocument ?? null);
+                  doc = frameRef.current?.contentDocument ?? null;
                 } catch {
-                  setFrameDoc(null);
+                  doc = null;
                 }
+                setFrameDoc(doc);
+                setBlocked(!doc);
               }}
             />
           </div>
