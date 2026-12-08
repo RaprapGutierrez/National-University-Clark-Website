@@ -4,6 +4,7 @@ import {
   resetSiteContent,
   saveSiteContent,
 } from "@/lib/cms/site-content";
+import { readAllSiteContentForEditor } from "@/lib/cms/site-content-admin";
 import { withAdminApi } from "@/lib/security/api";
 
 function sectionId(request: Request) {
@@ -15,6 +16,10 @@ function sectionId(request: Request) {
 }
 
 export const GET = withAdminApi(async (request) => {
+  // ?all=1 gives every section at once (used by the website editor)
+  if (new URL(request.url).searchParams.get("all")) {
+    return Response.json(await readAllSiteContentForEditor());
+  }
   const result = await readSiteContentForEditor(sectionId(request));
   return Response.json(result);
 });

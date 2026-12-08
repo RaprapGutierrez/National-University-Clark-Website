@@ -1,20 +1,21 @@
 import type { SiteSection } from "@/lib/cms/site-schema";
 import { alumni, alumniInfo } from "@/lib/alumni";
 
-export type AlumniText = {
-  bannerSubtitle: string;
+export type AlumniIntro = {
+  subtitle: string;
   kicker: string;
   heading: string;
   paragraphs: string[];
   points: { title: string; text: string }[];
-  featureLinkLabel: string;
+  featureLabel: string;
   emptyTitle: string;
   emptyText: string;
   nominateLabel: string;
 };
 
-export type AlumniPeople = {
-  people: {
+export type AlumniDirectory = {
+  alumni: {
+    slug: string;
     name: string;
     program: string;
     batch: string;
@@ -28,79 +29,88 @@ export type AlumniPeople = {
 
 export const alumniSections: SiteSection[] = [
   {
-    id: "alumni-text",
+    id: "alumni-intro",
     page: "Alumni",
-    title: "Alumni page text",
+    title: "Page text",
     help: "The text at the top of the Alumni page and the message shown while the directory is empty.",
     path: "/alumni",
     fields: [
-      { id: "bannerSubtitle", label: "Text under the page title", type: "text", max: 200 },
+      { id: "subtitle", label: "Text under the page title", type: "text", max: 200 },
       { id: "kicker", label: "Small label", type: "text", max: 60 },
       { id: "heading", label: "Heading", type: "text", max: 120 },
-      { id: "paragraphs", label: "Introduction", type: "lines", help: "One paragraph per line." },
+      {
+        id: "paragraphs",
+        label: "Paragraphs",
+        type: "lines",
+        help: "One paragraph per line.",
+      },
       {
         id: "points",
-        label: "Numbered points (right side)",
+        label: "Three short points on the right",
         type: "list",
         itemLabel: "Point",
         maxItems: 6,
-        help: "Numbers 01, 02, 03 are added automatically.",
         fields: [
           { id: "title", label: "Title", type: "text" },
-          { id: "text", label: "Short description", type: "textarea" },
+          { id: "text", label: "Text", type: "textarea" },
         ],
       },
-      { id: "featureLinkLabel", label: "Link under the introduction", type: "text", max: 80 },
-      { id: "emptyTitle", label: "Empty directory: title", type: "text", max: 80 },
+      { id: "featureLabel", label: "Link: want to be featured", type: "text", max: 80 },
+      { id: "emptyTitle", label: "Empty directory: heading", type: "text", max: 80 },
       { id: "emptyText", label: "Empty directory: text", type: "textarea", max: 300 },
       { id: "nominateLabel", label: "Empty directory: link text", type: "text", max: 60 },
     ],
     defaults: {
-      bannerSubtitle: "Once a Nationalian, always a Nationalian.",
+      subtitle: "Once a Nationalian, always a Nationalian.",
       kicker: alumniInfo.kicker,
       heading: alumniInfo.heading,
       paragraphs: alumniInfo.paragraphs,
-      points: alumniInfo.points.map((p) => ({ title: p.title, text: p.text })),
-      featureLinkLabel: "Want to be featured? Contact us",
+      points: alumniInfo.points,
+      featureLabel: "Want to be featured? Contact us",
       emptyTitle: "Graduates are being added",
       emptyText:
         "Nationalians who agree to be listed will appear here with photos, batch, and where they are now.",
       nominateLabel: "Nominate an alumnus",
-    } satisfies AlumniText,
+    } satisfies AlumniIntro,
   },
   {
-    id: "alumni-people",
+    id: "alumni-directory",
     page: "Alumni",
     title: "Alumni directory",
-    help: "The graduates shown on the Alumni page, grouped by school and program. Only add people who agreed to be shown. Never type an address, email, phone number, birth date or other private details.",
+    help: "Everything saved here is PUBLIC. Only add graduates who agreed to be shown, and NEVER type an address, email, phone number, birthday, nationality, civil status or sex.",
     path: "/alumni",
     fields: [
       {
-        id: "people",
-        label: "Alumni",
+        id: "alumni",
+        label: "Graduates",
         type: "list",
-        itemLabel: "Alumnus",
+        itemLabel: "Graduate",
         maxItems: 300,
-        help: "Use the arrows to change the order. To remove someone, press Remove and then Save.",
         fields: [
           { id: "name", label: "Full name", type: "text" },
           {
             id: "program",
-            label: "Program",
+            label: "Program code",
             type: "text",
-            help: "Use the program's web address name, for example bs-information-technology (the last part of /academics/satc/bs-information-technology). The full program title also works.",
+            help: "The web name of the program, for example bs-information-technology. You can see the names in the address of a program page. If it does not match a program, the graduate will not appear.",
           },
           { id: "batch", label: "Year graduated", type: "text" },
           { id: "status", label: "Status (for example Employed)", type: "text" },
-          { id: "jobClassification", label: "Job or position", type: "text" },
+          { id: "jobClassification", label: "Job", type: "text" },
           { id: "company", label: "Company or school", type: "text" },
           { id: "photo", label: "Photo (optional)", type: "image" },
           { id: "linkedin", label: "LinkedIn address (optional)", type: "url" },
+          {
+            id: "slug",
+            label: "Link name (leave empty for new people)",
+            type: "text",
+          },
         ],
       },
     ],
     defaults: {
-      people: alumni.map((a) => ({
+      alumni: alumni.map((a) => ({
+        slug: a.slug,
         name: a.name,
         program: a.program,
         batch: a.batch ?? "",
@@ -110,6 +120,6 @@ export const alumniSections: SiteSection[] = [
         photo: a.photo ?? "",
         linkedin: a.linkedin ?? "",
       })),
-    } satisfies AlumniPeople,
+    } satisfies AlumniDirectory,
   },
 ];

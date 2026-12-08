@@ -33,6 +33,13 @@ type MediaPick = {
   mime_type: string | null;
 };
 
+/** Words and photos changed on one page ("edit anything"). */
+type Ov = { texts: Record<string, string>; images: Record<string, string> };
+type OvState = { page: Ov; site: Ov };
+type Scope = "page" | "site";
+const EMPTY_OV: Ov = { texts: {}, images: {} };
+const NO_OV: OvState = { page: EMPTY_OV, site: EMPTY_OV };
+
 /* -------------------------------------------------------------------------- */
 /*  Navigation + routes                                                        */
 /* -------------------------------------------------------------------------- */
@@ -112,7 +119,7 @@ function detectSections(doc: Document, data: Data): string[] {
   const pageText = norm(clone.textContent ?? "");
   const imgs = new Set(
     Array.from(doc.querySelectorAll("img")).map((i) =>
-      imagePath(i.getAttribute("src") ?? ""),
+      imagePath(i.getAttribute("data-cms-orig-src") ?? i.getAttribute("src") ?? ""),
     ),
   );
 
@@ -165,11 +172,35 @@ async function fetchAllSections(): Promise<Data> {
 /*  Matching things on the live page to schema fields                          */
 /* -------------------------------------------------------------------------- */
 
-type EditTarget =
+type FreeTarget =
+  | {
+      kind: "free-text";
+      scope: Scope;
+      /** The original words, as written in the code or the sections. */
+      key: string;
+      /** What the page shows now. */
+      current: string;
+      count: number;
+    }
+  | {
+      kind: "free-image";
+      scope: Scope;
+      /** The original photo address. */
+      key: string;
+      current: string;
+      count: number;
+    };
+
+type CmsTarget =
   | { kind: "page" }
   | { kind: "section"; sectionId: string }
   | { kind: "field"; sectionId: string; fieldId: string }
   | { kind: "item"; sectionId: string; fieldId: string; index: number };
+
+type EditTarget = CmsTarget | FreeTarget;
+
+const isFree = (t: EditTarget): t is FreeTarget =>
+  t.kind === "free-text" || t.kind === "free-image";
 
 type Entry = {
   text: string;
@@ -180,7 +211,7 @@ type Entry = {
   image: boolean;
   isLines: boolean;
   /** What opens when this element is clicked. */
-  open: EditTarget;
+  open: CmsTarget;
 };
 
 type Hit = { el: Element; entry: Entry };
@@ -285,7 +316,135 @@ function structureChanged(before: Values, after: Values) {
 const FRAME_CSS = `
   [data-cms-hit]{outline:1px dashed rgba(37,99,235,.35);outline-offset:2px;cursor:pointer !important;transition:outline-color .12s, background-color .12s}
   [data-cms-hit]:hover{outline:2px solid #2563eb;outline-offset:3px;background-color:rgba(37,99,235,.10)}
+  [data-cms-free]{outline:1px dashed rgba(234,88,12,.35);outline-offset:2px;cursor:pointer !important;transition:outline-color .12s, background-color .12s}
+  [data-cms-free]:hover{outline:2px solid #ea580c;outline-offset:3px;background-color:rgba(234,88,12,.10)}
 `;
+
+/* -------------------------------------------------------------------------- */
+/*  "Edit anything": words and photos that are not in a ready-made section     */
+/* -------------------------------------------------------------------------- */
+
+const TEXT_SKIP = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "TEXTAREA", "HTML", "HEAD", "TITLE"]);
+
+/** The words a text node had before the editor changed them. */
+const ORIG_TEXT = new WeakMap<Node, string>();
+
+function frameTextNodes(doc: Document): Text[] {
+  const out: Text[] = [];
+  const walker = doc.createTreeWalker(doc.body, 4 /* SHOW_TEXT */);
+  let n: Node | null;
+  while ((n = walker.nextNode())) {
+    const p = n.parentElement;
+    if (!p || TEXT_SKIP.has(p.tagName)) continue;
+    out.push(n as Text);
+  }
+  return out;
+}
+
+/** Shows the changed words and photos in the preview, and puts back the originals. */
+function applyOverridesToFrame(doc: Document, ov: OvState) {
+  if (!doc.body) return;
+  const texts = { ...ov.site.texts, ...ov.page.texts };
+  const images = { ...ov.site.images, ...ov.page.images };
+
+  for (const node of frameTextNodes(doc)) {
+    const original = ORIG_TEXT.get(node) ?? node.nodeValue ?? "";
+    const key = norm(original);
+    const rep = key ? texts[key] : undefined;
+    if (rep !== undefined && rep !== key) {
+      if (!ORIG_TEXT.has(node)) ORIG_TEXT.set(node, original);
+      const lead = /^\s*/.exec(original)?.[0] ?? "";
+      const trail = /\s*$/.exec(original)?.[0] ?? "";
+      node.nodeValue = lead + rep + trail;
+    } else if (ORIG_TEXT.has(node)) {
+      node.nodeValue = ORIG_TEXT.get(node) ?? original;
+      ORIG_TEXT.delete(node);
+    }
+  }
+
+  doc.querySelectorAll("img").forEach((img) => {
+    if (!img.hasAttribute("data-cms-orig-src")) {
+      img.setAttribute("data-cms-orig-src", img.getAttribute("src") ?? "");
+      img.setAttribute("data-cms-orig-srcset", img.getAttribute("srcset") ?? "");
+    }
+    const rawSrc = img.getAttribute("data-cms-orig-src") ?? "";
+    const rep = images[imagePath(rawSrc)];
+    if (rep) {
+      if (img.getAttribute("src") !== rep) {
+        img.removeAttribute("srcset");
+        img.setAttribute("src", rep);
+      }
+    } else if (img.getAttribute("src") !== rawSrc) {
+      img.setAttribute("src", rawSrc);
+      const set = img.getAttribute("data-cms-orig-srcset");
+      if (set) img.setAttribute("srcset", set);
+    }
+  });
+}
+
+/** Header and footer are the same on every page; the rest belongs to this page only. */
+function scopeOf(el: Element): Scope | null {
+  if (el.closest("[data-site-header], footer")) return "site";
+  if (el.closest("main")) return "page";
+  return null;
+}
+
+function textNodeAt(doc: Document, x: number, y: number, el: Element): Text | null {
+  const d = doc as Document & {
+    caretRangeFromPoint?: (x: number, y: number) => Range | null;
+    caretPositionFromPoint?: (x: number, y: number) => { offsetNode: Node } | null;
+  };
+  let node: Node | null = null;
+  try {
+    node =
+      d.caretRangeFromPoint?.(x, y)?.startContainer ??
+      d.caretPositionFromPoint?.(x, y)?.offsetNode ??
+      null;
+  } catch {
+    node = null;
+  }
+  if (node && node.nodeType === 3 && el.contains(node) && norm(node.nodeValue ?? "")) {
+    return node as Text;
+  }
+  for (const n of Array.from(el.childNodes)) {
+    if (n.nodeType === 3 && norm(n.textContent ?? "")) return n as Text;
+  }
+  return null;
+}
+
+/** What to edit when someone clicks a word or photo that is not in a ready-made section. */
+function freeTargetFor(
+  doc: Document,
+  el: Element,
+  x: number,
+  y: number,
+  ov: OvState,
+): FreeTarget | null {
+  const scope = scopeOf(el);
+  if (!scope) return null;
+
+  if (el.tagName === "IMG") {
+    const raw = el.getAttribute("data-cms-orig-src") ?? el.getAttribute("src") ?? "";
+    const key = imagePath(raw);
+    if (!key) return null;
+    const current = ov.page.images[key] ?? ov.site.images[key] ?? key;
+    const count = Array.from(doc.querySelectorAll("img")).filter(
+      (i) => imagePath(i.getAttribute("data-cms-orig-src") ?? i.getAttribute("src") ?? "") === key,
+    ).length;
+    return { kind: "free-image", scope, key, current, count };
+  }
+
+  const node = textNodeAt(doc, x, y, el);
+  if (!node) return null;
+  const original = ORIG_TEXT.get(node) ?? node.nodeValue ?? "";
+  const key = norm(original);
+  if (!key) return null;
+  const current = ov.page.texts[key] ?? ov.site.texts[key] ?? key;
+  const count = frameTextNodes(doc).filter(
+    (n) => norm(ORIG_TEXT.get(n) ?? n.nodeValue ?? "") === key,
+  ).length;
+  return { kind: "free-text", scope, key, current, count };
+}
 
 /* -------------------------------------------------------------------------- */
 /*  Main component                                                             */
@@ -310,7 +469,12 @@ export function SiteContentManager() {
   const frameRef = useRef<HTMLIFrameElement>(null);
 
   const [target, setTarget] = useState<EditTarget | null>(null);
+  const [freeValue, setFreeValue] = useState("");
   const snapshotRef = useRef<Data>({});
+
+  const [ov, setOv] = useState<OvState>(NO_OV);
+  const ovRef = useRef(ov);
+  ovRef.current = ov;
 
   const dataRef = useRef(data);
   dataRef.current = data;
@@ -361,6 +525,8 @@ export function SiteContentManager() {
   }, [navKey, navItem.path, sectionsOfNav, route]);
 
   const anyCustomized = sectionsOnRoute.some((s) => data[s.id]?.customized);
+  const pageChanged =
+    Object.keys(ov.page.texts).length + Object.keys(ov.page.images).length > 0;
 
   /* ---- navigation ---- */
 
@@ -383,7 +549,7 @@ export function SiteContentManager() {
     hintTimer.current = setTimeout(() => setHint(""), 3500);
   }
 
-  /* ---- load every section on this page ---- */
+  /* ---- load every section ---- */
 
   useEffect(() => {
     let cancelled = false;
@@ -404,6 +570,23 @@ export function SiteContentManager() {
       cancelled = true;
     };
   }, []);
+
+  /* ---- words and photos changed on this page ---- */
+
+  useEffect(() => {
+    let cancelled = false;
+    setOv(NO_OV);
+    adminFetch(`/api/admin/page-overrides?path=${encodeURIComponent(pathOf(route))}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (cancelled || !json) return;
+        setOv({ page: json.page ?? EMPTY_OV, site: json.site ?? EMPTY_OV });
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [route, reloadKey]);
 
   /* ---- media library ---- */
 
@@ -438,6 +621,7 @@ export function SiteContentManager() {
     snapshotRef.current = dataRef.current;
     setError("");
     setInfo("");
+    if (isFree(t)) setFreeValue(t.current);
     setTarget(t);
   }
 
@@ -463,6 +647,11 @@ export function SiteContentManager() {
     if (!frameDoc || loading) return;
     setDetected(detectSections(frameDoc, dataRef.current));
   }, [frameDoc, loading]);
+
+  // Show the changed words and photos in the preview.
+  useEffect(() => {
+    if (frameDoc) applyOverridesToFrame(frameDoc, ov);
+  }, [frameDoc, ov]);
 
   // Style + click handling inside the frame.
   useEffect(() => {
@@ -490,10 +679,19 @@ export function SiteContentManager() {
             return;
           }
         }
-        if (hasOwnText(el)) break; // text that is not editable
+        // Any other word or photo: "edit anything"
+        if (el.hasAttribute("data-cms-free")) {
+          if (e.ctrlKey || e.metaKey) break; // Ctrl + click follows a link
+          const t = freeTargetFor(doc, el, e.clientX, e.clientY, ovRef.current);
+          if (t) {
+            openRef.current(t);
+            return;
+          }
+        }
+        if (hasOwnText(el)) break;
       }
 
-      // 2. Internal link → show that page in the preview.
+      // 2. Internal link (Ctrl + click) → show that page in the preview.
       const t = e.target as Element | null;
       const a = t?.closest?.("a[href]") as HTMLAnchorElement | null;
       if (a) {
@@ -513,9 +711,9 @@ export function SiteContentManager() {
         }
       }
 
-      // 3. Text / photo that has no editor yet.
+      // 3. Something that cannot be changed here.
       if (t && (t.tagName === "IMG" || hasOwnText(t))) {
-        hintRef.current("This part isn’t editable yet.");
+        hintRef.current("This part can’t be edited here.");
       }
     }
 
@@ -526,7 +724,7 @@ export function SiteContentManager() {
     };
   }, [frameDoc]);
 
-  // Mark everything on the live page that can be edited.
+  // Mark everything on the live page that is in a ready-made section.
   useEffect(() => {
     if (!frameDoc || loading || target || detected === null) return;
 
@@ -557,7 +755,9 @@ export function SiteContentManager() {
       let entry: Entry | undefined;
 
       if (el.tagName === "IMG") {
-        const path = imagePath(el.getAttribute("src") ?? "");
+        const path = imagePath(
+          el.getAttribute("data-cms-orig-src") ?? el.getAttribute("src") ?? "",
+        );
         entry = imageEntries.find((e) => imagePath(e.text) === path);
       } else {
         const raw =
@@ -594,7 +794,25 @@ export function SiteContentManager() {
       el.setAttribute("data-cms-hit", String(hitsRef.current.length));
       hitsRef.current.push({ el, entry });
     });
-  }, [frameDoc, data, sectionsOnRoute, loading, target]);
+  }, [frameDoc, data, sectionsOnRoute, loading, target, detected]);
+
+  // Mark every other word and photo too, so everything can be edited.
+  useEffect(() => {
+    if (!frameDoc || target) return;
+    frameDoc
+      .querySelectorAll("[data-cms-free]")
+      .forEach((el) => el.removeAttribute("data-cms-free"));
+    if (loading || detected === null) return;
+
+    const skip = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "HTML", "HEAD", "BODY"]);
+    frameDoc.body.querySelectorAll("*").forEach((el) => {
+      if (skip.has(el.tagName) || el.hasAttribute("data-cms-hit")) return;
+      if (!scopeOf(el)) return;
+      if (el.tagName === "IMG" || hasOwnText(el)) {
+        el.setAttribute("data-cms-free", "");
+      }
+    });
+  }, [frameDoc, data, sectionsOnRoute, loading, target, detected, ov]);
 
   /* ---- save / cancel / reset ---- */
 
@@ -613,7 +831,7 @@ export function SiteContentManager() {
   }
 
   // Show the saved words / photos in the preview straight away.
-  function patchPreview(savedMap: Record<string, Values>, t: EditTarget) {
+  function patchPreview(savedMap: Record<string, Values>, t: CmsTarget) {
     for (const { el, entry } of hitsRef.current) {
       const saved = savedMap[entry.sectionId];
       if (!saved || entry.isLines) continue;
@@ -640,8 +858,55 @@ export function SiteContentManager() {
     }
   }
 
+  /** Save a word or photo that is not in a ready-made section. */
+  async function saveFree(useOriginal: boolean) {
+    if (!target || !isFree(target)) return;
+    const { scope, key } = target;
+    const path = scope === "site" ? "*" : pathOf(route);
+    const cur = ovRef.current[scope];
+    const next: Ov = { texts: { ...cur.texts }, images: { ...cur.images } };
+    const bag = target.kind === "free-text" ? next.texts : next.images;
+    const value =
+      target.kind === "free-text"
+        ? freeValue.replace(/\s+/g, " ").trim()
+        : freeValue.trim();
+
+    if (useOriginal || !value || value === key) delete bag[key];
+    else bag[key] = value;
+
+    setSaving(true);
+    setError("");
+    setInfo("");
+    try {
+      const res = await adminFetch("/api/admin/page-overrides", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ path, texts: next.texts, images: next.images }),
+      });
+      const json = await res.json();
+      if (!res.ok)
+        throw new Error(json.error || "Could not save. Please try again.");
+      const saved: Ov = { texts: json.texts ?? {}, images: json.images ?? {} };
+      setOv((prev) => ({ ...prev, [scope]: saved }));
+      setInfo(
+        scope === "site"
+          ? "Saved. This is on every page of the website."
+          : "Saved. The website shows your change within a minute.",
+      );
+      setTarget(null);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not save.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
   async function saveFromModal() {
     if (!target) return;
+    if (isFree(target)) {
+      await saveFree(false);
+      return;
+    }
     const ids =
       target.kind === "page"
         ? sectionsOnRoute
@@ -693,8 +958,9 @@ export function SiteContentManager() {
     const ids = sectionsOnRoute
       .filter((s) => data[s.id]?.customized)
       .map((s) => s.id);
-    if (ids.length === 0) return;
-    if (!window.confirm("Go back to the original text for this page?")) return;
+    if (ids.length === 0 && !pageChanged) return;
+    if (!window.confirm("Go back to the original text and photos for this page?"))
+      return;
 
     setSaving(true);
     setError("");
@@ -709,8 +975,16 @@ export function SiteContentManager() {
         if (!res.ok) throw new Error(json.error || "Could not reset.");
         next[id] = { values: json.values as Values, customized: false };
       }
+      if (pageChanged) {
+        const res = await adminFetch(
+          `/api/admin/page-overrides?path=${encodeURIComponent(pathOf(route))}`,
+          { method: "DELETE" },
+        );
+        if (!res.ok) throw new Error("Could not reset.");
+        setOv((prev) => ({ ...prev, page: EMPTY_OV }));
+      }
       setData((d) => ({ ...d, ...next }));
-      setInfo("Back to the original text.");
+      setInfo("Back to the original text and photos.");
       setReloadKey((k) => k + 1);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not reset.");
@@ -735,13 +1009,20 @@ export function SiteContentManager() {
   const pageTitle =
     subPages.find((p) => p.path === pathOf(route))?.label ?? navItem.label;
 
+  const freeHasChange =
+    target && isFree(target)
+      ? (target.kind === "free-text"
+          ? ov[target.scope].texts[target.key]
+          : ov[target.scope].images[target.key]) !== undefined
+      : false;
+
   return (
     <div className="space-y-6">
       <AdminPanel className="admin-fade">
         <AdminPanelTitle
           kicker="Website editor"
           title="Website Editor"
-          text="Pick a page, then click any text or photo on it to change it. For a photo slider, click a photo to add, remove or reorder its photos."
+          text="Pick a page, then click any text or photo on it to change it. Blue dotted parts are ready-made sections; orange dotted parts are everything else. Both can be edited."
         />
 
         <nav aria-label="Website pages" className="mt-4 flex flex-wrap gap-2">
@@ -793,11 +1074,9 @@ export function SiteContentManager() {
                 ? "The live view could not be shown."
                 : loading || detected === null
                   ? "Loading…"
-                  : sectionsOnRoute.length === 0
-                    ? "This page is for viewing only."
-                    : anyCustomized
-                      ? "This page has your own text."
-                      : "This page still shows the original text."}
+                  : anyCustomized || pageChanged
+                    ? "This page has your own changes."
+                    : "This page still shows the original text and photos."}
             </p>
             {blocked ? (
               <p className="mt-2 text-sm text-slate">
@@ -808,25 +1087,16 @@ export function SiteContentManager() {
                 <code>&apos;self&apos;</code>.
               </p>
             ) : null}
-            {!loading &&
-            !blocked &&
-            detected !== null &&
-            sectionsOnRoute.length === 0 ? (
+            {!loading && !blocked && navKey === "news" ? (
               <p className="mt-2 text-sm text-slate">
-                {navKey === "news" ? (
-                  <>
-                    News stories are written in{" "}
-                    <Link
-                      href="/admin/cms"
-                      className="font-semibold text-royal underline"
-                    >
-                      Stories
-                    </Link>
-                    .
-                  </>
-                ) : (
-                  "You can look at this page here, but its text can’t be edited from this screen."
-                )}
+                To write or change a news story, open{" "}
+                <Link
+                  href="/admin/cms"
+                  className="font-semibold text-royal underline"
+                >
+                  Stories
+                </Link>
+                .
               </p>
             ) : null}
           </div>
@@ -864,10 +1134,10 @@ export function SiteContentManager() {
                 onClick={() => openModal({ kind: "page" })}
                 disabled={loading}
               >
-                Edit all text on this page
+                Edit all section text on this page
               </button>
             ) : null}
-            {anyCustomized ? (
+            {anyCustomized || pageChanged ? (
               <button
                 type="button"
                 className={dangerBtnClass}
@@ -894,11 +1164,12 @@ export function SiteContentManager() {
             <span className="truncate">Live view · {route}</span>
             {hint ? (
               <span className="ml-auto font-semibold text-royal">{hint}</span>
-            ) : sectionsOnRoute.length > 0 ? (
+            ) : (
               <span className="ml-auto hidden sm:inline">
-                Click any dotted text or photo to edit it
+                Click any dotted text or photo to edit it · Ctrl + click opens a
+                link
               </span>
-            ) : null}
+            )}
           </div>
 
           <div
@@ -909,7 +1180,7 @@ export function SiteContentManager() {
             <iframe
               key={`${route}-${reloadKey}`}
               ref={frameRef}
-              src={route}
+              src={`${route}?nu-edit=1`}
               title={`Live view of ${pageTitle}`}
               className="h-[70vh] w-full rounded-xl border border-line bg-white"
               onLoad={() => {
@@ -929,7 +1200,7 @@ export function SiteContentManager() {
 
       {target ? (
         <div
-          className="fixed inset-0 z-50 grid place-items-center bg-navy/60 p-4"
+          className="fixed inset-0 z-[100] grid place-items-center bg-navy/60 p-4"
           role="dialog"
           aria-modal="true"
           aria-label="Edit website"
@@ -943,26 +1214,48 @@ export function SiteContentManager() {
                 {modalTitle(target, sectionsOnRoute, pageTitle)}
               </p>
               <p className="mt-0.5 text-sm text-slate">
-                Change the words or photos, then save. Leave a box empty to keep
-                the original text.
+                {isFree(target)
+                  ? "Change it, then save. The website shows your change on this page."
+                  : "Change the words or photos, then save. Leave a box empty to keep the original text."}
               </p>
             </div>
 
             <div className="flex-1 space-y-6 overflow-y-auto px-6 py-5">
               {error ? <AdminAlert>{error}</AdminAlert> : null}
-              <ModalBody
-                sections={sectionsOnRoute}
-                target={target}
-                data={data}
-                setField={setField}
-                media={media}
-                onManageList={(sectionId, fieldId) =>
-                  setTarget({ kind: "field", sectionId, fieldId })
-                }
-              />
+              {isFree(target) ? (
+                <FreeBody
+                  target={target}
+                  value={freeValue}
+                  onChange={setFreeValue}
+                  media={media}
+                />
+              ) : (
+                <ModalBody
+                  sections={sectionsOnRoute}
+                  target={target}
+                  data={data}
+                  setField={setField}
+                  media={media}
+                  onManageList={(sectionId, fieldId) =>
+                    setTarget({ kind: "field", sectionId, fieldId })
+                  }
+                />
+              )}
             </div>
 
-            <div className="flex flex-wrap justify-end gap-3 border-t border-line px-6 py-4">
+            <div className="flex flex-wrap items-center justify-end gap-3 border-t border-line px-6 py-4">
+              {isFree(target) && freeHasChange ? (
+                <button
+                  type="button"
+                  className={`${dangerBtnClass} mr-auto`}
+                  onClick={() => saveFree(true)}
+                  disabled={saving}
+                >
+                  {target.kind === "free-text"
+                    ? "Use original text"
+                    : "Use original photo"}
+                </button>
+              ) : null}
               <button
                 type="button"
                 className={secondaryBtnClass}
@@ -992,7 +1285,9 @@ export function SiteContentManager() {
 /* -------------------------------------------------------------------------- */
 
 function modalTitle(t: EditTarget, sections: Section[], pageTitle: string) {
-  if (t.kind === "page") return `All text on ${pageTitle}`;
+  if (t.kind === "free-text") return "Edit this text";
+  if (t.kind === "free-image") return "Change this photo";
+  if (t.kind === "page") return `All section text on ${pageTitle}`;
   const s = sections.find((x) => x.id === t.sectionId);
   if (t.kind === "section") return s?.title ?? "Edit section";
   const f = s?.fields.find((x) => x.id === t.fieldId);
@@ -1000,6 +1295,57 @@ function modalTitle(t: EditTarget, sections: Section[], pageTitle: string) {
   if (t.kind === "item" && f.type === "list")
     return `${f.itemLabel} ${t.index + 1}`;
   return f.label;
+}
+
+function FreeBody({
+  target,
+  value,
+  onChange,
+  media,
+}: {
+  target: FreeTarget;
+  value: string;
+  onChange: (value: string) => void;
+  media: MediaPick[];
+}) {
+  return (
+    <div className="space-y-3">
+      {target.kind === "free-text" ? (
+        <label className={labelClass}>
+          Text
+          <textarea
+            className={`${fieldClass} mt-1 min-h-28`}
+            value={value}
+            maxLength={2000}
+            onChange={(e) => onChange(e.target.value)}
+          />
+        </label>
+      ) : (
+        <SubFieldEditor
+          field={{ id: "photo", label: "Photo", type: "image" }}
+          value={value}
+          onChange={(v) => onChange(typeof v === "string" ? v : "")}
+          media={media}
+        />
+      )}
+
+      {target.key !== value && target.kind === "free-text" ? (
+        <p className="text-xs text-slate">Original: “{target.key}”</p>
+      ) : null}
+      {target.count > 1 ? (
+        <p className="rounded-xl bg-gold/15 px-3 py-2 text-sm text-navy">
+          This {target.kind === "free-text" ? "text" : "photo"} appears{" "}
+          {target.count} times on this page. All of them will change.
+        </p>
+      ) : null}
+      {target.scope === "site" ? (
+        <p className="rounded-xl bg-mist px-3 py-2 text-sm text-navy">
+          This is part of the header or footer, so it changes on every page of
+          the website.
+        </p>
+      ) : null}
+    </div>
+  );
 }
 
 function ModalBody({
@@ -1011,7 +1357,7 @@ function ModalBody({
   onManageList,
 }: {
   sections: Section[];
-  target: EditTarget;
+  target: CmsTarget;
   data: Data;
   setField: (sectionId: string, id: string, value: unknown) => void;
   media: MediaPick[];

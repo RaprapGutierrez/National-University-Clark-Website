@@ -3,7 +3,7 @@ import { SiteContentManager } from "@/components/admin/SiteContentManager";
 import { AdminFrame } from "@/components/admin/ui";
 
 export const metadata: Metadata = {
-  title: "Website text",
+  title: "Website editor",
 };
 
 export default function SiteContentPage() {
