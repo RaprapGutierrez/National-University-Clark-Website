@@ -55,7 +55,8 @@ export default async function InnerPage({ params }: InnerPageProps) {
       office.paragraphs.length > 0 ||
       office.message.length > 0 ||
       office.points.length > 0 ||
-      Boolean(office.directorName);
+      Boolean(office.director[0]?.name);
+    const director = office.director[0];
 
     return (
       <>
@@ -96,13 +97,13 @@ export default async function InnerPage({ params }: InnerPageProps) {
                 </section>
               )}
 
-              {(office.directorName || office.message.length > 0) && (
+              {(director?.name || office.message.length > 0) && (
                 <section className="flex flex-col gap-6 border-y border-line py-8 sm:flex-row">
-                  {office.directorPhoto && (
+                  {director?.photo && (
                     <div className="relative h-40 w-40 shrink-0 overflow-hidden bg-navy">
                       <Image
-                        src={office.directorPhoto}
-                        alt={office.directorName || "Academic Director"}
+                        src={director.photo}
+                        alt={director.name || "Academic Director"}
                         fill
                         sizes="160px"
                         className="object-cover"
@@ -110,14 +111,14 @@ export default async function InnerPage({ params }: InnerPageProps) {
                     </div>
                   )}
                   <div>
-                    {office.directorName && (
+                    {director?.name && (
                       <p className="text-xl font-extrabold text-navy">
-                        {office.directorName}
+                        {director.name}
                       </p>
                     )}
-                    {office.directorTitle && (
+                    {director?.title && (
                       <p className="mt-1 text-sm text-royal">
-                        {office.directorTitle}
+                        {director.title}
                       </p>
                     )}
                     <div className="mt-4 max-w-2xl space-y-4 text-slate">

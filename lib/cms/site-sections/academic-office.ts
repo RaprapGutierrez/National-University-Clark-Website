@@ -4,9 +4,7 @@ export type AcademicOffice = {
   kicker: string;
   heading: string;
   paragraphs: string[];
-  directorName: string;
-  directorTitle: string;
-  directorPhoto: string;
+  director: { name: string; title: string; photo: string }[];
   message: string[];
   points: { title: string; text: string }[];
   emptyText: string;
@@ -29,22 +27,17 @@ export const academicOfficeSections: SiteSection[] = [
         help: "One paragraph per line.",
       },
       {
-        id: "directorName",
-        label: "Academic Director: name",
-        type: "text",
-        max: 120,
-      },
-      {
-        id: "directorTitle",
-        label: "Academic Director: title",
-        type: "text",
-        max: 120,
-      },
-      {
-        id: "directorPhoto",
-        label: "Academic Director: photo (optional)",
-        type: "url",
-        help: "The photo address, for example /campus.jpg or one copied from the media library.",
+        id: "director",
+        label: "Academic Director",
+        type: "list",
+        itemLabel: "Academic Director",
+        maxItems: 1,
+        help: "Add the director's name, title and photo.",
+        fields: [
+          { id: "name", label: "Name", type: "text" },
+          { id: "title", label: "Title", type: "text" },
+          { id: "photo", label: "Photo", type: "image" },
+        ],
       },
       {
         id: "message",
@@ -74,9 +67,7 @@ export const academicOfficeSections: SiteSection[] = [
       kicker: "Academics",
       heading: "Office of the Academic Director",
       paragraphs: [],
-      directorName: "",
-      directorTitle: "",
-      directorPhoto: "",
+      director: [],
       message: [],
       points: [],
       emptyText: "Information about this office will be posted soon.",
