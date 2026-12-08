@@ -1,7 +1,11 @@
 import { revalidatePath } from "next/cache";
 import { AuthError, requirePermission } from "@/lib/auth/rbac";
 import { isSafeImage } from "@/lib/cms/site-schema";
-import { programsBySchool, type Program, type ProgramOutcome } from "@/lib/programs";
+import {
+  programsBySchool,
+  type Program,
+  type ProgramOutcome,
+} from "@/lib/programs";
 import { sections } from "@/lib/site";
 import { hasSupabaseConfig } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
@@ -28,7 +32,10 @@ type Row = {
 function str(value: unknown, max: number) {
   if (typeof value !== "string") return "";
   // eslint-disable-next-line no-control-regex
-  return value.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, " ").trim().slice(0, max);
+  return value
+    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, " ")
+    .trim()
+    .slice(0, max);
 }
 
 function strList(value: unknown, maxItems: number, maxLen: number) {
@@ -80,7 +87,8 @@ export function cleanProgramData(input: unknown): Partial<Program> {
   if ("vision" in raw) out.vision = str(raw.vision, 2000) || undefined;
   if ("objectives" in raw) out.objectives = strList(raw.objectives, 20, 800);
   if ("outcomes" in raw) out.outcomes = outcomeList(raw.outcomes);
-  if ("accreditation" in raw) out.accreditation = strList(raw.accreditation, 12, 300);
+  if ("accreditation" in raw)
+    out.accreditation = strList(raw.accreditation, 12, 300);
   return out;
 }
 
@@ -96,8 +104,7 @@ export function slugify(input: string) {
 export const SCHOOLS =
   sections
     .find((s) => s.slug === "academics")
-    ?.pages.filter((p) => p.slug !== "office-of-the-academic-director")
-    .map((p) => ({ slug: p.slug, title: p.title })) ?? [];
+    ?.pages.map((p) => ({ slug: p.slug, title: p.title })) ?? [];
 
 function assertSchool(school: string) {
   if (!SCHOOLS.some((s) => s.slug === school)) {
@@ -148,7 +155,9 @@ function mergeRows(rows: Row[]) {
 }
 
 /** For public pages: the code's programs plus whatever staff changed. */
-export async function getProgramsBySchool(): Promise<Record<string, Program[]>> {
+export async function getProgramsBySchool(): Promise<
+  Record<string, Program[]>
+> {
   if (!hasSupabaseConfig()) return programsBySchool;
   try {
     const supabase = await db();
@@ -191,7 +200,9 @@ export async function listProgramsForAdmin() {
   const programs: Record<string, AdminProgram[]> = {};
 
   for (const school of SCHOOLS) {
-    const staticSlugs = new Set((programsBySchool[school.slug] ?? []).map((p) => p.slug));
+    const staticSlugs = new Set(
+      (programsBySchool[school.slug] ?? []).map((p) => p.slug),
+    );
     const schoolRows = rows.filter((r) => r.school === school.slug);
     const visible: AdminProgram[] = (merged[school.slug] ?? []).map((p) => ({
       ...p,
@@ -228,7 +239,9 @@ export async function saveProgram(
   if (!safeSlug) throw new AuthError("A name is required", 400);
 
   const data = cleanProgramData(input);
-  const isStatic = (programsBySchool[school] ?? []).some((p) => p.slug === safeSlug);
+  const isStatic = (programsBySchool[school] ?? []).some(
+    (p) => p.slug === safeSlug,
+  );
   if (!isStatic && !data.title) throw new AuthError("A name is required", 400);
 
   const supabase = await db();
@@ -247,7 +260,10 @@ export async function saveProgram(
           ).data,
         );
     if (taken) {
-      throw new AuthError("A program with this name already exists in this school", 400);
+      throw new AuthError(
+        "A program with this name already exists in this school",
+        400,
+      );
     }
   }
 
@@ -288,18 +304,26 @@ export async function changeProgramState(
   const session = await requirePermission("cms.write");
   assertSchool(school);
   const supabase = await db();
-  const isStatic = (programsBySchool[school] ?? []).some((p) => p.slug === slug);
+  const isStatic = (programsBySchool[school] ?? []).some(
+    (p) => p.slug === slug,
+  );
 
   if (mode === "hide") {
-    if (!isStatic) throw new AuthError("Only programs from the code can be hidden", 400);
-    const { error } = await supabase.from("site_programs").upsert(
-      { school, slug, hidden: true, data: {}, updated_by: session.userId },
-      { onConflict: "school,slug" },
-    );
+    if (!isStatic)
+      throw new AuthError("Only programs from the code can be hidden", 400);
+    const { error } = await supabase
+      .from("site_programs")
+      .upsert(
+        { school, slug, hidden: true, data: {}, updated_by: session.userId },
+        { onConflict: "school,slug" },
+      );
     if (error) throw error;
   } else {
     if (mode === "remove" && isStatic) {
-      throw new AuthError("Programs from the code cannot be deleted. Hide them instead.", 400);
+      throw new AuthError(
+        "Programs from the code cannot be deleted. Hide them instead.",
+        400,
+      );
     }
     const { error } = await supabase
       .from("site_programs")
