@@ -68,7 +68,9 @@ type NavKey = (typeof NAV)[number]["key"];
  * Example:
  *   "student-life-organizations": "/student-life/organizations",
  */
-const SECTION_ROUTES: Record<string, string> = {};
+const SECTION_ROUTES: Record<string, string> = {
+  "academic-office": "/academics/office-of-the-academic-director",
+};
 
 /**
  * Extra sub-pages to show in the second row of buttons, even if they have no
@@ -486,13 +488,12 @@ export function SiteContentManager() {
   const [detected, setDetected] = useState<string[] | null>(null);
   const [blocked, setBlocked] = useState(false);
 
-  const sectionsOnRoute = useMemo(
-    () =>
-      SITE_SECTIONS.filter(
-        (s) => detected?.includes(s.id) || sectionRoute(s) === pathOf(route),
-      ),
-    [detected, route],
-  );
+  const sectionsOnRoute = useMemo(() => {
+    const here = pathOf(route);
+    const pinned = SITE_SECTIONS.filter((s) => sectionRoute(s) === here);
+    if (pinned.length > 0) return pinned;
+    return SITE_SECTIONS.filter((s) => detected?.includes(s.id));
+  }, [detected, route]);
   const sectionsOfNav = useMemo(
     () => SITE_SECTIONS.filter((s) => navKeyFor(s.page) === navKey),
     [navKey],
