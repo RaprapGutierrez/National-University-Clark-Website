@@ -1,4 +1,5 @@
 import { aboutSections } from "@/lib/cms/site-sections/about";
+import { academicOfficeSections } from "@/lib/cms/site-sections/academic-office";
 import { admissionsSections } from "@/lib/cms/site-sections/admissions";
 import { alumniSections } from "@/lib/cms/site-sections/alumni";
 import { researchSections } from "@/lib/cms/site-sections/research";
@@ -95,8 +96,18 @@ const homeSections: SiteSection[] = [
     help: "The big headline, the two buttons and the photo slideshow at the top of the home page.",
     path: "/",
     fields: [
-      { id: "badge", label: "Small label above the headline", type: "text", max: 60 },
-      { id: "titleStart", label: "Headline (white part)", type: "text", max: 120 },
+      {
+        id: "badge",
+        label: "Small label above the headline",
+        type: "text",
+        max: 60,
+      },
+      {
+        id: "titleStart",
+        label: "Headline (white part)",
+        type: "text",
+        max: 120,
+      },
       {
         id: "titleHighlight",
         label: "Headline (yellow part)",
@@ -104,15 +115,30 @@ const homeSections: SiteSection[] = [
         max: 60,
         help: "The last words of the headline, shown in yellow with an underline.",
       },
-      { id: "intro", label: "Paragraph under the headline", type: "textarea", max: 300 },
-      { id: "primaryLabel", label: "Yellow button: text", type: "text", max: 40 },
+      {
+        id: "intro",
+        label: "Paragraph under the headline",
+        type: "textarea",
+        max: 300,
+      },
+      {
+        id: "primaryLabel",
+        label: "Yellow button: text",
+        type: "text",
+        max: 40,
+      },
       {
         id: "primaryHref",
         label: "Yellow button: link",
         type: "url",
         help: "A page on the site like /academics, or a full address starting with https://",
       },
-      { id: "secondaryLabel", label: "Outline button: text", type: "text", max: 40 },
+      {
+        id: "secondaryLabel",
+        label: "Outline button: text",
+        type: "text",
+        max: 40,
+      },
       { id: "secondaryHref", label: "Outline button: link", type: "url" },
       {
         id: "slides",
@@ -179,7 +205,12 @@ const homeSections: SiteSection[] = [
     fields: [
       { id: "kicker", label: "Small label", type: "text", max: 40 },
       { id: "title", label: "Heading", type: "text", max: 80 },
-      { id: "text", label: "Text under the heading", type: "textarea", max: 300 },
+      {
+        id: "text",
+        label: "Text under the heading",
+        type: "textarea",
+        max: 300,
+      },
       {
         id: "steps",
         label: "Steps",
@@ -228,7 +259,12 @@ const homeSections: SiteSection[] = [
       { id: "text", label: "Paragraph", type: "textarea", max: 300 },
       { id: "applyLabel", label: "First button: text", type: "text", max: 40 },
       { id: "applyHref", label: "First button: link", type: "url" },
-      { id: "contactLabel", label: "Second button: text", type: "text", max: 40 },
+      {
+        id: "contactLabel",
+        label: "Second button: text",
+        type: "text",
+        max: 40,
+      },
       { id: "contactHref", label: "Second button: link", type: "url" },
       { id: "qrNote", label: "Text under the QR code", type: "text", max: 60 },
     ],
@@ -251,6 +287,7 @@ export const SITE_SECTIONS: SiteSection[] = [
   ...aboutSections,
   ...researchSections,
   ...alumniSections,
+  ...academicOfficeSections,
 ];
 
 export function getSection(id: string) {
@@ -279,7 +316,10 @@ function str(value: unknown, max = 500) {
   if (typeof value !== "string") return "";
   // strip control characters, trim the ends
   // eslint-disable-next-line no-control-regex
-  return value.replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, max);
+  return value
+    .replace(/[\u0000-\u001f\u007f]/g, " ")
+    .trim()
+    .slice(0, max);
 }
 
 function cleanLines(value: unknown, maxItems = 30) {
