@@ -91,9 +91,7 @@ export function PostEditModal({
     let cancelled = false;
     setLoading(true);
     setError("");
-    adminFetch(
-      `/api/admin/posts?kind=${kind}&slug=${encodeURIComponent(slug)}`,
-    )
+    adminFetch(`/api/admin/posts?kind=${kind}&slug=${encodeURIComponent(slug)}`)
       .then(async (res) => {
         const json = await res.json();
         if (!res.ok) throw new Error(json.error || "Could not load this post.");
@@ -101,7 +99,9 @@ export function PostEditModal({
       })
       .catch((e) => {
         if (!cancelled)
-          setError(e instanceof Error ? e.message : "Could not load this post.");
+          setError(
+            e instanceof Error ? e.message : "Could not load this post.",
+          );
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -128,7 +128,9 @@ export function PostEditModal({
       f
         ? {
             ...f,
-            photos: f.photos.map((p, i) => (i === index ? { ...p, ...change } : p)),
+            photos: f.photos.map((p, i) =>
+              i === index ? { ...p, ...change } : p,
+            ),
           }
         : f,
     );
@@ -148,7 +150,9 @@ export function PostEditModal({
   function pickMedia(m: MediaPick) {
     if (picking === "add") {
       setForm((f) =>
-        f ? { ...f, photos: [...f.photos, { src: m.url, alt: m.filename }] } : f,
+        f
+          ? { ...f, photos: [...f.photos, { src: m.url, alt: m.filename }] }
+          : f,
       );
     } else if (typeof picking === "number") {
       setPhoto(picking, { src: m.url });
@@ -172,7 +176,10 @@ export function PostEditModal({
             tag: form.tag,
             date: form.date,
             venue: form.venue,
-            body: form.text.split(/\n+/).map((p) => p.trim()).filter(Boolean),
+            body: form.text
+              .split(/\n+/)
+              .map((p) => p.trim())
+              .filter(Boolean),
             images: form.photos,
             links: parseLinks(form.links),
             video: form.video,
@@ -180,7 +187,8 @@ export function PostEditModal({
         }),
       });
       const json = await res.json();
-      if (!res.ok) throw new Error(json.error || "Could not save. Please try again.");
+      if (!res.ok)
+        throw new Error(json.error || "Could not save. Please try again.");
       onSaved();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not save.");
@@ -205,7 +213,8 @@ export function PostEditModal({
             {form?.title ? `Edit: ${form.title}` : "Edit this post"}
           </p>
           <p className="mt-0.5 text-sm text-slate">
-            Change the words and photos of this post in one place, then save once.
+            Change the words and photos of this post in one place, then save
+            once.
           </p>
         </div>
 
@@ -277,8 +286,8 @@ export function PostEditModal({
               <div>
                 <p className={labelClass}>Photos</p>
                 <p className="mt-1 text-xs text-slate">
-                  The first photos are the ones shown on the card. Use the arrows to
-                  change the order.
+                  The first photos are the ones shown on the card. Use the
+                  arrows to change the order.
                 </p>
                 <div className="mt-2 space-y-3">
                   {form.photos.length === 0 ? (
@@ -307,14 +316,18 @@ export function PostEditModal({
                           type="text"
                           value={p.src}
                           placeholder="/events/photo.jpg or https://…"
-                          onChange={(e) => setPhoto(index, { src: e.target.value })}
+                          onChange={(e) =>
+                            setPhoto(index, { src: e.target.value })
+                          }
                         />
                         <input
                           className={fieldClass}
                           type="text"
                           value={p.alt}
                           placeholder="Short description of the photo"
-                          onChange={(e) => setPhoto(index, { alt: e.target.value })}
+                          onChange={(e) =>
+                            setPhoto(index, { alt: e.target.value })
+                          }
                         />
                         <div className="flex flex-wrap gap-2">
                           <button
@@ -350,7 +363,9 @@ export function PostEditModal({
                                 f
                                   ? {
                                       ...f,
-                                      photos: f.photos.filter((_, i) => i !== index),
+                                      photos: f.photos.filter(
+                                        (_, i) => i !== index,
+                                      ),
                                     }
                                   : f,
                               )
@@ -377,7 +392,12 @@ export function PostEditModal({
                     className={secondaryBtnClass}
                     onClick={() =>
                       setForm((f) =>
-                        f ? { ...f, photos: [...f.photos, { src: "", alt: "" }] } : f,
+                        f
+                          ? {
+                              ...f,
+                              photos: [...f.photos, { src: "", alt: "" }],
+                            }
+                          : f,
                       )
                     }
                   >
@@ -389,7 +409,8 @@ export function PostEditModal({
                   <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-4">
                     {media.length === 0 ? (
                       <p className="col-span-full text-sm text-slate">
-                        No photos in the media library yet. Upload some in Photos first.
+                        No photos in the media library yet. Upload some in
+                        Photos first.
                       </p>
                     ) : (
                       media.map((m) => (
