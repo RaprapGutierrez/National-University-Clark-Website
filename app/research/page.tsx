@@ -8,7 +8,11 @@ import FeaturedLead from "@/components/news/FeaturedLead";
 import PhotoBoard from "@/components/news/PhotoBoard";
 import { getSiteContent } from "@/lib/cms/site-content";
 import { parseLinkLines, slugify } from "@/lib/cms/research-text";
-import { researchUpdates, type Researcher } from "@/lib/research";
+import { getPublishedResearch } from "@/lib/cms/public";
+import {
+  researchUpdates as staticUpdates,
+  type Researcher,
+} from "@/lib/research";
 import { sections } from "@/lib/site";
 import { toTeaser } from "@/lib/story";
 
@@ -21,9 +25,10 @@ export const metadata: Metadata = {
 const crumbs = [{ label: "Home", href: "/" }, { label: "Research" }];
 
 export default async function ResearchPage() {
-  const [office, people] = await Promise.all([
+  const [office, people, researchUpdates] = await Promise.all([
     getSiteContent("research-office"),
     getSiteContent("research-researchers"),
+    getPublishedResearch(staticUpdates),
   ]);
   const RESEARCH_EMAIL = office.email;
   const RESEARCH_OFFICE_FACEBOOK_URL = office.facebookUrl;
@@ -31,7 +36,8 @@ export default async function ResearchPage() {
   // Same shape the page already uses, now filled from the CMS
   const usedSlugs = new Set<string>();
   const researchers: Researcher[] = people.researchers.map((r, i) => {
-    let slug = r.slug || slugify(r.name.replace(/,.*$/, "")) || `researcher-${i + 1}`;
+    let slug =
+      r.slug || slugify(r.name.replace(/,.*$/, "")) || `researcher-${i + 1}`;
     if (usedSlugs.has(slug)) slug = `${slug}-${i + 1}`;
     usedSlugs.add(slug);
     return {
@@ -86,7 +92,9 @@ export default async function ResearchPage() {
       />
 
       <main className="overflow-x-clip pb-20">
-        {latest && <FeaturedLead story={toTeaser(latest)} />}
+        {latest && (
+          <FeaturedLead story={toTeaser(latest)} editKind="research" />
+        )}
 
         <section
           id="updates"
@@ -103,6 +111,7 @@ export default async function ResearchPage() {
                 posts={boardPosts}
                 heading="Updates"
                 kicker="Research Office"
+                editKind="research"
               />
             )}
           </div>
@@ -152,7 +161,9 @@ export default async function ResearchPage() {
                           .split(" ")
                           .filter(Boolean)
                           .map((w) => w[0])
-                          .filter((_, i, all) => i === 0 || i === all.length - 1)
+                          .filter(
+                            (_, i, all) => i === 0 || i === all.length - 1,
+                          )
                           .join("")
                           .toUpperCase();
                         return (
@@ -209,7 +220,10 @@ export default async function ResearchPage() {
                                       className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-[0.12em] text-royal underline-offset-4 hover:underline"
                                     >
                                       {l.label}
-                                      <Icon name="external" className="size-3" />
+                                      <Icon
+                                        name="external"
+                                        className="size-3"
+                                      />
                                     </a>
                                   ))}
                                 </div>

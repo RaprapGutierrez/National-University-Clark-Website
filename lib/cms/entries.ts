@@ -20,6 +20,10 @@ import type { CmsEntry, Database, Json } from "@/lib/supabase/database.types";
 function revalidatePublicForEntry(
   entry: Pick<CmsEntry, "type" | "slug" | "metadata">,
 ) {
+  if (entry.type === "research") {
+    revalidatePath("/research");
+    return;
+  }
   const path = publicPathForEntry(entry.type, entry.slug, entry.metadata);
   const pathname = path.split("#")[0] || "/";
   revalidatePath(pathname);
@@ -136,7 +140,10 @@ export async function createCmsEntry(input: CmsEntryInput) {
   return data as CmsEntry;
 }
 
-export async function updateCmsEntry(id: string, input: Partial<CmsEntryInput>) {
+export async function updateCmsEntry(
+  id: string,
+  input: Partial<CmsEntryInput>,
+) {
   const session = await requirePermission("cms.write");
   const safeId = assertUuid(id);
   if (input.status === "published") {
@@ -208,7 +215,10 @@ export async function deleteCmsEntry(id: string) {
   const safeId = assertUuid(id);
   const supabase = await createClient();
   const existing = await getCmsEntry(safeId);
-  const { error } = await supabase.from("cms_entries").delete().eq("id", safeId);
+  const { error } = await supabase
+    .from("cms_entries")
+    .delete()
+    .eq("id", safeId);
   if (error) throw error;
 
   await supabase.from("audit_logs").insert({

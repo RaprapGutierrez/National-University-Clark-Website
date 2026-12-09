@@ -228,7 +228,10 @@ export default async function InnerPage({ params }: InnerPageProps) {
 
           {/* Page content */}
           {blocks ? (
-            <Blocks blocks={blocks} />
+            <Blocks
+              blocks={blocks}
+              editKey={isAcademics ? undefined : contentKey}
+            />
           ) : (
             <div className="rounded-2xl border border-dashed border-line bg-white p-8 text-slate">
               Content for {page.title} is coming soon.

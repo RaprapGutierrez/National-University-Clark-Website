@@ -11,7 +11,7 @@ import {
   secondaryBtnClass,
 } from "@/components/admin/ui";
 
-type Kind = "event" | "news";
+type Kind = "event" | "news" | "research";
 type Photo = { src: string; alt: string };
 type MediaPick = {
   id: string;

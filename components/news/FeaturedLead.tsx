@@ -15,7 +15,7 @@ export default function FeaturedLead({
 }: {
   story: StoryTeaserData;
   /** Set on pages whose posts can be edited in the website editor. */
-  editKind?: "news";
+  editKind?: "news" | "research";
 }) {
   const [open, setOpen] = useState(false);
 

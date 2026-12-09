@@ -72,7 +72,14 @@ export function entryToEventPost(entry: CmsEntry): EventPost {
   };
 }
 
-const PUBLIC_TYPES = new Set(["news", "post", "event", "page", "block_page"]);
+const PUBLIC_TYPES = new Set([
+  "news",
+  "post",
+  "event",
+  "research",
+  "page",
+  "block_page",
+]);
 
 async function fetchPublished(type: string): Promise<CmsEntry[]> {
   if (!hasSupabaseConfig()) return [];
@@ -124,6 +131,11 @@ export async function getPublishedEvents(staticEvents: EventPost[]) {
   const entries = await fetchPublished("event");
   const cms = entries.map(entryToEventPost);
   return mergeStoryLists(staticEvents, cms);
+}
+
+export async function getPublishedResearch(staticUpdates: EventPost[]) {
+  const entries = await fetchPublished("research");
+  return mergeStoryLists(staticUpdates, entries.map(entryToEventPost));
 }
 
 export async function getPublishedBlocks(

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { adminFetch } from "@/lib/admin/admin-fetch";
 import { PostEditModal } from "@/components/admin/PostEditModal";
+import { BlocksEditModal } from "@/components/admin/BlocksEditModal";
 import { sections as siteSections } from "@/lib/site";
 import {
   SITE_SECTIONS,
@@ -40,6 +41,9 @@ type OvState = { page: Ov; site: Ov };
 type Scope = "page" | "site";
 const EMPTY_OV: Ov = { texts: {}, images: {} };
 const NO_OV: OvState = { page: EMPTY_OV, site: EMPTY_OV };
+
+/** The width the website is drawn at in "Computer" view, like a real computer screen. */
+const DESKTOP_WIDTH = 1280;
 
 /* -------------------------------------------------------------------------- */
 /*  Navigation + routes                                                        */
@@ -328,8 +332,8 @@ const FRAME_CSS = `
   [data-cms-hit]:hover{outline:2px solid #2563eb;outline-offset:3px;background-color:rgba(37,99,235,.10)}
   [data-cms-free]{outline:1px dashed rgba(234,88,12,.35);outline-offset:2px;cursor:pointer !important;transition:outline-color .12s, background-color .12s}
   [data-cms-free]:hover{outline:2px solid #ea580c;outline-offset:3px;background-color:rgba(234,88,12,.10)}
-  [data-cms-post]{outline:2px dashed rgba(22,163,74,.55);outline-offset:4px;cursor:pointer !important;transition:outline-color .12s}
-  [data-cms-post]:hover{outline:3px solid #16a34a;outline-offset:5px}
+  [data-cms-post],[data-cms-blocks]{outline:2px dashed rgba(22,163,74,.55);outline-offset:4px;cursor:pointer !important;transition:outline-color .12s}
+  [data-cms-post]:hover,[data-cms-blocks]:hover{outline:3px solid #16a34a;outline-offset:5px}
 `;
 
 /* -------------------------------------------------------------------------- */
@@ -507,11 +511,18 @@ export function SiteContentManager() {
   const [reloadKey, setReloadKey] = useState(0);
   const [frameDoc, setFrameDoc] = useState<Document | null>(null);
   const frameRef = useRef<HTMLIFrameElement>(null);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const [wrapWidth, setWrapWidth] = useState(0);
 
   const [target, setTarget] = useState<EditTarget | null>(null);
   const [postTarget, setPostTarget] = useState<{
-    kind: "event" | "news";
+    kind: "event" | "news" | "research";
     slug: string;
+  } | null>(null);
+  const [blocksTarget, setBlocksTarget] = useState<{
+    key: string;
+    start: number;
+    end: number;
   } | null>(null);
   const [freeValue, setFreeValue] = useState("");
   const snapshotRef = useRef<Data>({});
@@ -591,6 +602,18 @@ export function SiteContentManager() {
     if (hintTimer.current) clearTimeout(hintTimer.current);
     hintTimer.current = setTimeout(() => setHint(""), 3500);
   }
+
+  /* ---- how wide the preview area is ---- */
+
+  useEffect(() => {
+    const el = wrapRef.current;
+    if (!el) return;
+    const update = () => setWrapWidth(el.clientWidth);
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   /* ---- load every section ---- */
 
@@ -720,8 +743,29 @@ export function SiteContentManager() {
           postEl.getAttribute("data-cms-post") ?? ""
         ).split(":");
         const slug = rest.join(":");
-        if ((kind === "event" || kind === "news") && slug) {
+        if (
+          (kind === "event" || kind === "news" || kind === "research") &&
+          slug
+        ) {
           setPostTarget({ kind, slug });
+          return;
+        }
+      }
+
+      // 0b. A group of page sections (text + photos): one click opens them together.
+      const blocksEl = (e.target as Element | null)?.closest?.(
+        "[data-cms-blocks]",
+      );
+      if (blocksEl && !(e.ctrlKey || e.metaKey)) {
+        const m = /^(.+):(\d+)-(\d+)$/.exec(
+          blocksEl.getAttribute("data-cms-blocks") ?? "",
+        );
+        if (m) {
+          setBlocksTarget({
+            key: m[1],
+            start: Number(m[2]),
+            end: Number(m[3]),
+          });
           return;
         }
       }
@@ -872,7 +916,7 @@ export function SiteContentManager() {
     ]);
     frameDoc.body.querySelectorAll("*").forEach((el) => {
       if (skip.has(el.tagName) || el.hasAttribute("data-cms-hit")) return;
-      if (el.closest("[data-cms-post]")) return;
+      if (el.closest("[data-cms-post], [data-cms-blocks]")) return;
       if (!scopeOf(el)) return;
       if (el.tagName === "IMG" || hasOwnText(el)) {
         el.setAttribute("data-cms-free", "");
@@ -1077,6 +1121,12 @@ export function SiteContentManager() {
   const pageTitle =
     subPages.find((p) => p.path === pathOf(route))?.label ?? navItem.label;
 
+  // Computer view: draw the site at a real computer width, then shrink it to fit.
+  const frameScale =
+    device === "desktop" && wrapWidth > 0
+      ? Math.min(1, wrapWidth / DESKTOP_WIDTH)
+      : 1;
+
   const freeHasChange =
     target && isFree(target)
       ? (target.kind === "free-text"
@@ -1241,7 +1291,9 @@ export function SiteContentManager() {
           </div>
 
           <div
-            className={`mx-auto transition-[max-width] duration-200 ${
+            ref={wrapRef}
+            style={{ height: "70vh" }}
+            className={`mx-auto overflow-hidden rounded-xl transition-[max-width] duration-200 ${
               device === "mobile" ? "max-w-[390px]" : "max-w-full"
             }`}
           >
@@ -1250,7 +1302,13 @@ export function SiteContentManager() {
               ref={frameRef}
               src={`${route}?nu-edit=1`}
               title={`Live view of ${pageTitle}`}
-              className="h-[70vh] w-full rounded-xl border border-line bg-white"
+              style={{
+                width: device === "desktop" ? DESKTOP_WIDTH : "100%",
+                height: `calc(70vh / ${frameScale})`,
+                transform: `scale(${frameScale})`,
+                transformOrigin: "top left",
+              }}
+              className="max-w-none rounded-xl border border-line bg-white"
               onLoad={() => {
                 let doc: Document | null = null;
                 try {
@@ -1354,6 +1412,21 @@ export function SiteContentManager() {
           onSaved={() => {
             setPostTarget(null);
             setInfo("Saved. The post is updated on the website.");
+            setReloadKey((k) => k + 1);
+          }}
+        />
+      ) : null}
+
+      {blocksTarget ? (
+        <BlocksEditModal
+          contentKey={blocksTarget.key}
+          start={blocksTarget.start}
+          end={blocksTarget.end}
+          media={media}
+          onClose={() => setBlocksTarget(null)}
+          onSaved={() => {
+            setBlocksTarget(null);
+            setInfo("Saved. The section is updated on the website.");
             setReloadKey((k) => k + 1);
           }}
         />

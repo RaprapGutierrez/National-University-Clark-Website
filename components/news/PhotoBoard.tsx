@@ -17,7 +17,7 @@ export default function PhotoBoard({
   heading: string;
   kicker?: string;
   /** Set on pages whose posts can be edited in the website editor. */
-  editKind?: "news";
+  editKind?: "news" | "research";
 }) {
   const tags = useMemo(() => {
     const set = new Set(posts.map((p) => p.tag).filter(Boolean));

@@ -5,6 +5,7 @@ export const CMS_TYPES = [
   "post",
   "event",
   "news",
+  "research",
   "block_page",
 ] as const;
 

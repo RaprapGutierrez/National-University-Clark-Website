@@ -42,7 +42,10 @@ function parseSlug(value: string | null) {
 function text(value: unknown, max: number) {
   if (typeof value !== "string") return "";
   // eslint-disable-next-line no-control-regex
-  return value.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, " ").trim().slice(0, max);
+  return value
+    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, " ")
+    .trim()
+    .slice(0, max);
 }
 
 async function findEntry(kind: Kind, slug: string): Promise<CmsEntry | null> {
@@ -82,7 +85,10 @@ function cleanEdits(raw: unknown) {
   const images = (Array.isArray(r.images) ? r.images : [])
     .slice(0, 60)
     .flatMap((item) => {
-      const rec = (item && typeof item === "object" ? item : {}) as Record<string, unknown>;
+      const rec = (item && typeof item === "object" ? item : {}) as Record<
+        string,
+        unknown
+      >;
       const src = text(rec.src, 400);
       if (!src || !isSafeImage(src)) return [];
       return [{ src, alt: text(rec.alt, 300) || title }];
@@ -91,7 +97,10 @@ function cleanEdits(raw: unknown) {
   const links = (Array.isArray(r.links) ? r.links : [])
     .slice(0, 12)
     .flatMap((item) => {
-      const rec = (item && typeof item === "object" ? item : {}) as Record<string, unknown>;
+      const rec = (item && typeof item === "object" ? item : {}) as Record<
+        string,
+        unknown
+      >;
       const href = text(rec.href, 500);
       if (!href || !isSafeHref(href)) return [];
       return [{ label: text(rec.label, 120) || href, href }];

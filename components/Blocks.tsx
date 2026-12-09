@@ -387,11 +387,44 @@ function BlockView({ block }: { block: Block }) {
   }
 }
 
-export default function Blocks({ blocks }: { blocks: Block[] }) {
+export default function Blocks({
+  blocks,
+  editKey,
+}: {
+  blocks: Block[];
+  /** Set on pages that can be edited in the website editor. */
+  editKey?: string;
+}) {
+  if (!editKey) {
+    return (
+      <div className="space-y-12">
+        {blocks.map((b, i) => (
+          <BlockView key={i} block={b} />
+        ))}
+      </div>
+    );
+  }
+
+  // A new group starts at every text block; photos and results that follow stay with it.
+  const groups: { start: number; end: number }[] = [];
+  blocks.forEach((b, i) => {
+    if (b.type === "text" || groups.length === 0)
+      groups.push({ start: i, end: i });
+    else groups[groups.length - 1].end = i;
+  });
+
   return (
     <div className="space-y-12">
-      {blocks.map((b, i) => (
-        <BlockView key={i} block={b} />
+      {groups.map((g) => (
+        <div
+          key={g.start}
+          data-cms-blocks={`${editKey}:${g.start}-${g.end}`}
+          className="space-y-12"
+        >
+          {blocks.slice(g.start, g.end + 1).map((b, k) => (
+            <BlockView key={g.start + k} block={b} />
+          ))}
+        </div>
       ))}
     </div>
   );
