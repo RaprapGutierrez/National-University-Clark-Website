@@ -64,6 +64,7 @@ export default function EventCard({
   return (
     <article
       id={event.slug}
+      data-cms-post={`event:${event.slug}`}
       className={`scroll-mt-[var(--site-header-offset)] overflow-hidden ${
         featured
           ? "rounded-[1.75rem] border-2 border-gold bg-navy text-white shadow-2xl"

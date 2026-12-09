@@ -59,9 +59,8 @@ export function entryToEventPost(entry: CmsEntry): EventPost {
           ? [excerpt]
           : ["Details coming soon."],
     images: Array.isArray(body.images)
-      ? body.images.filter(
-          (img): img is { src: string; alt: string } =>
-            Boolean(img && typeof img.src === "string"),
+      ? body.images.filter((img): img is { src: string; alt: string } =>
+          Boolean(img && typeof img.src === "string"),
         )
       : undefined,
     gallery: body.gallery,
@@ -106,14 +105,12 @@ export function mergeStoryLists(
   staticItems: EventPost[],
   cmsItems: EventPost[],
 ): EventPost[] {
-  const bySlug = new Map<string, EventPost>();
-  for (const item of staticItems) bySlug.set(item.slug, item);
-  for (const item of cmsItems) bySlug.set(item.slug, item);
-
-  const cmsSlugs = new Set(cmsItems.map((i) => i.slug));
-  const cmsOrdered = cmsItems.map((i) => bySlug.get(i.slug)!);
-  const staticRest = staticItems.filter((i) => !cmsSlugs.has(i.slug));
-  return [...cmsOrdered, ...staticRest];
+  const staticSlugs = new Set(staticItems.map((i) => i.slug));
+  const edited = new Map(
+    cmsItems.filter((i) => staticSlugs.has(i.slug)).map((i) => [i.slug, i]),
+  );
+  const brandNew = cmsItems.filter((i) => !staticSlugs.has(i.slug));
+  return [...brandNew, ...staticItems.map((i) => edited.get(i.slug) ?? i)];
 }
 
 export async function getPublishedNews(staticNews: EventPost[]) {

@@ -39,7 +39,7 @@ export default async function NewsPage() {
       <main className="overflow-x-clip pb-20">
         {featured ? (
           <>
-            <FeaturedLead story={toTeaser(featured)} />
+            <FeaturedLead story={toTeaser(featured)} editKind="news" />
 
             {rest.length > 0 && (
               <section className="bg-white">
@@ -48,6 +48,7 @@ export default async function NewsPage() {
                     posts={rest}
                     heading="More from campus"
                     kicker="Index"
+                    editKind="news"
                   />
                 </div>
               </section>

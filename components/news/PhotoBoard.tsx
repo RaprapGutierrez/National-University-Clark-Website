@@ -11,10 +11,13 @@ export default function PhotoBoard({
   posts,
   heading,
   kicker = "Updates",
+  editKind,
 }: {
   posts: EventPost[];
   heading: string;
   kicker?: string;
+  /** Set on pages whose posts can be edited in the website editor. */
+  editKind?: "news";
 }) {
   const tags = useMemo(() => {
     const set = new Set(posts.map((p) => p.tag).filter(Boolean));
@@ -76,6 +79,7 @@ export default function PhotoBoard({
             <li
               key={story.slug}
               id={story.slug}
+              data-cms-post={editKind ? `${editKind}:${story.slug}` : undefined}
               className="scroll-mt-[var(--site-header-offset)] py-6 sm:py-8"
             >
               <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:gap-8">

@@ -9,12 +9,20 @@ import type { StoryTeaserData } from "@/lib/story";
  * Lead story. Cover size is fixed — expanding copy must never stretch the
  * image column (that was the “zoom” when Continue reading was pressed).
  */
-export default function FeaturedLead({ story }: { story: StoryTeaserData }) {
+export default function FeaturedLead({
+  story,
+  editKind,
+}: {
+  story: StoryTeaserData;
+  /** Set on pages whose posts can be edited in the website editor. */
+  editKind?: "news";
+}) {
   const [open, setOpen] = useState(false);
 
   return (
     <article
       id={story.slug}
+      data-cms-post={editKind ? `${editKind}:${story.slug}` : undefined}
       className="scroll-mt-[var(--site-header-offset)] border-b border-line bg-white"
     >
       <div className="mx-auto flex max-w-6xl flex-col lg:flex-row lg:items-start">

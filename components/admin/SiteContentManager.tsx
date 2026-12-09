@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { adminFetch } from "@/lib/admin/admin-fetch";
+import { PostEditModal } from "@/components/admin/PostEditModal";
 import { sections as siteSections } from "@/lib/site";
 import {
   SITE_SECTIONS,
@@ -81,6 +82,9 @@ const SECTION_ROUTES: Record<string, string> = {
  */
 const SUBPAGES: Partial<Record<NavKey, { label: string; path: string }[]>> = {};
 
+/** Posts where one click on the text OR the photo opens the whole post. */
+const ONE_EDIT_SECTIONS = new Set(["research-researchers"]);
+
 const pathOf = (r: string) =>
   r.split(/[?#]/)[0].replace(/(.)\/+$/, "$1") || "/";
 
@@ -121,7 +125,9 @@ function detectSections(doc: Document, data: Data): string[] {
   const pageText = norm(clone.textContent ?? "");
   const imgs = new Set(
     Array.from(doc.querySelectorAll("img")).map((i) =>
-      imagePath(i.getAttribute("data-cms-orig-src") ?? i.getAttribute("src") ?? ""),
+      imagePath(
+        i.getAttribute("data-cms-orig-src") ?? i.getAttribute("src") ?? "",
+      ),
     ),
   );
 
@@ -273,10 +279,12 @@ function collectEntries(section: Section, values: Values): Entry[] {
               fieldId: f.id,
               index,
               subId: sf.id,
-              // Photos open the whole list so photos can be added / removed.
-              open: isImage
-                ? { kind: "field", sectionId, fieldId: f.id }
-                : { kind: "item", sectionId, fieldId: f.id, index },
+              // Photos open the whole list so photos can be added / removed,
+              // except for posts, where a photo opens its own post.
+              open:
+                isImage && !ONE_EDIT_SECTIONS.has(sectionId)
+                  ? { kind: "field", sectionId, fieldId: f.id }
+                  : { kind: "item", sectionId, fieldId: f.id, index },
             },
             isImage,
           );
@@ -320,13 +328,23 @@ const FRAME_CSS = `
   [data-cms-hit]:hover{outline:2px solid #2563eb;outline-offset:3px;background-color:rgba(37,99,235,.10)}
   [data-cms-free]{outline:1px dashed rgba(234,88,12,.35);outline-offset:2px;cursor:pointer !important;transition:outline-color .12s, background-color .12s}
   [data-cms-free]:hover{outline:2px solid #ea580c;outline-offset:3px;background-color:rgba(234,88,12,.10)}
+  [data-cms-post]{outline:2px dashed rgba(22,163,74,.55);outline-offset:4px;cursor:pointer !important;transition:outline-color .12s}
+  [data-cms-post]:hover{outline:3px solid #16a34a;outline-offset:5px}
 `;
 
 /* -------------------------------------------------------------------------- */
 /*  "Edit anything": words and photos that are not in a ready-made section     */
 /* -------------------------------------------------------------------------- */
 
-const TEXT_SKIP = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "TEXTAREA", "HTML", "HEAD", "TITLE"]);
+const TEXT_SKIP = new Set([
+  "SCRIPT",
+  "STYLE",
+  "NOSCRIPT",
+  "TEXTAREA",
+  "HTML",
+  "HEAD",
+  "TITLE",
+]);
 
 /** The words a text node had before the editor changed them. */
 const ORIG_TEXT = new WeakMap<Node, string>();
@@ -367,7 +385,10 @@ function applyOverridesToFrame(doc: Document, ov: OvState) {
   doc.querySelectorAll("img").forEach((img) => {
     if (!img.hasAttribute("data-cms-orig-src")) {
       img.setAttribute("data-cms-orig-src", img.getAttribute("src") ?? "");
-      img.setAttribute("data-cms-orig-srcset", img.getAttribute("srcset") ?? "");
+      img.setAttribute(
+        "data-cms-orig-srcset",
+        img.getAttribute("srcset") ?? "",
+      );
     }
     const rawSrc = img.getAttribute("data-cms-orig-src") ?? "";
     const rep = images[imagePath(rawSrc)];
@@ -391,10 +412,18 @@ function scopeOf(el: Element): Scope | null {
   return null;
 }
 
-function textNodeAt(doc: Document, x: number, y: number, el: Element): Text | null {
+function textNodeAt(
+  doc: Document,
+  x: number,
+  y: number,
+  el: Element,
+): Text | null {
   const d = doc as Document & {
     caretRangeFromPoint?: (x: number, y: number) => Range | null;
-    caretPositionFromPoint?: (x: number, y: number) => { offsetNode: Node } | null;
+    caretPositionFromPoint?: (
+      x: number,
+      y: number,
+    ) => { offsetNode: Node } | null;
   };
   let node: Node | null = null;
   try {
@@ -405,7 +434,12 @@ function textNodeAt(doc: Document, x: number, y: number, el: Element): Text | nu
   } catch {
     node = null;
   }
-  if (node && node.nodeType === 3 && el.contains(node) && norm(node.nodeValue ?? "")) {
+  if (
+    node &&
+    node.nodeType === 3 &&
+    el.contains(node) &&
+    norm(node.nodeValue ?? "")
+  ) {
     return node as Text;
   }
   for (const n of Array.from(el.childNodes)) {
@@ -426,12 +460,16 @@ function freeTargetFor(
   if (!scope) return null;
 
   if (el.tagName === "IMG") {
-    const raw = el.getAttribute("data-cms-orig-src") ?? el.getAttribute("src") ?? "";
+    const raw =
+      el.getAttribute("data-cms-orig-src") ?? el.getAttribute("src") ?? "";
     const key = imagePath(raw);
     if (!key) return null;
     const current = ov.page.images[key] ?? ov.site.images[key] ?? key;
     const count = Array.from(doc.querySelectorAll("img")).filter(
-      (i) => imagePath(i.getAttribute("data-cms-orig-src") ?? i.getAttribute("src") ?? "") === key,
+      (i) =>
+        imagePath(
+          i.getAttribute("data-cms-orig-src") ?? i.getAttribute("src") ?? "",
+        ) === key,
     ).length;
     return { kind: "free-image", scope, key, current, count };
   }
@@ -471,6 +509,10 @@ export function SiteContentManager() {
   const frameRef = useRef<HTMLIFrameElement>(null);
 
   const [target, setTarget] = useState<EditTarget | null>(null);
+  const [postTarget, setPostTarget] = useState<{
+    kind: "event" | "news";
+    slug: string;
+  } | null>(null);
   const [freeValue, setFreeValue] = useState("");
   const snapshotRef = useRef<Data>({});
 
@@ -577,7 +619,9 @@ export function SiteContentManager() {
   useEffect(() => {
     let cancelled = false;
     setOv(NO_OV);
-    adminFetch(`/api/admin/page-overrides?path=${encodeURIComponent(pathOf(route))}`)
+    adminFetch(
+      `/api/admin/page-overrides?path=${encodeURIComponent(pathOf(route))}`,
+    )
       .then((res) => (res.ok ? res.json() : null))
       .then((json) => {
         if (cancelled || !json) return;
@@ -668,6 +712,19 @@ export function SiteContentManager() {
       // Nothing inside the preview should navigate or submit on its own.
       e.preventDefault();
       e.stopPropagation();
+
+      // 0. A whole post (event or news): one click opens the post's own form.
+      const postEl = (e.target as Element | null)?.closest?.("[data-cms-post]");
+      if (postEl && !(e.ctrlKey || e.metaKey)) {
+        const [kind, ...rest] = (
+          postEl.getAttribute("data-cms-post") ?? ""
+        ).split(":");
+        const slug = rest.join(":");
+        if ((kind === "event" || kind === "news") && slug) {
+          setPostTarget({ kind, slug });
+          return;
+        }
+      }
 
       // 1. Editable thing under the cursor (works even through overlays).
       for (const el of doc.elementsFromPoint(e.clientX, e.clientY)) {
@@ -805,9 +862,17 @@ export function SiteContentManager() {
       .forEach((el) => el.removeAttribute("data-cms-free"));
     if (loading || detected === null) return;
 
-    const skip = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "HTML", "HEAD", "BODY"]);
+    const skip = new Set([
+      "SCRIPT",
+      "STYLE",
+      "NOSCRIPT",
+      "HTML",
+      "HEAD",
+      "BODY",
+    ]);
     frameDoc.body.querySelectorAll("*").forEach((el) => {
       if (skip.has(el.tagName) || el.hasAttribute("data-cms-hit")) return;
+      if (el.closest("[data-cms-post]")) return;
       if (!scopeOf(el)) return;
       if (el.tagName === "IMG" || hasOwnText(el)) {
         el.setAttribute("data-cms-free", "");
@@ -960,7 +1025,9 @@ export function SiteContentManager() {
       .filter((s) => data[s.id]?.customized)
       .map((s) => s.id);
     if (ids.length === 0 && !pageChanged) return;
-    if (!window.confirm("Go back to the original text and photos for this page?"))
+    if (
+      !window.confirm("Go back to the original text and photos for this page?")
+    )
       return;
 
     setSaving(true);
@@ -1276,6 +1343,20 @@ export function SiteContentManager() {
             </div>
           </div>
         </div>
+      ) : null}
+
+      {postTarget ? (
+        <PostEditModal
+          kind={postTarget.kind}
+          slug={postTarget.slug}
+          media={media}
+          onClose={() => setPostTarget(null)}
+          onSaved={() => {
+            setPostTarget(null);
+            setInfo("Saved. The post is updated on the website.");
+            setReloadKey((k) => k + 1);
+          }}
+        />
       ) : null}
     </div>
   );
