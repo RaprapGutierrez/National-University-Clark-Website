@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { CmsManager } from "@/components/admin/CmsManager";
+import { CmsDesk } from "@/app/admin/cms/CmsDesk";
 import { AdminFrame, AdminPageHeader } from "@/components/admin/ui";
 
 export const metadata: Metadata = {
@@ -12,10 +12,10 @@ export default function AdminCmsPage() {
       <AdminPageHeader
         kicker="Stories"
         title="Tell the campus story"
-        text="Four simple steps: choose what you are posting, write it, add a photo if you want, then publish when it is ready."
+        text="Write news, events, and research. Manage categories, then publish when ready."
       />
       <AdminFrame>
-        <CmsManager />
+        <CmsDesk />
       </AdminFrame>
     </div>
   );

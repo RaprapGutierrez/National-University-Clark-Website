@@ -13,5 +13,6 @@ export const GET = withAdminApi(async () => {
     roles: session.roles,
     isDeveloper: session.isDeveloper,
     isSuperadmin: session.isSuperadmin,
+    isAdministrator: session.isAdministrator,
   });
 });

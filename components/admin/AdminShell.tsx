@@ -61,7 +61,7 @@ export function AdminShell({
                 </span>
               </Link>
 
-              <AdminNav isDeveloper={session.isDeveloper} />
+              <AdminNav isAdministrator={session.isAdministrator} />
 
               <div className="ml-auto flex items-center gap-2 sm:gap-3">
                 <div className="hidden text-right md:block">
@@ -69,7 +69,11 @@ export function AdminShell({
                     {session.email ?? "Staff"}
                   </p>
                   <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-royal">
-                    {session.isDeveloper ? "Developer" : "Staff"}
+                    {session.isDeveloper
+                      ? "Developer"
+                      : session.isSuperadmin
+                        ? "Administrator"
+                        : "Editor"}
                   </p>
                 </div>
                 <a

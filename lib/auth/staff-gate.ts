@@ -22,11 +22,14 @@ export async function resolveStaffSession(): Promise<StaffSession | null> {
   if (rolesError || !roles?.length) return null;
 
   const roleList = roles.map((r) => r.role as AppRole);
+  const isDeveloper = roleList.includes("developer");
+  const isSuperadmin = roleList.includes("superadmin");
   return {
     userId,
     email,
     roles: roleList,
-    isDeveloper: roleList.includes("developer"),
-    isSuperadmin: roleList.includes("superadmin"),
+    isDeveloper,
+    isSuperadmin,
+    isAdministrator: isDeveloper || isSuperadmin,
   };
 }

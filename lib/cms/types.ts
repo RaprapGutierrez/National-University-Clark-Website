@@ -20,6 +20,7 @@ export type CmsEntryInput = {
   body?: Json;
   metadata?: Json;
   cover_media_id?: string | null;
+  category_id?: string | null;
   published_at?: string | null;
 };
 

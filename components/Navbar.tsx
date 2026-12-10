@@ -574,14 +574,36 @@ export default function Navbar({
             })}
           </ul>
 
-          <a
-            href={APPLY_URL}
-            className="ml-auto hidden rounded-full bg-navy px-7 py-3 font-semibold text-white transition-colors duration-150 hover:bg-royal lg:block"
-          >
-            Apply Now
-          </a>
+          <div className="ml-auto hidden items-center gap-3 lg:flex">
+            <Link
+              href="/search"
+              aria-label="Search the website"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-full text-navy transition hover:bg-mist"
+            >
+              <Icon
+                d="M21 21l-4.35-4.35M11 18a7 7 0 1 1 0-14 7 7 0 0 1 0 14z"
+                size={18}
+              />
+            </Link>
+            <a
+              href={APPLY_URL}
+              className="rounded-full bg-navy px-7 py-3 font-semibold text-white transition-colors duration-150 hover:bg-royal"
+            >
+              Apply Now
+            </a>
+          </div>
 
           <div className="ml-auto flex items-center gap-2 lg:hidden">
+            <Link
+              href="/search"
+              aria-label="Search the website"
+              className="flex h-10 w-10 items-center justify-center rounded-lg text-navy transition-colors hover:bg-mist"
+            >
+              <Icon
+                d="M21 21l-4.35-4.35M11 18a7 7 0 1 1 0-14 7 7 0 0 1 0 14z"
+                size={18}
+              />
+            </Link>
             <a href={APPLY_URL} className={APPLY_PILL}>
               Apply
             </a>

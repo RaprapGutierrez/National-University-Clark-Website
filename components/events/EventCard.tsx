@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { Icon } from "@/components/Icon";
+import { CommentThread } from "@/components/comments/CommentThread";
 import ImageLightbox from "@/components/events/ImageLightbox";
 import AutoCarousel from "@/components/events/AutoCarousel";
 import { eventStatus, type EventPost } from "@/lib/events";
@@ -437,6 +438,11 @@ export default function EventCard({
           </div>
         </details>
       )}
+      <div className={`px-5 pb-5 sm:px-7 sm:pb-7 ${dark ? "text-navy" : ""}`}>
+        <div className={dark ? "rounded-2xl bg-white px-4 py-2" : undefined}>
+          <CommentThread slug={event.slug} type="event" />
+        </div>
+      </div>
     </article>
   );
 }

@@ -29,6 +29,7 @@ export const PATCH = withAdminApi(async (request, context) => {
     body: body.body,
     metadata: body.metadata,
     cover_media_id: body.cover_media_id,
+    category_id: body.category_id,
     published_at: body.published_at,
   });
   return Response.json({ item });

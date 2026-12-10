@@ -4,6 +4,7 @@ import { resolveStaffSession } from "@/lib/auth/staff-gate";
 
 export {
   ASSIGNABLE_STAFF_ROLES,
+  EDITOR_ASSIGNABLE_ROLES,
   ROLE_DESCRIPTIONS,
   ROLE_LABELS,
 } from "@/lib/auth/roles";
@@ -14,6 +15,8 @@ export type StaffSession = {
   roles: AppRole[];
   isDeveloper: boolean;
   isSuperadmin: boolean;
+  /** UML Administrator = superadmin or developer. */
+  isAdministrator: boolean;
 };
 
 export async function getStaffSession(): Promise<StaffSession | null> {
@@ -33,10 +36,18 @@ export async function requirePermission(
 ): Promise<StaffSession> {
   const session = await requireStaffSession();
 
-  // Staff roles are developer-only — never grant via superadmin bypass.
-  if (permission === "roles.manage" || permission === "users.write") {
+  // Granting developer / mutating role_permissions stays developer-only.
+  if (permission === "roles.manage") {
     if (!session.isDeveloper) {
       throw new AuthError("Developer required", 403);
+    }
+    return session;
+  }
+
+  // Invite Editors: Administrator or Developer.
+  if (permission === "users.write") {
+    if (!session.isAdministrator) {
+      throw new AuthError("Administrator required", 403);
     }
     return session;
   }
@@ -58,6 +69,15 @@ export async function requireDeveloper(): Promise<StaffSession> {
   const session = await requireStaffSession();
   if (!session.isDeveloper) {
     throw new AuthError("Developer required", 403);
+  }
+  return session;
+}
+
+/** UML Administrator (superadmin) or platform Developer. */
+export async function requireAdministrator(): Promise<StaffSession> {
+  const session = await requireStaffSession();
+  if (!session.isAdministrator) {
+    throw new AuthError("Administrator required", 403);
   }
   return session;
 }

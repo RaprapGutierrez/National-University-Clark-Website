@@ -14,6 +14,8 @@ export type AppPermission =
 
 export type CmsStatus = "draft" | "published" | "archived";
 
+export type CommentStatus = "pending" | "approved" | "rejected";
+
 export type Json =
   | string
   | number
@@ -142,6 +144,33 @@ export type Database = {
         };
         Relationships: [];
       };
+      cms_categories: {
+        Row: {
+          id: string;
+          name: string;
+          slug: string;
+          description: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          name: string;
+          slug: string;
+          description?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          name?: string;
+          slug?: string;
+          description?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       cms_entries: {
         Row: {
           id: string;
@@ -153,6 +182,7 @@ export type Database = {
           body: Json;
           metadata: Json;
           cover_media_id: string | null;
+          category_id: string | null;
           published_at: string | null;
           created_by: string | null;
           updated_by: string | null;
@@ -169,6 +199,7 @@ export type Database = {
           body?: Json;
           metadata?: Json;
           cover_media_id?: string | null;
+          category_id?: string | null;
           published_at?: string | null;
           created_by?: string | null;
           updated_by?: string | null;
@@ -185,10 +216,74 @@ export type Database = {
           body?: Json;
           metadata?: Json;
           cover_media_id?: string | null;
+          category_id?: string | null;
           published_at?: string | null;
           created_by?: string | null;
           updated_by?: string | null;
           created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      cms_comments: {
+        Row: {
+          id: string;
+          entry_id: string;
+          author_name: string;
+          author_email: string | null;
+          body: string;
+          status: CommentStatus;
+          ip_hash: string | null;
+          created_at: string;
+          updated_at: string;
+          moderated_by: string | null;
+          moderated_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          entry_id: string;
+          author_name: string;
+          author_email?: string | null;
+          body: string;
+          status?: CommentStatus;
+          ip_hash?: string | null;
+          created_at?: string;
+          updated_at?: string;
+          moderated_by?: string | null;
+          moderated_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          entry_id?: string;
+          author_name?: string;
+          author_email?: string | null;
+          body?: string;
+          status?: CommentStatus;
+          ip_hash?: string | null;
+          created_at?: string;
+          updated_at?: string;
+          moderated_by?: string | null;
+          moderated_at?: string | null;
+        };
+        Relationships: [];
+      };
+      site_content: {
+        Row: {
+          key: string;
+          value: Json;
+          updated_by: string | null;
+          updated_at: string;
+        };
+        Insert: {
+          key: string;
+          value?: Json;
+          updated_by?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          key?: string;
+          value?: Json;
+          updated_by?: string | null;
           updated_at?: string;
         };
         Relationships: [];
@@ -255,6 +350,7 @@ export type Database = {
       app_role: AppRole;
       app_permission: AppPermission;
       cms_status: CmsStatus;
+      comment_status: CommentStatus;
     };
     CompositeTypes: Record<string, never>;
   };
@@ -264,4 +360,6 @@ export type Profile = Database["public"]["Tables"]["profiles"]["Row"];
 export type UserRole = Database["public"]["Tables"]["user_roles"]["Row"];
 export type MediaAsset = Database["public"]["Tables"]["media_assets"]["Row"];
 export type CmsEntry = Database["public"]["Tables"]["cms_entries"]["Row"];
+export type CmsCategory = Database["public"]["Tables"]["cms_categories"]["Row"];
+export type CmsComment = Database["public"]["Tables"]["cms_comments"]["Row"];
 export type AuditLog = Database["public"]["Tables"]["audit_logs"]["Row"];

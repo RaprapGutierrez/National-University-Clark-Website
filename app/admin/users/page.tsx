@@ -10,19 +10,26 @@ export const metadata: Metadata = {
 
 export default async function AdminUsersPage() {
   const session = await getStaffSession();
-  if (!session?.isDeveloper) {
+  if (!session?.isAdministrator) {
     redirect("/admin");
   }
 
   return (
     <div className="pb-10">
       <AdminPageHeader
-        kicker="Developer only"
+        kicker={session.isDeveloper ? "Developer" : "Administrator"}
         title="Staff access"
-        text="Add teammates who can write and publish. Only developers can change staff access."
+        text={
+          session.isDeveloper
+            ? "Invite Editors and Administrators. Only developers can grant Developer access."
+            : "Invite Editors who can write, publish, and moderate content."
+        }
       />
       <AdminFrame>
-        <UsersManager currentUserId={session.userId} />
+        <UsersManager
+          currentUserId={session.userId}
+          isDeveloper={session.isDeveloper}
+        />
       </AdminFrame>
     </div>
   );

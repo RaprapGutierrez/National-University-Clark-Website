@@ -27,7 +27,8 @@ type MediaPick = {
   filename: string;
   mime_type: string | null;
 };
-type FriendlyKind = "news" | "event" | "page";
+type FriendlyKind = "news" | "event" | "research" | "page";
+type CategoryOption = { id: string; name: string; slug: string };
 type StoryBody = {
   tag?: string;
   date?: string;
@@ -72,6 +73,13 @@ const KIND_OPTIONS: Array<{
     image: "/community/cover.jpg",
   },
   {
+    id: "research",
+    title: "Research spotlight",
+    text: "Share faculty work, publications, or lab updates.",
+    where: "Shows on Research",
+    image: "/about/hero/campus-02.jpg",
+  },
+  {
     id: "page",
     title: "Website page",
     text: "Update text on an existing campus page.",
@@ -84,6 +92,7 @@ const FILTERS: Array<{ id: "all" | FriendlyKind; label: string }> = [
   { id: "all", label: "Everything" },
   { id: "news", label: "News" },
   { id: "event", label: "Events" },
+  { id: "research", label: "Research" },
   { id: "page", label: "Pages" },
 ];
 
@@ -133,6 +142,7 @@ function statusClass(status: string, publishedAt?: string | null) {
 
 function kindFromType(type: string): FriendlyKind {
   if (type === "event") return "event";
+  if (type === "research") return "research";
   if (type === "page" || type === "block_page") return "page";
   return "news";
 }
@@ -204,7 +214,10 @@ export function CmsManager() {
   const [title, setTitle] = useState("");
   const [slug, setSlug] = useState("");
   const [pageKey, setPageKey] = useState(pageChoices[0]?.key ?? "");
+  const [categories, setCategories] = useState<CategoryOption[]>([]);
+  const [categoryId, setCategoryId] = useState<string>("");
   const [category, setCategory] = useState("Campus");
+  const [coverMediaId, setCoverMediaId] = useState<string | null>(null);
   const [displayDate, setDisplayDate] = useState("");
   const [venue, setVenue] = useState("");
   const [startLocal, setStartLocal] = useState("");
@@ -232,10 +245,23 @@ export function CmsManager() {
   const canGoPhoto = title.trim().length > 0;
   const canGoPublish = title.trim().length > 0;
 
+  async function loadCategories() {
+    const res = await adminFetch("/api/cms/categories");
+    if (!res.ok) return;
+    const data = await res.json();
+    const list = (data.items as CategoryOption[]) ?? [];
+    setCategories(list);
+    if (!categoryId && list[0]) {
+      setCategoryId(list[0].id);
+      setCategory(list[0].name);
+    }
+  }
+
   async function load() {
     const params = new URLSearchParams();
     if (filterKind === "news") params.set("type", "news");
     if (filterKind === "event") params.set("type", "event");
+    if (filterKind === "research") params.set("type", "research");
     if (filterKind === "page") params.set("type", "block_page");
     if (status !== "all") params.set("status", status);
     if (q.trim()) params.set("q", q.trim());
@@ -287,6 +313,7 @@ export function CmsManager() {
     startTransition(() => {
       load().catch((e) => setError(e.message));
       loadMediaPicks().catch(() => undefined);
+      loadCategories().catch(() => undefined);
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filterKind, status]);
@@ -296,7 +323,9 @@ export function CmsManager() {
     setExistingBlocks(null);
     setTitle("");
     setSlug("");
-    setCategory("Campus");
+    setCategory(categories[0]?.name ?? "Campus");
+    setCategoryId(categories[0]?.id ?? "");
+    setCoverMediaId(null);
     setDisplayDate("");
     setVenue("");
     setStartLocal("");
@@ -349,7 +378,14 @@ export function CmsManager() {
       if (textBody?.heading) setTitle(textBody.heading || item.title);
     } else {
       setExistingBlocks(null);
-      setCategory(body.tag || "Campus");
+      const tag = body.tag || "Campus";
+      setCategory(tag);
+      const matched =
+        categories.find((c) => c.id === item.category_id) ||
+        categories.find((c) => c.name.toLowerCase() === tag.toLowerCase());
+      setCategoryId(matched?.id ?? item.category_id ?? categories[0]?.id ?? "");
+      if (matched) setCategory(matched.name);
+      setCoverMediaId(item.cover_media_id);
       setDisplayDate(body.dateRaw || "");
       setVenue(body.venue || "");
       setStartLocal(isoToLocalInput(body.start));
@@ -481,6 +517,8 @@ export function CmsManager() {
         body,
         metadata,
         published_at: publishAt,
+        category_id: kind === "page" ? null : categoryId || null,
+        cover_media_id: coverMediaId,
       };
 
       const res = await adminFetch(
@@ -524,9 +562,15 @@ export function CmsManager() {
         return;
       }
       setImageUrl(data.item.url);
+      setCoverMediaId(data.item.id ?? null);
       setInfo("Photo attached. Continue to review when you are ready.");
       await loadMediaPicks();
     });
+  }
+
+  function pickCover(media: MediaPick) {
+    setImageUrl(media.url);
+    setCoverMediaId(media.id);
   }
 
   const previewLines = paragraphs
@@ -709,12 +753,26 @@ export function CmsManager() {
                   <>
                     <label className={labelClass}>
                       Category
-                      <input
-                        value={category}
-                        onChange={(e) => setCategory(e.target.value)}
+                      <select
+                        value={categoryId}
+                        onChange={(e) => {
+                          const id = e.target.value;
+                          setCategoryId(id);
+                          const match = categories.find((c) => c.id === id);
+                          setCategory(match?.name || "Campus");
+                        }}
                         className={fieldClass}
-                        placeholder="Campus, Recognition, Upcoming"
-                      />
+                      >
+                        {categories.length === 0 ? (
+                          <option value="">Campus</option>
+                        ) : (
+                          categories.map((c) => (
+                            <option key={c.id} value={c.id}>
+                              {c.name}
+                            </option>
+                          ))
+                        )}
+                      </select>
                     </label>
                     <label className={labelClass}>
                       Date to show
@@ -838,7 +896,7 @@ export function CmsManager() {
                       <button
                         key={m.id}
                         type="button"
-                        onClick={() => setImageUrl(m.url)}
+                        onClick={() => pickCover(m)}
                         className={`relative h-20 w-28 shrink-0 overflow-hidden rounded-xl border-2 transition ${
                           imageUrl === m.url
                             ? "border-gold"
@@ -871,7 +929,10 @@ export function CmsManager() {
                   <button
                     type="button"
                     className="absolute right-3 top-3 rounded-full bg-white/95 px-3 py-1.5 text-xs font-extrabold text-navy shadow"
-                    onClick={() => setImageUrl("")}
+                    onClick={() => {
+                      setImageUrl("");
+                      setCoverMediaId(null);
+                    }}
                   >
                     Remove
                   </button>
@@ -1229,12 +1290,15 @@ export function CmsManager() {
                 item.slug,
                 item.metadata,
               );
+              const itemKind = kindFromType(item.type);
               const kindLabel =
-                kindFromType(item.type) === "event"
+                itemKind === "event"
                   ? "Event"
-                  : kindFromType(item.type) === "page"
+                  : itemKind === "page"
                     ? "Page"
-                    : "News";
+                    : itemKind === "research"
+                      ? "Research"
+                      : "News";
               return (
                 <li
                   key={item.id}
@@ -1338,6 +1402,33 @@ export function CmsManager() {
                         </button>
                       </>
                     )}
+                    {item.status !== "archived" ? (
+                      <button
+                        type="button"
+                        className={secondaryBtnClass}
+                        disabled={pending}
+                        onClick={() => {
+                          startTransition(async () => {
+                            const res = await adminFetch(`/api/cms/${item.id}`, {
+                              method: "PATCH",
+                              headers: {
+                                "Content-Type": "application/json",
+                              },
+                              body: JSON.stringify({ status: "archived" }),
+                            });
+                            if (!res.ok) {
+                              const data = await res.json();
+                              setError(data.error || "Could not archive");
+                              return;
+                            }
+                            setInfo("Archived. Hidden from the public site.");
+                            await load();
+                          });
+                        }}
+                      >
+                        Archive
+                      </button>
+                    ) : null}
                     <button
                       type="button"
                       className={dangerBtnClass}

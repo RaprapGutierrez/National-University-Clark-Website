@@ -43,9 +43,9 @@ function slugify(input: string) {
     .slice(0, 120);
 }
 
-function optionalUuid(value: string | null | undefined) {
+function optionalUuid(value: string | null | undefined, label = "id") {
   if (value == null || value === "") return null;
-  return assertUuid(value, "cover_media_id");
+  return assertUuid(value, label);
 }
 
 export async function listCmsEntries(query: CmsListQuery = {}) {
@@ -109,7 +109,8 @@ export async function createCmsEntry(input: CmsEntryInput) {
         : null,
     body: sanitizeCmsBody(input.body ?? {}) as CmsEntry["body"],
     metadata: sanitizeCmsMetadata(input.metadata ?? {}) as Json,
-    cover_media_id: optionalUuid(input.cover_media_id),
+    cover_media_id: optionalUuid(input.cover_media_id, "cover_media_id"),
+    category_id: optionalUuid(input.category_id ?? null, "category_id"),
     published_at:
       status === "published"
         ? (input.published_at ?? new Date().toISOString())
@@ -186,7 +187,10 @@ export async function updateCmsEntry(
     patch.metadata = sanitizeCmsMetadata(input.metadata) as Json;
   }
   if (input.cover_media_id !== undefined) {
-    patch.cover_media_id = optionalUuid(input.cover_media_id);
+    patch.cover_media_id = optionalUuid(input.cover_media_id, "cover_media_id");
+  }
+  if (input.category_id !== undefined) {
+    patch.category_id = optionalUuid(input.category_id, "category_id");
   }
 
   const { data, error } = await supabase

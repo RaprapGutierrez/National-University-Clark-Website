@@ -36,6 +36,7 @@ export const POST = withAdminApi(async (request) => {
     body: body.body ?? {},
     metadata: body.metadata ?? {},
     cover_media_id: body.cover_media_id ?? null,
+    category_id: body.category_id ?? null,
     published_at: body.published_at ?? null,
   });
   return Response.json({ item: entry }, { status: 201 });

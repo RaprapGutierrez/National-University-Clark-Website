@@ -6,6 +6,7 @@ import { useEffect, useState, useTransition } from "react";
 import type { AppRole } from "@/lib/supabase/database.types";
 import {
   ASSIGNABLE_STAFF_ROLES,
+  EDITOR_ASSIGNABLE_ROLES,
   ROLE_DESCRIPTIONS,
   ROLE_LABELS,
 } from "@/lib/auth/roles";
@@ -27,7 +28,16 @@ type UserRow = {
   roles: AppRole[];
 };
 
-export function UsersManager({ currentUserId }: { currentUserId: string }) {
+export function UsersManager({
+  currentUserId,
+  isDeveloper,
+}: {
+  currentUserId: string;
+  isDeveloper: boolean;
+}) {
+  const inviteRoles = isDeveloper
+    ? ASSIGNABLE_STAFF_ROLES
+    : EDITOR_ASSIGNABLE_ROLES;
   const [items, setItems] = useState<UserRow[]>([]);
   const [email, setEmail] = useState("");
   const [fullName, setFullName] = useState("");
@@ -56,7 +66,11 @@ export function UsersManager({ currentUserId }: { currentUserId: string }) {
         <AdminPanelTitle
           kicker="Invite"
           title="Add a staff member"
-          text="Give a teammate access to write and publish. Only developers can do this."
+          text={
+            isDeveloper
+              ? "Give a teammate Editor or Administrator access."
+              : "Invite an Editor who can write, publish, and moderate."
+          }
         />
 
         <ol className="mb-6 grid gap-2 sm:grid-cols-3">
@@ -75,7 +89,7 @@ export function UsersManager({ currentUserId }: { currentUserId: string }) {
         </ol>
 
         <div className="mb-6 grid gap-3 sm:grid-cols-2">
-          {ASSIGNABLE_STAFF_ROLES.map((r) => (
+          {inviteRoles.map((r) => (
             <button
               key={r}
               type="button"
@@ -193,12 +207,22 @@ export function UsersManager({ currentUserId }: { currentUserId: string }) {
         <AdminPanelTitle
           kicker="Team"
           title="Staff with access"
-          text="Turn roles on or off. Developer access is protected."
+          text={
+            isDeveloper
+              ? "Turn roles on or off. Developer access is protected."
+              : "Toggle Editor access for campus writers."
+          }
         />
         <ul className="divide-y divide-line">
           {items.map((user) => {
             const isSelf = user.id === currentUserId;
             const isDev = user.roles.includes("developer");
+            const isAdminUser = user.roles.includes("superadmin");
+            const lockedForAdmin = !isDeveloper && (isDev || isAdminUser);
+            const toggleRoles = isDeveloper
+              ? ASSIGNABLE_STAFF_ROLES
+              : EDITOR_ASSIGNABLE_ROLES;
+
             return (
               <li key={user.id} className="py-5">
                 <div className="flex flex-wrap items-center gap-2">
@@ -215,20 +239,95 @@ export function UsersManager({ currentUserId }: { currentUserId: string }) {
                       Developer
                     </span>
                   ) : null}
+                  {isAdminUser && !isDev ? (
+                    <span className="rounded-full bg-navy/10 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-navy">
+                      Administrator
+                    </span>
+                  ) : null}
                 </div>
                 <p className="text-sm text-slate">{user.email}</p>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {ASSIGNABLE_STAFF_ROLES.map((r) => {
-                    const active = user.roles.includes(r);
-                    return (
+                {lockedForAdmin ? (
+                  <p className="mt-2 text-sm text-slate">
+                    Only a developer can change this account&apos;s access.
+                  </p>
+                ) : (
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {toggleRoles.map((r) => {
+                      const active = user.roles.includes(r);
+                      return (
+                        <button
+                          key={r}
+                          type="button"
+                          title={ROLE_DESCRIPTIONS[r]}
+                          onClick={() => {
+                            const next = active
+                              ? user.roles.filter((x) => x !== r)
+                              : isDeveloper
+                                ? [...user.roles, r]
+                                : ["admin" as AppRole];
+                            startTransition(async () => {
+                              setError(null);
+                              const res = await adminFetch(
+                                `/api/admin/users/${user.id}/roles`,
+                                {
+                                  method: "PUT",
+                                  headers: {
+                                    "Content-Type": "application/json",
+                                  },
+                                  body: JSON.stringify({
+                                    roles: isDeveloper
+                                      ? next
+                                      : active
+                                        ? []
+                                        : ["admin"],
+                                  }),
+                                },
+                              );
+                              if (!res.ok) {
+                                const data = await res.json();
+                                setError(data.error || "Update failed");
+                                return;
+                              }
+                              await load();
+                            });
+                          }}
+                          className={`rounded-full px-3 py-1.5 text-xs font-extrabold uppercase tracking-wider transition ${
+                            active
+                              ? "bg-navy text-gold"
+                              : "bg-white text-slate ring-1 ring-navy/10 hover:ring-navy/30"
+                          }`}
+                        >
+                          {ROLE_LABELS[r]}
+                        </button>
+                      );
+                    })}
+                    {isDeveloper ? (
                       <button
-                        key={r}
                         type="button"
-                        title={ROLE_DESCRIPTIONS[r]}
+                        title={ROLE_DESCRIPTIONS.developer}
                         onClick={() => {
+                          const active = user.roles.includes("developer");
+                          if (
+                            active &&
+                            !confirm(
+                              isSelf
+                                ? "Remove your own developer access? You may lose the ability to manage staff."
+                                : `Remove developer access for ${user.email}?`,
+                            )
+                          ) {
+                            return;
+                          }
+                          if (
+                            !active &&
+                            !confirm(
+                              `Give developer access to ${user.email}? They will be able to invite Administrators.`,
+                            )
+                          ) {
+                            return;
+                          }
                           const next = active
-                            ? user.roles.filter((x) => x !== r)
-                            : [...user.roles, r];
+                            ? user.roles.filter((x) => x !== "developer")
+                            : [...user.roles, "developer"];
                           startTransition(async () => {
                             setError(null);
                             const res = await adminFetch(
@@ -250,68 +349,16 @@ export function UsersManager({ currentUserId }: { currentUserId: string }) {
                           });
                         }}
                         className={`rounded-full px-3 py-1.5 text-xs font-extrabold uppercase tracking-wider transition ${
-                          active
-                            ? "bg-navy text-gold"
-                            : "bg-white text-slate ring-1 ring-navy/10 hover:ring-navy/30"
+                          user.roles.includes("developer")
+                            ? "bg-gold text-navy"
+                            : "border border-dashed border-gold/70 bg-white text-navy/70 hover:border-gold"
                         }`}
                       >
-                        {ROLE_LABELS[r]}
+                        Developer
                       </button>
-                    );
-                  })}
-                  <button
-                    type="button"
-                    title={ROLE_DESCRIPTIONS.developer}
-                    onClick={() => {
-                      const active = user.roles.includes("developer");
-                      if (
-                        active &&
-                        !confirm(
-                          isSelf
-                            ? "Remove your own developer access? You may lose the ability to manage staff."
-                            : `Remove developer access for ${user.email}?`,
-                        )
-                      ) {
-                        return;
-                      }
-                      if (
-                        !active &&
-                        !confirm(
-                          `Give developer access to ${user.email}? They will be able to invite staff.`,
-                        )
-                      ) {
-                        return;
-                      }
-                      const next = active
-                        ? user.roles.filter((x) => x !== "developer")
-                        : [...user.roles, "developer"];
-                      startTransition(async () => {
-                        setError(null);
-                        const res = await adminFetch(
-                          `/api/admin/users/${user.id}/roles`,
-                          {
-                            method: "PUT",
-                            headers: { "Content-Type": "application/json" },
-                            body: JSON.stringify({ roles: next }),
-                          },
-                        );
-                        if (!res.ok) {
-                          const data = await res.json();
-                          setError(data.error || "Update failed");
-                          return;
-                        }
-                        await load();
-                      });
-                    }}
-                    className={`rounded-full px-3 py-1.5 text-xs font-extrabold uppercase tracking-wider transition ${
-                      user.roles.includes("developer")
-                        ? "bg-gold text-navy"
-                        : "border border-dashed border-gold/70 bg-white text-navy/70 hover:border-gold"
-                    }`}
-                  >
-                    Developer
-                  </button>
-                </div>
+                    ) : null}
+                  </div>
+                )}
               </li>
             );
           })}

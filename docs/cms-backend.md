@@ -25,13 +25,15 @@ Staff entry point: **`/admin/login`** (bookmark it; it is intentionally not link
 6. Sign in at **`/admin/login`**.
 7. Remove `SETUP_SECRET` from `.env.local` (setup page becomes 404).
 
-## Roles
+## Roles (UML)
 
 | Role | Staff label | Access |
 |---|---|---|
-| `developer` | Developer | Everything + exclusive staff invites / role changes |
-| `superadmin` | Full editor | Stories + photos (cannot manage staff) |
-| `admin` | Editor | Stories + photos |
+| `developer` | Developer | Platform role: invite Administrators, grant Developer, full desk |
+| `superadmin` | Administrator | Inherits Editor + manage Editors + site settings |
+| `admin` | Editor | Log in, create/edit/publish, media, categories, moderate comments |
+
+Visitors can view content, search (`/search`), and post comments (held for moderation by default).
 
 ## APIs
 
@@ -39,8 +41,15 @@ Staff entry point: **`/admin/login`** (bookmark it; it is intentionally not link
 - `POST /api/admin/auth/gate` — pre-login rate-limit gate
 - `POST /api/admin/bootstrap` — one-time developer bootstrap (requires `SETUP_SECRET`)
 - `GET/POST /api/cms`, `GET/PATCH/DELETE /api/cms/[id]`
+- `GET/POST /api/cms/categories`, `PATCH/DELETE /api/cms/categories/[id]`
 - `GET/POST /api/media`, `GET/PATCH/DELETE /api/media/[id]`
 - `GET/POST /api/admin/users`, `PUT /api/admin/users/[id]/roles`
+- `GET/PATCH /api/admin/comments`, `PATCH /api/admin/comments/[id]`
+- `GET/PUT /api/admin/settings` — Administrator site settings
+- `GET /api/search` — public search
+- `GET/POST /api/comments` — public comments (approved read + pending post)
+
+After deploying, run the SQL migration `supabase/migrations/20261210090000_uml_cms_flow.sql` in the Supabase SQL Editor.
 
 ## Security (what is actually protected)
 
@@ -81,7 +90,8 @@ Operational checklist:
 
 ## Staff features
 
-- Edit existing stories, inline photo upload, preview, schedule publish
+- Edit existing stories (news, events, research, pages), categories, inline photo upload, preview, schedule publish, archive
+- Moderate visitor comments; Administrators manage Editors and site settings
 - Page text updates (text + optional image blocks on chosen campus pages)
 - Account password change + forgot-password email
 - Home desk: recent activity + production readiness checklist

@@ -1,10 +1,10 @@
 import {
   AuthError,
-  requireDeveloper,
   requirePermission,
 } from "@/lib/auth/rbac";
 import {
   ASSIGNABLE_STAFF_ROLES,
+  EDITOR_ASSIGNABLE_ROLES,
   ROLE_LABELS,
 } from "@/lib/auth/roles";
 import { withAdminApi } from "@/lib/security/api";
@@ -12,7 +12,14 @@ import type { AppRole } from "@/lib/supabase/database.types";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-const GRANTABLE: AppRole[] = [...ASSIGNABLE_STAFF_ROLES, "developer"];
+function grantableRoles(session: {
+  isDeveloper: boolean;
+}): AppRole[] {
+  if (session.isDeveloper) {
+    return [...ASSIGNABLE_STAFF_ROLES, "developer"];
+  }
+  return [...EDITOR_ASSIGNABLE_ROLES];
+}
 
 function randomTempPassword() {
   const alphabet =
@@ -64,7 +71,8 @@ export const GET = withAdminApi(async () => {
 });
 
 export const POST = withAdminApi(async (request) => {
-  const session = await requireDeveloper();
+  const session = await requirePermission("users.write");
+  const allowed = grantableRoles(session);
   const body = await request.json();
   const email = String(body.email ?? "")
     .trim()
@@ -76,11 +84,19 @@ export const POST = withAdminApi(async (request) => {
       ? body.password.trim()
       : null;
 
-  if (!email || !GRANTABLE.includes(role)) {
-    throw new AuthError("Valid email and role are required", 400);
+  if (!email || !allowed.includes(role)) {
+    throw new AuthError(
+      session.isDeveloper
+        ? "Valid email and role are required"
+        : "Administrators can only invite Editors",
+      400,
+    );
   }
 
   if (role === "developer" && !session.isDeveloper) {
+    throw new AuthError("Developer required", 403);
+  }
+  if (role === "superadmin" && !session.isDeveloper) {
     throw new AuthError("Developer required", 403);
   }
 

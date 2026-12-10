@@ -32,8 +32,8 @@ export default async function AdminDashboardPage() {
     {
       href: "/admin/cms",
       title: "Stories",
-      subtitle: "News, events, pages",
-      body: "Write a draft, then publish when it is ready for the website.",
+      subtitle: "News, events, research",
+      body: "Write a draft, pick a category and photo, then publish when ready.",
       meta: `${entries ?? 0} stories`,
       cta: "Write or edit",
       image: "/about/hero/campus-02.jpg",
@@ -42,20 +42,40 @@ export default async function AdminDashboardPage() {
       href: "/admin/media",
       title: "Photos",
       subtitle: "Upload pictures",
-      body: "Upload a photo, copy its link, then add it to a story.",
+      body: "Upload a photo, then attach it while writing a story.",
       meta: `${media ?? 0} photos`,
       cta: "Upload a photo",
       image: "/community/cover.jpg",
     },
-    session?.isDeveloper
+    {
+      href: "/admin/comments",
+      title: "Comments",
+      subtitle: "Moderate visitors",
+      body: "Approve or reject comments posted on published stories.",
+      meta: "Editor desk",
+      cta: "Review comments",
+      image: "/careers/campus-01.jpg",
+    },
+    session?.isAdministrator
       ? {
           href: "/admin/users",
           title: "Staff",
-          subtitle: "Invite teammates",
-          body: "Give campus staff access to write and publish.",
+          subtitle: "Invite Editors",
+          body: "Administrators invite Editors who write and publish.",
           meta: `${staff ?? 0} people`,
-          cta: "Add staff",
-          image: "/careers/campus-01.jpg",
+          cta: "Manage staff",
+          image: "/community/cover.jpg",
+        }
+      : null,
+    session?.isAdministrator
+      ? {
+          href: "/admin/settings",
+          title: "Settings",
+          subtitle: "Site options",
+          body: "Comment hold and public contact hints for the whole site.",
+          meta: "Administrator",
+          cta: "Open settings",
+          image: "/about/hero/campus-02.jpg",
         }
       : null,
   ].filter(Boolean) as Array<{

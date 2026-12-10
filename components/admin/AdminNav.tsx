@@ -10,8 +10,10 @@ const links = [
   { href: "/admin/site", label: "Website" },
   { href: "/admin/programs", label: "Programs" },
   { href: "/admin/media", label: "Photos" },
+  { href: "/admin/comments", label: "Comments" },
   { href: "/admin/account", label: "Account" },
-  { href: "/admin/users", label: "Staff", developer: true },
+  { href: "/admin/users", label: "Staff", administrator: true },
+  { href: "/admin/settings", label: "Settings", administrator: true },
 ] as const;
 
 type NavLink = (typeof links)[number];
@@ -23,7 +25,11 @@ function isActive(pathname: string, l: NavLink) {
     : pathname === l.href || pathname.startsWith(`${l.href}/`);
 }
 
-export function AdminNav({ isDeveloper }: { isDeveloper: boolean }) {
+export function AdminNav({
+  isAdministrator,
+}: {
+  isAdministrator: boolean;
+}) {
   const pathname = usePathname() ?? "";
   const [open, setOpen] = useState(false);
   const menuId = useId();
@@ -31,14 +37,12 @@ export function AdminNav({ isDeveloper }: { isDeveloper: boolean }) {
   const buttonRef = useRef<HTMLButtonElement>(null);
 
   const visible = links.filter(
-    (l) => !("developer" in l && l.developer) || isDeveloper,
+    (l) => !("administrator" in l && l.administrator) || isAdministrator,
   );
   const current = visible.find((l) => isActive(pathname, l));
 
-  // Close the mobile menu after moving to another page.
   useEffect(() => setOpen(false), [pathname]);
 
-  // Close on a tap outside or on Escape.
   useEffect(() => {
     if (!open) return;
     const onPointer = (e: PointerEvent) => {
@@ -63,7 +67,6 @@ export function AdminNav({ isDeveloper }: { isDeveloper: boolean }) {
       aria-label="Content desk"
       className="flex flex-1 items-center justify-end md:justify-center"
     >
-      {/* Tablet and desktop: one row of pills */}
       <ul className="hidden flex-wrap items-center justify-center gap-1 md:flex">
         {visible.map((l) => {
           const active = isActive(pathname, l);
@@ -85,7 +88,6 @@ export function AdminNav({ isDeveloper }: { isDeveloper: boolean }) {
         })}
       </ul>
 
-      {/* Phones: a button showing the current page, opening a list */}
       <div ref={wrapRef} className="relative md:hidden">
         <button
           ref={buttonRef}

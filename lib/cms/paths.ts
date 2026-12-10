@@ -17,6 +17,8 @@ export function publicPathForEntry(type: string, slug: string, metadata?: unknow
       return `/news#${slug}`;
     case "event":
       return `/student-life/events#${slug}`;
+    case "research":
+      return `/research#${slug}`;
     case "page":
     case "block_page": {
       const key =
