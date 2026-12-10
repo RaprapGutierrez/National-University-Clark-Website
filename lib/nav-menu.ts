@@ -21,8 +21,8 @@ const navProgramsBySchool: Record<
   "senior-high-school": [
     {
       slug: "abm",
-      title: "ABM",
-      text: "Accountancy, Business, and Management",
+      title: "ABM / BUEN",
+      text: "Accountancy, Business and Management · Business and Entrepreneurship Cluster",
     },
     {
       slug: "stem",
@@ -31,8 +31,8 @@ const navProgramsBySchool: Record<
     },
     {
       slug: "humss",
-      title: "HUMSS",
-      text: "Humanities and Social Sciences",
+      title: "HUMSS / ASSH",
+      text: "Arts, Social Sciences and Humanities Cluster",
     },
   ],
   sabm: [

@@ -2,13 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import {
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
 import { APPLY_URL } from "@/lib/site";
@@ -98,6 +92,7 @@ function BrandMark({
   return (
     <Link
       href="/"
+      prefetch={true}
       onClick={onClick}
       className="flex min-w-0 shrink items-center text-navy"
       aria-label="National University Clark home"
@@ -105,8 +100,8 @@ function BrandMark({
       <Image
         src="/nu-clark-logo.png"
         alt="NU Clark"
-        width={1122}
-        height={260}
+        width={380}
+        height={88}
         priority
         className={compact ? "h-8 w-auto" : "h-9 w-auto sm:h-11"}
       />
@@ -216,7 +211,10 @@ function MobileMenu({
                   className="flex w-full items-center justify-between gap-3 py-4 text-left text-[1.05rem] font-semibold text-navy transition-colors active:bg-mist"
                 >
                   <span className="min-w-0">{s.title}</span>
-                  <Icon d="M5 12h14M13 6l6 6-6 6" className="shrink-0 text-royal" />
+                  <Icon
+                    d="M5 12h14M13 6l6 6-6 6"
+                    className="shrink-0 text-royal"
+                  />
                 </button>
               </li>
             ))}
@@ -247,9 +245,7 @@ function MobileMenu({
                     <Link
                       href={l.href}
                       onClick={onClose}
-                      aria-current={
-                        currentPath === l.href ? "page" : undefined
-                      }
+                      aria-current={currentPath === l.href ? "page" : undefined}
                       className={className}
                     >
                       {l.label}
@@ -308,9 +304,7 @@ function MobileMenu({
                   )}
                   {g.items.length > 0 && (
                     <ul
-                      className={
-                        g.title ? "mt-1 space-y-1 pl-3" : "space-y-1"
-                      }
+                      className={g.title ? "mt-1 space-y-1 pl-3" : "space-y-1"}
                     >
                       {g.items.map((it) => (
                         <li key={it.label}>
