@@ -14,6 +14,7 @@ import {
   sanitizeCmsMetadata,
   sanitizePlainText,
 } from "@/lib/security/sanitize";
+import { snapshotEntryRevision } from "@/lib/cms/revisions";
 import { createClient } from "@/lib/supabase/server";
 import type { CmsEntry, Database, Json } from "@/lib/supabase/database.types";
 
@@ -152,6 +153,18 @@ export async function updateCmsEntry(
   }
 
   const supabase = await createClient();
+
+  const { data: existing, error: existingError } = await supabase
+    .from("cms_entries")
+    .select("*")
+    .eq("id", safeId)
+    .maybeSingle();
+  if (existingError) throw existingError;
+  if (!existing) throw new AuthError("Not found", 404);
+
+  // Revision history: snapshot current state before applying edits.
+  await snapshotEntryRevision(existing as CmsEntry, session.userId);
+
   const patch: Database["public"]["Tables"]["cms_entries"]["Update"] = {
     updated_by: session.userId,
   };

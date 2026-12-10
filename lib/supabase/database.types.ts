@@ -225,6 +225,36 @@ export type Database = {
         };
         Relationships: [];
       };
+      cms_revisions: {
+        Row: {
+          id: string;
+          entry_id: string;
+          revision_number: number;
+          snapshot: Json;
+          note: string | null;
+          created_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          entry_id: string;
+          revision_number: number;
+          snapshot?: Json;
+          note?: string | null;
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          entry_id?: string;
+          revision_number?: number;
+          snapshot?: Json;
+          note?: string | null;
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       cms_comments: {
         Row: {
           id: string;

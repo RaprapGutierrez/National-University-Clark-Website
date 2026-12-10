@@ -90,8 +90,10 @@ Operational checklist:
 
 ## Staff features
 
-- Edit existing stories (news, events, research, pages), categories, inline photo upload, preview, schedule publish, archive
+- Editor desk (UML): create/edit (save draft), SEO metadata, preview, publish + schedule, unpublish, delete (confirm), upload media + alt text, categories & tags, revision history + restore
 - Moderate visitor comments; Administrators manage Editors and site settings
 - Page text updates (text + optional image blocks on chosen campus pages)
 - Account password change + forgot-password email
 - Home desk: recent activity + production readiness checklist
+
+Also run `supabase/migrations/20261210230000_editor_revisions_seo.sql` for revision history.

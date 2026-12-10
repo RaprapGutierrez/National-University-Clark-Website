@@ -156,7 +156,7 @@ export function MediaManager() {
         </div>
 
         <label className={`${labelClass} mt-5`}>
-          Short description (for accessibility)
+          Add alt text (optional, recommended)
           <input
             placeholder="Example: Students at the campus lobby"
             value={alt}
@@ -164,6 +164,10 @@ export function MediaManager() {
             className={fieldClass}
           />
         </label>
+        <p className="mt-1 text-sm text-slate">
+          Alt text helps screen readers and search. You can also edit it after
+          upload on each photo card.
+        </p>
 
         <div className="mt-5 flex flex-wrap gap-3">
           <button
@@ -252,8 +256,40 @@ export function MediaManager() {
                   </div>
                   <div className="space-y-2 p-4">
                     <p className="truncate text-sm font-extrabold text-navy">
-                      {item.alt || item.filename}
+                      {item.filename}
                     </p>
+                    <label className="block text-xs font-bold text-navy">
+                      Alt text
+                      <input
+                        defaultValue={item.alt || ""}
+                        key={`${item.id}-${item.alt || ""}`}
+                        className={`${fieldClass} mt-1`}
+                        placeholder="Describe the photo"
+                        onBlur={(e) => {
+                          const next = e.target.value.trim();
+                          if (next === (item.alt || "")) return;
+                          startTransition(async () => {
+                            const res = await adminFetch(
+                              `/api/media/${item.id}`,
+                              {
+                                method: "PATCH",
+                                headers: {
+                                  "Content-Type": "application/json",
+                                },
+                                body: JSON.stringify({ alt: next || null }),
+                              },
+                            );
+                            if (!res.ok) {
+                              const data = await res.json();
+                              setError(data.error || "Could not update alt");
+                              return;
+                            }
+                            setInfo("Alt text saved.");
+                            await load();
+                          });
+                        }}
+                      />
+                    </label>
                     <div className="flex flex-wrap gap-2">
                       <button
                         type="button"
@@ -270,7 +306,13 @@ export function MediaManager() {
                       <button
                         type="button"
                         onClick={() => {
-                          if (!confirm(`Delete this photo?`)) return;
+                          if (
+                            !confirm(
+                              "Confirm deletion of this photo? This cannot be undone.",
+                            )
+                          ) {
+                            return;
+                          }
                           startTransition(async () => {
                             const res = await adminFetch(`/api/media/${item.id}`, {
                               method: "DELETE",

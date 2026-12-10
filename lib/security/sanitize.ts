@@ -140,6 +140,16 @@ function sanitizeMetadata(meta: unknown): Record<string, unknown> {
   if (typeof src.path === "string" && src.path.startsWith("/")) {
     out.path = src.path.replace(/[^\w\-/#?&=.]+/g, "").slice(0, 200);
   }
+  // SEO metadata (extends Create / Edit content)
+  if (typeof src.seoTitle === "string") {
+    out.seoTitle = sanitizePlainText(src.seoTitle, 120);
+  }
+  if (typeof src.seoDescription === "string") {
+    out.seoDescription = sanitizePlainText(src.seoDescription, 320);
+  }
+  if (typeof src.seoKeywords === "string") {
+    out.seoKeywords = sanitizePlainText(src.seoKeywords, 200);
+  }
   return out;
 }
 
@@ -149,6 +159,20 @@ export function sanitizeCmsBody(body: unknown): unknown {
   const out: Record<string, unknown> = {};
 
   if (typeof src.tag === "string") out.tag = sanitizePlainText(src.tag, 80);
+  if (Array.isArray(src.tags)) {
+    out.tags = src.tags
+      .filter((t): t is string => typeof t === "string")
+      .map((t) => sanitizePlainText(t, 40))
+      .filter(Boolean)
+      .slice(0, 12);
+  }
+  if (Array.isArray(src.hashtags)) {
+    out.hashtags = src.hashtags
+      .filter((t): t is string => typeof t === "string")
+      .map((t) => sanitizePlainText(t, 40))
+      .filter(Boolean)
+      .slice(0, 12);
+  }
   if (typeof src.date === "string") out.date = sanitizePlainText(src.date, 80);
   if (typeof src.dateRaw === "string") {
     out.dateRaw = sanitizePlainText(src.dateRaw, 32);

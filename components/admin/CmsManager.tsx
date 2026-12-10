@@ -7,6 +7,7 @@ import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { publicPathForEntry } from "@/lib/cms/paths";
 import type { CmsEntry, CmsStatus } from "@/lib/cms/types";
 import { sections } from "@/lib/site";
+import { RevisionsPanel } from "@/components/admin/RevisionsPanel";
 import {
   AdminAlert,
   AdminPanel,
@@ -31,6 +32,8 @@ type FriendlyKind = "news" | "event" | "research" | "page";
 type CategoryOption = { id: string; name: string; slug: string };
 type StoryBody = {
   tag?: string;
+  tags?: string[];
+  hashtags?: string[];
   date?: string;
   dateRaw?: string;
   venue?: string;
@@ -217,7 +220,14 @@ export function CmsManager() {
   const [categories, setCategories] = useState<CategoryOption[]>([]);
   const [categoryId, setCategoryId] = useState<string>("");
   const [category, setCategory] = useState("Campus");
+  const [tagsText, setTagsText] = useState("");
   const [coverMediaId, setCoverMediaId] = useState<string | null>(null);
+  const [imageAlt, setImageAlt] = useState("");
+  const [seoTitle, setSeoTitle] = useState("");
+  const [seoDescription, setSeoDescription] = useState("");
+  const [seoKeywords, setSeoKeywords] = useState("");
+  const [showSeo, setShowSeo] = useState(false);
+  const [showHistory, setShowHistory] = useState(false);
   const [displayDate, setDisplayDate] = useState("");
   const [venue, setVenue] = useState("");
   const [startLocal, setStartLocal] = useState("");
@@ -325,7 +335,14 @@ export function CmsManager() {
     setSlug("");
     setCategory(categories[0]?.name ?? "Campus");
     setCategoryId(categories[0]?.id ?? "");
+    setTagsText("");
     setCoverMediaId(null);
+    setImageAlt("");
+    setSeoTitle("");
+    setSeoDescription("");
+    setSeoKeywords("");
+    setShowSeo(false);
+    setShowHistory(false);
     setDisplayDate("");
     setVenue("");
     setStartLocal("");
@@ -386,12 +403,20 @@ export function CmsManager() {
       setCategoryId(matched?.id ?? item.category_id ?? categories[0]?.id ?? "");
       if (matched) setCategory(matched.name);
       setCoverMediaId(item.cover_media_id);
+      const tagList =
+        body.tags?.length
+          ? body.tags
+          : body.hashtags?.length
+            ? body.hashtags
+            : [];
+      setTagsText(tagList.join(", "));
       setDisplayDate(body.dateRaw || "");
       setVenue(body.venue || "");
       setStartLocal(isoToLocalInput(body.start));
       setEndLocal(isoToLocalInput(body.end));
       setParagraphs((body.paragraphs ?? []).join("\n\n"));
       setImageUrl(body.images?.[0]?.src || "");
+      setImageAlt(body.images?.[0]?.alt || item.title);
       setGalleryUrls(
         (body.gallery ?? []).map((g) => g.src).filter(Boolean).join("\n"),
       );
@@ -399,6 +424,19 @@ export function CmsManager() {
       setLinkHref(body.links?.[0]?.href || "");
       setVideoUrl(body.video || "");
     }
+    const meta =
+      item.metadata && typeof item.metadata === "object"
+        ? (item.metadata as Record<string, unknown>)
+        : {};
+    setSeoTitle(typeof meta.seoTitle === "string" ? meta.seoTitle : "");
+    setSeoDescription(
+      typeof meta.seoDescription === "string" ? meta.seoDescription : "",
+    );
+    setSeoKeywords(
+      typeof meta.seoKeywords === "string" ? meta.seoKeywords : "",
+    );
+    setShowSeo(Boolean(meta.seoTitle || meta.seoDescription || meta.seoKeywords));
+    setShowHistory(false);
     if (
       item.status === "published" &&
       item.published_at &&
@@ -443,11 +481,16 @@ export function CmsManager() {
       };
     }
 
+    const tags = tagsText
+      .split(/[,#]+/)
+      .map((t) => t.trim())
+      .filter(Boolean);
+    const imageAltText = imageAlt.trim() || title.trim() || "Campus photo";
     const gallery = galleryUrls
       .split(/\n+/)
       .map((s) => s.trim())
       .filter(Boolean)
-      .map((src) => ({ src, alt: title }));
+      .map((src) => ({ src, alt: imageAltText }));
     const links =
       linkHref.trim() &&
       (linkHref.startsWith("https://") || linkHref.startsWith("/"))
@@ -456,6 +499,8 @@ export function CmsManager() {
 
     return {
       tag: category,
+      tags,
+      hashtags: tags,
       date: formatDisplayDate(displayDate) || undefined,
       dateRaw: displayDate || undefined,
       venue: kind === "event" ? venue || undefined : undefined,
@@ -463,7 +508,7 @@ export function CmsManager() {
       end: kind === "event" ? toIsoFromLocal(endLocal) : undefined,
       paragraphs: lines,
       images: imageUrl.trim()
-        ? [{ src: imageUrl.trim(), alt: title }]
+        ? [{ src: imageUrl.trim(), alt: imageAltText }]
         : undefined,
       gallery: gallery.length ? gallery : undefined,
       links,
@@ -500,7 +545,23 @@ export function CmsManager() {
       const entryType = kind === "page" ? "block_page" : kind;
       const entrySlug = kind === "page" ? pageKey : slug || title;
       const body = buildBody(lines);
-      const metadata = kind === "page" ? { contentKey: pageKey } : {};
+      const metadata =
+        kind === "page"
+          ? {
+              contentKey: pageKey,
+              ...(seoTitle.trim() ? { seoTitle: seoTitle.trim() } : {}),
+              ...(seoDescription.trim()
+                ? { seoDescription: seoDescription.trim() }
+                : {}),
+              ...(seoKeywords.trim() ? { seoKeywords: seoKeywords.trim() } : {}),
+            }
+          : {
+              ...(seoTitle.trim() ? { seoTitle: seoTitle.trim() } : {}),
+              ...(seoDescription.trim()
+                ? { seoDescription: seoDescription.trim() }
+                : {}),
+              ...(seoKeywords.trim() ? { seoKeywords: seoKeywords.trim() } : {}),
+            };
       const publishAt =
         mode === "schedule"
           ? toIsoFromLocal(scheduleLocal)
@@ -554,7 +615,7 @@ export function CmsManager() {
       const body = new FormData();
       body.set("file", file);
       body.set("folder", "uploads");
-      body.set("alt", title.trim() || file.name);
+      body.set("alt", imageAlt.trim() || title.trim() || file.name);
       const res = await adminFetch("/api/media", { method: "POST", body });
       const data = await res.json();
       if (!res.ok) {
@@ -563,6 +624,7 @@ export function CmsManager() {
       }
       setImageUrl(data.item.url);
       setCoverMediaId(data.item.id ?? null);
+      if (!imageAlt.trim() && data.item.alt) setImageAlt(data.item.alt);
       setInfo("Photo attached. Continue to review when you are ready.");
       await loadMediaPicks();
     });
@@ -594,24 +656,56 @@ export function CmsManager() {
               }
               text={
                 editingId
-                  ? "Change what you need, then save a draft or publish again."
-                  : "Four easy steps. You can save a draft anytime — nothing goes live until you publish."
+                  ? "Editing always includes Save draft. Use revision history to restore an earlier version."
+                  : "Four easy steps. Set SEO if you want, save a draft anytime — nothing goes live until you publish."
               }
             />
             {editingId ? (
-              <button
-                type="button"
-                className={secondaryBtnClass}
-                onClick={() => {
-                  resetForm();
-                  setInfo("Started a new post.");
-                  setCelebrate(false);
-                }}
-              >
-                Start new instead
-              </button>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  className={secondaryBtnClass}
+                  onClick={() => setShowHistory((v) => !v)}
+                >
+                  {showHistory ? "Hide history" : "Revision history"}
+                </button>
+                <button
+                  type="button"
+                  className={secondaryBtnClass}
+                  onClick={() => {
+                    resetForm();
+                    setInfo("Started a new post.");
+                    setCelebrate(false);
+                  }}
+                >
+                  Start new instead
+                </button>
+              </div>
             ) : null}
           </div>
+
+          {editingId && showHistory ? (
+            <div className="mb-6 rounded-3xl border border-line bg-mist/40 p-4 sm:p-5">
+              <p className="mb-3 text-[11px] font-extrabold uppercase tracking-[0.16em] text-royal">
+                Revision history
+              </p>
+              <RevisionsPanel
+                entryId={editingId}
+                onRestored={() => {
+                  startTransition(() => {
+                    load()
+                      .then(() =>
+                        adminFetch(`/api/cms/${editingId}`).then(async (res) => {
+                          const data = await res.json();
+                          if (res.ok && data.item) loadIntoForm(data.item);
+                        }),
+                      )
+                      .catch((e) => setError(e.message));
+                  });
+                }}
+              />
+            </div>
+          ) : null}
 
           <GuideSteps
             steps={WIZARD_STEPS}
@@ -775,6 +869,15 @@ export function CmsManager() {
                       </select>
                     </label>
                     <label className={labelClass}>
+                      Tags
+                      <input
+                        value={tagsText}
+                        onChange={(e) => setTagsText(e.target.value)}
+                        className={fieldClass}
+                        placeholder="scholarship, orientation (comma-separated)"
+                      />
+                    </label>
+                    <label className={labelClass}>
                       Date to show
                       <input
                         type="date"
@@ -785,6 +888,50 @@ export function CmsManager() {
                     </label>
                   </>
                 )}
+
+                <div className="sm:col-span-2">
+                  <button
+                    type="button"
+                    className="text-sm font-bold text-royal underline"
+                    onClick={() => setShowSeo((v) => !v)}
+                  >
+                    {showSeo
+                      ? "Hide SEO metadata"
+                      : "Set SEO metadata (optional)"}
+                  </button>
+                  {showSeo ? (
+                    <div className="mt-3 grid gap-4 sm:grid-cols-2">
+                      <label className={`${labelClass} sm:col-span-2`}>
+                        SEO title
+                        <input
+                          value={seoTitle}
+                          onChange={(e) => setSeoTitle(e.target.value)}
+                          className={fieldClass}
+                          placeholder={title || "Search result title"}
+                        />
+                      </label>
+                      <label className={`${labelClass} sm:col-span-2`}>
+                        SEO description
+                        <textarea
+                          value={seoDescription}
+                          onChange={(e) => setSeoDescription(e.target.value)}
+                          rows={2}
+                          className={fieldClass}
+                          placeholder="Short summary for search engines"
+                        />
+                      </label>
+                      <label className={`${labelClass} sm:col-span-2`}>
+                        SEO keywords
+                        <input
+                          value={seoKeywords}
+                          onChange={(e) => setSeoKeywords(e.target.value)}
+                          className={fieldClass}
+                          placeholder="nu clark, campus, admissions"
+                        />
+                      </label>
+                    </div>
+                  ) : null}
+                </div>
 
                 {kind === "event" ? (
                   <>
@@ -859,9 +1006,19 @@ export function CmsManager() {
           {wizardStep === 2 ? (
             <div className="admin-step-in" key="step-2">
               <CoachNote>
-                Photos are optional. Upload from your computer, or tap a recent
-                photo. Skip if you do not have one yet.
+                Photos are optional. Add alt text for accessibility, then upload
+                or pick a recent photo.
               </CoachNote>
+
+              <label className={`${labelClass} mb-4`}>
+                Alt text (describe the photo)
+                <input
+                  value={imageAlt}
+                  onChange={(e) => setImageAlt(e.target.value)}
+                  className={fieldClass}
+                  placeholder={title.trim() || "Students at the campus lobby"}
+                />
+              </label>
 
               <div className="rounded-3xl border-2 border-dashed border-navy/15 bg-mist/50 px-5 py-8 text-center">
                 <p className="text-base font-extrabold text-navy">
@@ -985,8 +1142,9 @@ export function CmsManager() {
           {wizardStep === 3 ? (
             <div className="admin-step-in" key="step-3">
               <CoachNote>
-                Check the summary. Save as draft if you are not ready, or
-                publish when it should appear on the website.
+                Preview the story, save a draft anytime, publish now, or open
+                schedule for a later publish. Unpublish and delete stay on the
+                library list below.
               </CoachNote>
 
               <div className="overflow-hidden rounded-3xl border border-line bg-gradient-to-br from-white via-mist/40 to-gold/10 shadow-sm">
@@ -1042,11 +1200,15 @@ export function CmsManager() {
                 onClick={() => setShowExtras((v) => !v)}
               >
                 {showExtras
-                  ? "Hide schedule and extras"
-                  : "Schedule later, or add link / gallery"}
+                  ? "Hide schedule publication & extras"
+                  : "Schedule publication, or add link / gallery"}
               </button>
               {showExtras ? (
                 <div className="mt-4 grid gap-5 sm:grid-cols-2">
+                  <p className="sm:col-span-2 text-sm text-slate">
+                    Scheduling extends Publish: pick a Philippine time below,
+                    then use Schedule publish.
+                  </p>
                   {kind !== "page" ? (
                     <>
                       <label className={`${labelClass} sm:col-span-2`}>
@@ -1113,12 +1275,19 @@ export function CmsManager() {
                   className={secondaryBtnClass}
                   onClick={() => setShowPreview(true)}
                 >
-                  Full preview
+                  Preview content
                 </button>
+                <Link
+                  href={previewPath}
+                  target="_blank"
+                  className={secondaryBtnClass}
+                >
+                  Open live path
+                </Link>
                 <button
                   type="button"
                   disabled={pending}
-                  className={secondaryBtnClass}
+                  className={editingId ? primaryBtnClass : secondaryBtnClass}
                   onClick={() => saveEntry("draft")}
                 >
                   {pending ? "Saving" : "Save draft"}
@@ -1197,6 +1366,20 @@ export function CmsManager() {
                 <p className="text-slate">No story text yet.</p>
               )}
             </div>
+            {(seoTitle || seoDescription) && (
+              <div className="mt-6 rounded-2xl border border-line bg-mist/50 p-4">
+                <p className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-royal">
+                  SEO preview
+                </p>
+                <p className="mt-2 text-base font-bold text-[#1a0dab]">
+                  {seoTitle || title || "Untitled"}
+                </p>
+                <p className="text-sm text-[#006621]">{previewPath}</p>
+                <p className="mt-1 text-sm text-slate">
+                  {seoDescription || previewLines[0] || "No description yet."}
+                </p>
+              </div>
+            )}
           </div>
         </div>
       ) : null}
@@ -1435,7 +1618,7 @@ export function CmsManager() {
                       onClick={() => {
                         if (
                           !confirm(
-                            `Delete "${item.title}"? This cannot be undone.`,
+                            `Confirm deletion of “${item.title}”? This permanently removes the story and cannot be undone.`,
                           )
                         ) {
                           return;
