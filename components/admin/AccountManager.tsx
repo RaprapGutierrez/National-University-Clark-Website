@@ -11,6 +11,7 @@ import {
   labelClass,
   primaryBtnClass,
 } from "@/components/admin/ui";
+import { PasswordInput } from "@/components/admin/PasswordInput";
 
 export function AccountManager({
   email,
@@ -75,11 +76,11 @@ export function AccountManager({
       >
         {!recovery ? (
           <label className={labelClass}>
-            Current password
-            <input
-              type="password"
+            <span id="account-current-label">Current password</span>
+            <PasswordInput
               required
               autoComplete="current-password"
+              aria-labelledby="account-current-label"
               value={currentPassword}
               onChange={(e) => setCurrentPassword(e.target.value)}
               className={fieldClass}
@@ -87,9 +88,9 @@ export function AccountManager({
           </label>
         ) : null}
         <label className={labelClass}>
-          New password (min 12 characters)
-          <input
-            type="password"
+          <span id="account-new-label">New password (min 12 characters)</span>
+          <PasswordInput
+            aria-labelledby="account-new-label"
             required
             minLength={12}
             autoComplete="new-password"
@@ -99,9 +100,9 @@ export function AccountManager({
           />
         </label>
         <label className={labelClass}>
-          Confirm new password
-          <input
-            type="password"
+          <span id="account-confirm-label">Confirm new password</span>
+          <PasswordInput
+            aria-labelledby="account-confirm-label"
             required
             minLength={12}
             autoComplete="new-password"
@@ -111,7 +112,11 @@ export function AccountManager({
           />
         </label>
         <button type="submit" disabled={pending} className={primaryBtnClass}>
-          {pending ? "Updating" : recovery ? "Save new password" : "Update password"}
+          {pending
+            ? "Updating"
+            : recovery
+              ? "Save new password"
+              : "Update password"}
         </button>
       </form>
 

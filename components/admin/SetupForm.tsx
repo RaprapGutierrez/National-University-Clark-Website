@@ -4,7 +4,13 @@ import { adminFetch } from "@/lib/admin/admin-fetch";
 import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { fieldClass, labelClass, primaryBtnClass, secondaryBtnClass } from "@/components/admin/ui";
+import {
+  fieldClass,
+  labelClass,
+  primaryBtnClass,
+  secondaryBtnClass,
+} from "@/components/admin/ui";
+import { PasswordInput } from "@/components/admin/PasswordInput";
 
 type SetupMode = "create" | "recover";
 
@@ -40,7 +46,8 @@ export function SetupForm() {
           return;
         }
         const canCreate = data.bootstrapOpen !== false;
-        const canRecover = data.recoverOpen === true || data.bootstrapOpen === false;
+        const canRecover =
+          data.recoverOpen === true || data.bootstrapOpen === false;
         setCreateAvailable(canCreate);
         setRecoverAvailable(canRecover);
         setMode(canCreate ? "create" : "recover");
@@ -111,11 +118,11 @@ export function SetupForm() {
       ) : null}
 
       <label className={labelClass}>
-        Setup secret
-        <input
-          type="password"
+        <span id="setup-secret-label">Setup secret</span>
+        <PasswordInput
           required
           autoComplete="off"
+          aria-labelledby="setup-secret-label"
           value={secret}
           onChange={(e) => setSecret(e.target.value)}
           className={fieldClass}
@@ -143,11 +150,13 @@ export function SetupForm() {
         />
       </label>
       <label className={labelClass}>
-        {mode === "recover" ? "New password" : "Password"}
-        <input
-          type="password"
+        <span id="setup-password-label">
+          {mode === "recover" ? "New password" : "Password"}
+        </span>
+        <PasswordInput
           required
           minLength={12}
+          aria-labelledby="setup-password-label"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           className={fieldClass}
@@ -182,7 +191,10 @@ export function SetupForm() {
       </button>
       <p className="text-center text-sm text-slate">
         Already set up?{" "}
-        <Link href="/admin/login" className="font-bold text-royal hover:underline">
+        <Link
+          href="/admin/login"
+          className="font-bold text-royal hover:underline"
+        >
           Sign in
         </Link>
       </p>
