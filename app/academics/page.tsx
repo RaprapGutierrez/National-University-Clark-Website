@@ -139,7 +139,7 @@ export default async function AcademicsPage() {
                 <Reveal delay={60}>
                   <figure className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-[#e8eef8] sm:aspect-[5/4]">
                     <Image
-                      src="/senior-high.jpg"
+                      src="/senior-high.png"
                       alt="Senior High learning at NU Clark"
                       fill
                       sizes="(min-width: 1024px) 45vw, 100vw"
