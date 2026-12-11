@@ -35,7 +35,11 @@ async function db(): Promise<any> {
 export function normalizePath(input: unknown): string {
   const raw = typeof input === "string" ? input.split(/[?#]/)[0].trim() : "";
   if (raw === SITE_SCOPE) return SITE_SCOPE;
-  if (!/^\/[A-Za-z0-9\-/]*$/.test(raw) || raw.includes("//") || raw.length > 120) {
+  if (
+    !/^\/[A-Za-z0-9\-/]*$/.test(raw) ||
+    raw.includes("//") ||
+    raw.length > 120
+  ) {
     throw new AuthError("Invalid page", 400);
   }
   const path = (raw.length > 1 ? raw.replace(/\/+$/, "") : raw).toLowerCase();
@@ -46,6 +50,10 @@ export function normalizePath(input: unknown): string {
     path.startsWith("/api/")
   ) {
     throw new AuthError("This page can’t be edited", 400);
+  }
+  // Schools and programs under /academics/ are edited in Programs, not here
+  if (path.startsWith("/academics/")) {
+    throw new AuthError("This page is edited in Programs", 400);
   }
   return path;
 }
@@ -66,20 +74,37 @@ function clean(input: unknown): PageOverrides {
   const out: PageOverrides = { texts: {}, images: {} };
 
   const texts = raw.texts && typeof raw.texts === "object" ? raw.texts : {};
-  for (const [k, v] of Object.entries(texts as Record<string, unknown>).slice(0, 400)) {
+  for (const [k, v] of Object.entries(texts as Record<string, unknown>).slice(
+    0,
+    400,
+  )) {
     if (typeof v !== "string") continue;
     const key = norm(k);
     // eslint-disable-next-line no-control-regex
-    const value = v.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 2000);
-    if (key && key.length <= 600 && value && value !== key) out.texts[key] = value;
+    const value = v
+      .replace(/[\u0000-\u001f\u007f]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 2000);
+    if (key && key.length <= 600 && value && value !== key)
+      out.texts[key] = value;
   }
 
   const images = raw.images && typeof raw.images === "object" ? raw.images : {};
-  for (const [k, v] of Object.entries(images as Record<string, unknown>).slice(0, 200)) {
+  for (const [k, v] of Object.entries(images as Record<string, unknown>).slice(
+    0,
+    200,
+  )) {
     if (typeof v !== "string") continue;
     const key = k.trim();
     const value = v.trim();
-    if (key && key.length <= 400 && value.length <= 400 && isSafeImage(value) && value !== key) {
+    if (
+      key &&
+      key.length <= 400 &&
+      value.length <= 400 &&
+      isSafeImage(value) &&
+      value !== key
+    ) {
       out.images[key] = value;
     }
   }
@@ -120,7 +145,9 @@ export async function readOverridesForEditor(path: string) {
   await requirePermission("cms.read");
   const [page, site] = await Promise.all([
     readOne(path),
-    path === SITE_SCOPE ? Promise.resolve(EMPTY_OVERRIDES) : readOne(SITE_SCOPE),
+    path === SITE_SCOPE
+      ? Promise.resolve(EMPTY_OVERRIDES)
+      : readOne(SITE_SCOPE),
   ]);
   return { page, site };
 }
@@ -131,13 +158,22 @@ export async function saveOverrides(path: string, input: unknown) {
   const supabase = await db();
   const key = keyFor(path);
 
-  if (Object.keys(value.texts).length === 0 && Object.keys(value.images).length === 0) {
-    const { error } = await supabase.from("site_content").delete().eq("key", key);
+  if (
+    Object.keys(value.texts).length === 0 &&
+    Object.keys(value.images).length === 0
+  ) {
+    const { error } = await supabase
+      .from("site_content")
+      .delete()
+      .eq("key", key);
     if (error) throw error;
   } else {
     const { error } = await supabase
       .from("site_content")
-      .upsert({ key, value, updated_by: session.userId }, { onConflict: "key" });
+      .upsert(
+        { key, value, updated_by: session.userId },
+        { onConflict: "key" },
+      );
     if (error) throw error;
   }
 

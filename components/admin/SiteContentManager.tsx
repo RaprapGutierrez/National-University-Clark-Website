@@ -92,6 +92,18 @@ const ONE_EDIT_SECTIONS = new Set(["research-researchers"]);
 const pathOf = (r: string) =>
   r.split(/[?#]/)[0].replace(/(.)\/+$/, "$1") || "/";
 
+/**
+ * Pages you can look at here but not edit, because they are edited somewhere
+ * else. The schools and programs under /academics/ are edited in Programs, so
+ * only the main /academics page can be edited in this editor.
+ */
+const VIEW_ONLY_PREFIXES = ["/academics/"];
+// A page that has its own section in SECTION_ROUTES stays editable
+const EDITABLE_PAGES = Object.values(SECTION_ROUTES).map((r) => pathOf(r));
+const isViewOnly = (p: string) =>
+  !EDITABLE_PAGES.includes(p) &&
+  VIEW_ONLY_PREFIXES.some((x) => p.startsWith(x));
+
 function navKeyFor(page: string): NavKey | null {
   const p = page.toLowerCase().replace(/[^a-z]/g, "");
   return NAV.find((n) => p.includes(n.key))?.key ?? null;
@@ -350,6 +362,37 @@ const TEXT_SKIP = new Set([
   "TITLE",
 ]);
 
+/** A program's name, short text and photo are edited in Programs, not here. */
+const PROGRAM_PAGE = /^\/academics\/[^/]+\/[^/]+/;
+type Locked = { texts: Set<string>; images: Set<string> };
+const NO_LOCK: Locked = { texts: new Set(), images: new Set() };
+
+function isProgramPart(el: Element, locked: Locked): boolean {
+  const a = el.closest("a[href]") as HTMLAnchorElement | null;
+  if (a) {
+    try {
+      if (PROGRAM_PAGE.test(new URL(a.href, el.ownerDocument.baseURI).pathname))
+        return true;
+    } catch {
+      /* ignore */
+    }
+  }
+  if (el.tagName === "IMG") {
+    return locked.images.has(
+      imagePath(
+        el.getAttribute("data-cms-orig-src") ?? el.getAttribute("src") ?? "",
+      ),
+    );
+  }
+  const own = norm(
+    Array.from(el.childNodes)
+      .filter((n) => n.nodeType === 3)
+      .map((n) => n.textContent ?? "")
+      .join(" "),
+  );
+  return own.length > 0 && locked.texts.has(own);
+}
+
 /** The words a text node had before the editor changed them. */
 const ORIG_TEXT = new WeakMap<Node, string>();
 
@@ -498,6 +541,7 @@ export function SiteContentManager() {
   const [navKey, setNavKey] = useState<NavKey>(NAV[0].key);
   const [route, setRoute] = useState<string>(NAV[0].path);
   const navItem = NAV.find((n) => n.key === navKey)!;
+  const viewOnly = isViewOnly(pathOf(route));
 
   const [data, setData] = useState<Data>({});
   const [loading, setLoading] = useState(false);
@@ -527,6 +571,7 @@ export function SiteContentManager() {
   const [freeValue, setFreeValue] = useState("");
   const snapshotRef = useRef<Data>({});
 
+  const [locked, setLocked] = useState<Locked>(NO_LOCK);
   const [ov, setOv] = useState<OvState>(NO_OV);
   const ovRef = useRef(ov);
   ovRef.current = ov;
@@ -545,6 +590,8 @@ export function SiteContentManager() {
     const here = pathOf(route);
     const pinned = SITE_SECTIONS.filter((s) => sectionRoute(s) === here);
     if (pinned.length > 0) return pinned;
+    // Schools and programs are view only, so no section is picked up there
+    if (isViewOnly(here)) return [];
     return SITE_SECTIONS.filter((s) => detected?.includes(s.id));
   }, [detected, route]);
   const sectionsOfNav = useMemo(
@@ -580,6 +627,7 @@ export function SiteContentManager() {
 
   const anyCustomized = sectionsOnRoute.some((s) => data[s.id]?.customized);
   const pageChanged =
+    !viewOnly &&
     Object.keys(ov.page.texts).length + Object.keys(ov.page.images).length > 0;
 
   /* ---- navigation ---- */
@@ -655,6 +703,41 @@ export function SiteContentManager() {
       cancelled = true;
     };
   }, [route, reloadKey]);
+
+  /* ---- program names and photos are edited in Programs, so they stay locked ---- */
+
+  const onAcademicsMain = pathOf(route) === "/academics";
+  useEffect(() => {
+    if (!onAcademicsMain) {
+      setLocked(NO_LOCK);
+      return;
+    }
+    let cancelled = false;
+    adminFetch("/api/admin/programs")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (cancelled || !json?.programs) return;
+        const texts = new Set<string>();
+        const images = new Set<string>();
+        for (const list of Object.values(
+          json.programs as Record<
+            string,
+            { title?: string; text?: string; image?: string }[]
+          >,
+        )) {
+          for (const p of list) {
+            if (p.title) texts.add(norm(p.title));
+            if (p.text) texts.add(norm(p.text));
+            if (p.image) images.add(imagePath(p.image));
+          }
+        }
+        setLocked({ texts, images });
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [onAcademicsMain]);
 
   /* ---- media library ---- */
 
@@ -782,7 +865,10 @@ export function SiteContentManager() {
           }
         }
         // Any other word or photo: "edit anything"
-        if (el.hasAttribute("data-cms-free")) {
+        if (
+          el.hasAttribute("data-cms-free") &&
+          !isViewOnly(pathOf(routeRef.current))
+        ) {
           if (e.ctrlKey || e.metaKey) break; // Ctrl + click follows a link
           const t = freeTargetFor(doc, el, e.clientX, e.clientY, ovRef.current);
           if (t) {
@@ -815,7 +901,13 @@ export function SiteContentManager() {
 
       // 3. Something that cannot be changed here.
       if (t && (t.tagName === "IMG" || hasOwnText(t))) {
-        hintRef.current("This part can’t be edited here.");
+        hintRef.current(
+          isViewOnly(pathOf(routeRef.current))
+            ? "View only. Schools and programs are edited in Programs."
+            : pathOf(routeRef.current) === "/academics"
+              ? "Programs are edited in the Programs page."
+              : "This part can’t be edited here.",
+        );
       }
     }
 
@@ -904,7 +996,7 @@ export function SiteContentManager() {
     frameDoc
       .querySelectorAll("[data-cms-free]")
       .forEach((el) => el.removeAttribute("data-cms-free"));
-    if (loading || detected === null) return;
+    if (loading || detected === null || viewOnly) return;
 
     const skip = new Set([
       "SCRIPT",
@@ -918,11 +1010,23 @@ export function SiteContentManager() {
       if (skip.has(el.tagName) || el.hasAttribute("data-cms-hit")) return;
       if (el.closest("[data-cms-post], [data-cms-blocks]")) return;
       if (!scopeOf(el)) return;
+      if (onAcademicsMain && isProgramPart(el, locked)) return;
       if (el.tagName === "IMG" || hasOwnText(el)) {
         el.setAttribute("data-cms-free", "");
       }
     });
-  }, [frameDoc, data, sectionsOnRoute, loading, target, detected, ov]);
+  }, [
+    frameDoc,
+    data,
+    sectionsOnRoute,
+    loading,
+    target,
+    detected,
+    ov,
+    viewOnly,
+    onAcademicsMain,
+    locked,
+  ]);
 
   /* ---- save / cancel / reset ---- */
 
@@ -1190,12 +1294,39 @@ export function SiteContentManager() {
             <p className="mt-1 text-sm text-slate">
               {blocked
                 ? "The live view could not be shown."
-                : loading || detected === null
-                  ? "Loading…"
-                  : anyCustomized || pageChanged
-                    ? "This page has your own changes."
-                    : "This page still shows the original text and photos."}
+                : viewOnly
+                  ? "This page is for viewing only."
+                  : loading || detected === null
+                    ? "Loading…"
+                    : anyCustomized || pageChanged
+                      ? "This page has your own changes."
+                      : "This page still shows the original text and photos."}
             </p>
+            {onAcademicsMain && !blocked ? (
+              <p className="mt-2 text-sm text-slate">
+                Program names, photos and details are edited in{" "}
+                <Link
+                  href="/admin/programs"
+                  className="font-semibold text-royal underline"
+                >
+                  Programs
+                </Link>
+                , so they are not clickable here.
+              </p>
+            ) : null}
+            {viewOnly && !blocked ? (
+              <p className="mt-2 text-sm text-slate">
+                Schools and programs are edited in{" "}
+                <Link
+                  href="/admin/programs"
+                  className="font-semibold text-royal underline"
+                >
+                  Programs
+                </Link>
+                . Only the main Academics page is edited here. You can still
+                click links to look around.
+              </p>
+            ) : null}
             {blocked ? (
               <p className="mt-2 text-sm text-slate">
                 The site’s security settings don’t allow it to be shown inside
@@ -1282,6 +1413,10 @@ export function SiteContentManager() {
             <span className="truncate">Live view · {route}</span>
             {hint ? (
               <span className="ml-auto font-semibold text-royal">{hint}</span>
+            ) : viewOnly ? (
+              <span className="ml-auto hidden sm:inline">
+                View only · click a link to open that page
+              </span>
             ) : (
               <span className="ml-auto hidden sm:inline">
                 Click any dotted text or photo to edit it · Ctrl + click opens a
