@@ -1259,6 +1259,9 @@ export function SiteContentManager() {
               {n.label}
             </button>
           ))}
+          <Link href="/admin/menu" className={secondaryBtnClass}>
+            Menu
+          </Link>
         </nav>
 
         {subPages.length > 1 ? (

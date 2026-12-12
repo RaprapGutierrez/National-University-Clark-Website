@@ -3,14 +3,18 @@
 import Link from "next/link";
 import Navbar from "@/components/Navbar";
 import { ScrollHeader } from "@/components/about/ScrollHeader";
-import { utilityNavLinks } from "@/lib/nav-menu";
+import { defaultMenu, type ResolvedMenu } from "@/lib/nav-menu";
 
 const linkClass =
   "inline-block py-1 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold";
 
 const frame = "mx-auto max-w-6xl px-4 sm:px-5";
 
-export default function SiteHeader() {
+export default function SiteHeader({
+  menu = defaultMenu,
+}: {
+  menu?: ResolvedMenu;
+}) {
   return (
     <ScrollHeader>
       {/* Utility links — desktop only (also in mobile hamburger) */}
@@ -21,7 +25,7 @@ export default function SiteHeader() {
         <ul
           className={`${frame} flex min-h-11 flex-wrap items-center justify-end gap-x-6 py-2 text-sm font-semibold`}
         >
-          {utilityNavLinks.map(({ href, label }) => (
+          {menu.utility.map(({ href, label }) => (
             <li key={label}>
               {href.startsWith("/") ? (
                 <Link href={href} className={linkClass}>
@@ -40,7 +44,7 @@ export default function SiteHeader() {
       {/* Mobile: flat white bar like nu.edu.ph. Desktop: navy band with pill nav. */}
       <div className="border-b border-line bg-white lg:border-0 lg:bg-navy lg:py-3 lg:pt-5 lg:text-white">
         <div className="lg:mx-auto lg:max-w-6xl lg:px-5 lg:[&>nav]:mt-0">
-          <Navbar />
+          <Navbar menu={menu} />
         </div>
       </div>
     </ScrollHeader>

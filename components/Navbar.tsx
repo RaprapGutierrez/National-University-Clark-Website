@@ -6,17 +6,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
 import { APPLY_URL } from "@/lib/site";
-import {
-  columnsBySlug,
-  extraNavLinks,
-  navSections,
-  utilityNavLinks,
-  type NavGroup,
-} from "@/lib/nav-menu";
-
-const menu = navSections;
-const extraLinks = extraNavLinks;
-const utilityLinks = utilityNavLinks;
+import { defaultMenu, type NavGroup, type ResolvedMenu } from "@/lib/nav-menu";
 
 const APPLY_PILL =
   "inline-flex items-center justify-center rounded-full bg-gold px-4 py-2 text-sm font-bold text-navy transition active:scale-[0.98] hover:bg-[#ffd84a]";
@@ -135,23 +125,26 @@ function MobileMenu({
   open,
   panel,
   currentPath,
+  data,
   onClose,
   onSelectPanel,
 }: {
   open: boolean;
   panel: string | null;
   currentPath?: string;
+  data: ResolvedMenu;
   onClose: () => void;
   onSelectPanel: (slug: string | null) => void;
 }) {
   const titleId = useId();
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
+  const menu = data.main;
+  const extraLinks = data.extra;
+  const utilityLinks = data.utility;
   const activeSection = menu.find((s) => s.slug === panel);
   const groups: NavGroup[] = activeSection
-    ? columnsBySlug[activeSection.slug]
-        .flat()
-        .filter((g) => g.title || g.items.length > 0)
+    ? activeSection.columns.flat().filter((g) => g.title || g.items.length > 0)
     : [];
 
   useEffect(() => {
@@ -273,13 +266,13 @@ function MobileMenu({
                 Back
               </button>
               <Link
-                href={`/${activeSection.slug}`}
+                href={activeSection.href}
                 onClick={onClose}
                 className="mb-2 block border-b border-line pb-4 text-xl font-extrabold text-navy"
               >
                 {activeSection.title}
               </Link>
-              {activeSection.slug === "about" && (
+              {activeSection.href === "/about" && (
                 <Link
                   href="/about"
                   onClick={onClose}
@@ -363,9 +356,13 @@ function MobileMenu({
 
 export default function Navbar({
   currentPath: currentPathProp,
+  menu: menuData = defaultMenu,
 }: {
   currentPath?: string;
+  menu?: ResolvedMenu;
 }) {
+  const menu = menuData.main;
+  const extraLinks = menuData.extra;
   const pathname = usePathname();
   const currentPath = currentPathProp ?? pathname;
   const [mounted, setMounted] = useState(false);
@@ -444,9 +441,9 @@ export default function Navbar({
           <ul className="hidden flex-1 items-center justify-evenly lg:flex">
             {menu.map((s) => {
               const isOpen = active === s.slug;
-              const href = `/${s.slug}`;
+              const href = s.href;
               const isCurrent = pathMatches(currentPath, href);
-              const cols = columnsBySlug[s.slug];
+              const cols = s.columns;
               return (
                 <li
                   key={s.slug}
@@ -475,7 +472,7 @@ export default function Navbar({
                     className={desktopLinkClass(isCurrent)}
                   >
                     {s.title}
-                    <Chevron open={isOpen} />
+                    {cols.length > 0 && <Chevron open={isOpen} />}
                   </Link>
 
                   <div
@@ -485,7 +482,7 @@ export default function Navbar({
                         : "invisible pointer-events-none opacity-0"
                     }`}
                   >
-                    {isOpen && (
+                    {isOpen && cols.length > 0 && (
                       <div className="max-h-[calc(100vh-140px)] overflow-y-auto rounded-2xl border border-line bg-[#f4f5fc] p-6 shadow-xl">
                         <div
                           className="grid"
@@ -627,6 +624,7 @@ export default function Navbar({
       {mounted &&
         createPortal(
           <MobileMenu
+            data={menuData}
             open={visible}
             panel={panel}
             currentPath={currentPath}

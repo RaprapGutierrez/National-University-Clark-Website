@@ -2,8 +2,10 @@ import type { Metadata, Viewport } from "next";
 import { Figtree } from "next/font/google";
 import "./globals.css";
 import Footer from "@/components/Footer";
+import PageOverrides from "@/components/PageOverrides";
 import { PathAwareChrome } from "@/components/PathAwareChrome";
 import TopLoader from "@/components/TopLoader";
+import { getSiteMenu } from "@/lib/cms/site-menu";
 
 const figtree = Figtree({
   subsets: ["latin"],
@@ -56,16 +58,21 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const menu = await getSiteMenu();
+
   return (
     <html lang="en">
       <body className={`${figtree.variable} ${figtree.className} antialiased`}>
         <TopLoader />
-        <PathAwareChrome footer={<Footer />}>{children}</PathAwareChrome>
+        <PageOverrides />
+        <PathAwareChrome footer={<Footer />} menu={menu}>
+          {children}
+        </PathAwareChrome>
       </body>
     </html>
   );

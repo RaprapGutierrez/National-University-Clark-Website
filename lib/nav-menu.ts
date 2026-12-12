@@ -131,3 +131,128 @@ function buildColumns(s: Section): NavGroup[][] {
 export const columnsBySlug: Record<string, NavGroup[][]> = Object.fromEntries(
   navSections.map((s) => [s.slug, buildColumns(s)]),
 );
+
+/* -------------------------------------------------------------------------- */
+/*  The menu staff can edit in /admin/menu                                     */
+/* -------------------------------------------------------------------------- */
+
+export type MenuLink = { label: string; href: string };
+export type MenuEntry = { label: string; href: string; sub: string };
+export type MenuGroupEdit = { title: string; href: string; items: MenuEntry[] };
+export type MenuMain = { title: string; href: string; groups: MenuGroupEdit[] };
+export type EditableMenu = {
+  main: MenuMain[];
+  extra: MenuLink[];
+  utility: MenuLink[];
+};
+
+/** What the Navbar draws. */
+export type ResolvedMenu = {
+  main: { slug: string; title: string; href: string; columns: NavGroup[][] }[];
+  extra: MenuLink[];
+  utility: MenuLink[];
+};
+
+/** The menu written in this file. It is used until staff save their own. */
+export const defaultMenu: ResolvedMenu = {
+  main: navSections.map((s) => ({
+    slug: s.slug,
+    title: s.title,
+    href: `/${s.slug}`,
+    columns: columnsBySlug[s.slug],
+  })),
+  extra: extraNavLinks.map(({ label, href }) => ({ label, href })),
+  utility: utilityNavLinks.map(({ label, href }) => ({ label, href })),
+};
+
+const toEntry = (i: NavItem): MenuEntry => ({
+  label: i.label,
+  href: i.href,
+  sub: i.sub ?? "",
+});
+
+/** The same menu in the shape the editor shows. */
+export function defaultEditableMenu(): EditableMenu {
+  return {
+    main: navSections.map((s) => {
+      const flat = columnsBySlug[s.slug].flat();
+      // groups with a heading go back to the order of the pages
+      const order = s.pages.map((p) => `/${s.slug}/${p.slug}`);
+      const titled = flat
+        .filter((g) => g.title)
+        .sort(
+          (a, b) => order.indexOf(a.href ?? "") - order.indexOf(b.href ?? ""),
+        );
+      const plain = flat.filter((g) => !g.title).flatMap((g) => g.items);
+
+      const groups: MenuGroupEdit[] = [];
+      if (plain.length > 0) {
+        groups.push({ title: "", href: "", items: plain.map(toEntry) });
+      }
+      titled.forEach((g) =>
+        groups.push({
+          title: g.title ?? "",
+          href: g.href ?? "",
+          items: g.items.map(toEntry),
+        }),
+      );
+      return { title: s.title, href: `/${s.slug}`, groups };
+    }),
+    extra: extraNavLinks.map(({ label, href }) => ({ label, href })),
+    utility: utilityNavLinks.map(({ label, href }) => ({ label, href })),
+  };
+}
+
+function columnsFor(m: MenuMain): NavGroup[][] {
+  const groups: NavGroup[] = m.groups
+    .map((g) => ({
+      title: g.title || undefined,
+      href: g.title ? g.href || m.href : undefined,
+      items: g.items
+        .filter((i) => i.label && i.href)
+        .map((i) => ({
+          label: i.label,
+          href: i.href,
+          sub: i.sub || undefined,
+        })),
+    }))
+    .filter((g) => g.title || g.items.length > 0);
+
+  if (groups.length === 0) return [];
+
+  // A plain list is split in two columns
+  if (groups.every((g) => !g.title)) {
+    const items = groups.flatMap((g) => g.items);
+    const half = Math.ceil(items.length / 2);
+    return [
+      [{ items: items.slice(0, half) }],
+      [{ items: items.slice(half) }],
+    ].filter((c) => c[0].items.length > 0);
+  }
+
+  // Groups with headings are shared between up to three columns
+  const cols: NavGroup[][] = [[], [], []];
+  const sizes = [0, 0, 0];
+  groups.forEach((g) => {
+    const i = sizes.indexOf(Math.min(...sizes));
+    cols[i].push(g);
+    sizes[i] += g.items.length + 2;
+  });
+  return cols.filter((c) => c.length > 0);
+}
+
+/** Turns the saved menu into what the Navbar draws. */
+export function resolveMenu(menu: EditableMenu): ResolvedMenu {
+  return {
+    main: menu.main
+      .filter((m) => m.title && m.href)
+      .map((m, i) => ({
+        slug: `item-${i}`,
+        title: m.title,
+        href: m.href,
+        columns: columnsFor(m),
+      })),
+    extra: menu.extra.filter((l) => l.label && l.href),
+    utility: menu.utility.filter((l) => l.label && l.href),
+  };
+}

@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import SiteHeader from "@/components/SiteHeader";
+import type { ResolvedMenu } from "@/lib/nav-menu";
 
 /**
  * Header/footer visibility must follow the client pathname.
@@ -11,9 +12,11 @@ import SiteHeader from "@/components/SiteHeader";
 export function PathAwareChrome({
   children,
   footer,
+  menu,
 }: {
   children: React.ReactNode;
   footer: React.ReactNode;
+  menu?: ResolvedMenu;
 }) {
   const pathname = usePathname();
   const hideChrome =
@@ -21,7 +24,7 @@ export function PathAwareChrome({
 
   return (
     <>
-      {!hideChrome ? <SiteHeader /> : null}
+      {!hideChrome ? <SiteHeader menu={menu} /> : null}
       {children}
       {!hideChrome ? footer : null}
     </>
