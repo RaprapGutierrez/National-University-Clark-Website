@@ -4,8 +4,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { adminFetch } from "@/lib/admin/admin-fetch";
-import { PostEditModal } from "@/components/admin/PostEditModal";
 import { BlocksEditModal } from "@/components/admin/BlocksEditModal";
+import { PostEditModal } from "@/components/admin/PostEditModal";
 import { sections as siteSections } from "@/lib/site";
 import {
   SITE_SECTIONS,
@@ -346,6 +346,7 @@ const FRAME_CSS = `
   [data-cms-free]:hover{outline:2px solid #ea580c;outline-offset:3px;background-color:rgba(234,88,12,.10)}
   [data-cms-post],[data-cms-blocks]{outline:2px dashed rgba(22,163,74,.55);outline-offset:4px;cursor:pointer !important;transition:outline-color .12s}
   [data-cms-post]:hover,[data-cms-blocks]:hover{outline:3px solid #16a34a;outline-offset:5px}
+  [data-site-header]{cursor:default}
 `;
 
 /* -------------------------------------------------------------------------- */
@@ -452,9 +453,11 @@ function applyOverridesToFrame(doc: Document, ov: OvState) {
   });
 }
 
-/** Header and footer are the same on every page; the rest belongs to this page only. */
+/** The footer is the same on every page; the rest belongs to this page only. */
 function scopeOf(el: Element): Scope | null {
-  if (el.closest("[data-site-header], footer")) return "site";
+  // The menu bar is edited in Menu, not here
+  if (el.closest("[data-site-header]")) return null;
+  if (el.closest("footer")) return "site";
   if (el.closest("main")) return "page";
   return null;
 }
@@ -537,6 +540,34 @@ function freeTargetFor(
 /*  Main component                                                             */
 /* -------------------------------------------------------------------------- */
 
+type Toast = {
+  tone: "success" | "info" | "error";
+  text: string;
+  href?: string;
+  label?: string;
+};
+
+const STEPS = [
+  { title: "Pick a page", text: "Choose Home, About, Admission and so on." },
+  {
+    title: "Click what you want to change",
+    text: "Click any highlighted text or photo on the page.",
+  },
+  {
+    title: "Change it and save",
+    text: "A window opens. Change it, then press Save.",
+  },
+];
+
+const LEGEND = [
+  { swatch: "border-blue-600 bg-blue-600/15", label: "Ready-made section" },
+  {
+    swatch: "border-orange-600 bg-orange-600/15",
+    label: "Other text or photo",
+  },
+  { swatch: "border-green-600 bg-green-600/15", label: "Whole post or group" },
+];
+
 export function SiteContentManager() {
   const [navKey, setNavKey] = useState<NavKey>(NAV[0].key);
   const [route, setRoute] = useState<string>(NAV[0].path);
@@ -547,8 +578,7 @@ export function SiteContentManager() {
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const [info, setInfo] = useState("");
-  const [hint, setHint] = useState("");
+  const [toast, setToast] = useState<Toast | null>(null);
   const [media, setMedia] = useState<MediaPick[]>([]);
 
   const [device, setDevice] = useState<"desktop" | "mobile">("desktop");
@@ -579,7 +609,6 @@ export function SiteContentManager() {
   const dataRef = useRef(data);
   dataRef.current = data;
   const hitsRef = useRef<Hit[]>([]);
-  const hintTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   /* ---- which sections are on the page being previewed ---- */
 
@@ -630,6 +659,21 @@ export function SiteContentManager() {
     !viewOnly &&
     Object.keys(ov.page.texts).length + Object.keys(ov.page.images).length > 0;
 
+  /* ---- messages ---- */
+
+  function notify(t: Toast) {
+    setToast(t);
+  }
+  const notifyRef = useRef(notify);
+  notifyRef.current = notify;
+
+  useEffect(() => {
+    if (!toast) return;
+    const ms = toast.href || toast.tone === "error" ? 9000 : 4500;
+    const id = setTimeout(() => setToast(null), ms);
+    return () => clearTimeout(id);
+  }, [toast]);
+
   /* ---- navigation ---- */
 
   function goTo(path: string) {
@@ -637,18 +681,11 @@ export function SiteContentManager() {
     setRoute(p);
     const k = navKeyForPath(p);
     if (k) setNavKey(k);
-    setError("");
-    setInfo("");
+    setToast(null);
   }
 
   function pickNav(key: NavKey) {
     goTo(NAV.find((n) => n.key === key)!.path);
-  }
-
-  function showHint(text: string) {
-    setHint(text);
-    if (hintTimer.current) clearTimeout(hintTimer.current);
-    hintTimer.current = setTimeout(() => setHint(""), 3500);
   }
 
   /* ---- how wide the preview area is ---- */
@@ -668,14 +705,17 @@ export function SiteContentManager() {
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
-    setError("");
     fetchAllSections()
       .then((all) => {
         if (!cancelled) setData(all);
       })
       .catch((e) => {
         if (!cancelled)
-          setError(e instanceof Error ? e.message : "Could not load.");
+          notifyRef.current({
+            tone: "error",
+            text:
+              e instanceof Error ? e.message : "Could not load the sections.",
+          });
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -765,13 +805,11 @@ export function SiteContentManager() {
         [sectionId]: { ...cur, values: { ...cur.values, [id]: value } },
       };
     });
-    setInfo("");
   }
 
   function openModal(t: EditTarget) {
     snapshotRef.current = dataRef.current;
     setError("");
-    setInfo("");
     if (isFree(t)) setFreeValue(t.current);
     setTarget(t);
   }
@@ -782,8 +820,6 @@ export function SiteContentManager() {
   openRef.current = openModal;
   const goToRef = useRef(goTo);
   goToRef.current = goTo;
-  const hintRef = useRef(showHint);
-  hintRef.current = showHint;
   const routeRef = useRef(route);
   routeRef.current = route;
 
@@ -818,9 +854,10 @@ export function SiteContentManager() {
       // Nothing inside the preview should navigate or submit on its own.
       e.preventDefault();
       e.stopPropagation();
+      const t = e.target as Element | null;
 
       // 0. A whole post (event or news): one click opens the post's own form.
-      const postEl = (e.target as Element | null)?.closest?.("[data-cms-post]");
+      const postEl = t?.closest?.("[data-cms-post]");
       if (postEl && !(e.ctrlKey || e.metaKey)) {
         const [kind, ...rest] = (
           postEl.getAttribute("data-cms-post") ?? ""
@@ -836,9 +873,7 @@ export function SiteContentManager() {
       }
 
       // 0b. A group of page sections (text + photos): one click opens them together.
-      const blocksEl = (e.target as Element | null)?.closest?.(
-        "[data-cms-blocks]",
-      );
+      const blocksEl = t?.closest?.("[data-cms-blocks]");
       if (blocksEl && !(e.ctrlKey || e.metaKey)) {
         const m = /^(.+):(\d+)-(\d+)$/.exec(
           blocksEl.getAttribute("data-cms-blocks") ?? "",
@@ -853,34 +888,50 @@ export function SiteContentManager() {
         }
       }
 
-      // 1. Editable thing under the cursor (works even through overlays).
-      for (const el of doc.elementsFromPoint(e.clientX, e.clientY)) {
-        if (el.tagName === "HTML" || el.tagName === "BODY") continue;
-        const idx = el.getAttribute("data-cms-hit");
-        if (idx !== null) {
-          const hit = hitsRef.current[Number(idx)];
-          if (hit) {
-            openRef.current(hit.entry.open);
-            return;
+      // The menu bar is the same on every page, so it is edited in Menu.
+      const inMenuBar = Boolean(t?.closest?.("[data-site-header]"));
+      if (inMenuBar) {
+        notifyRef.current({
+          tone: "info",
+          text: "The menu bar is edited in Menu, not on the page.",
+          href: "/admin/menu",
+          label: "Open Menu",
+        });
+      } else {
+        // 1. Editable thing under the cursor (works even through overlays).
+        for (const el of doc.elementsFromPoint(e.clientX, e.clientY)) {
+          if (el.tagName === "HTML" || el.tagName === "BODY") continue;
+          const idx = el.getAttribute("data-cms-hit");
+          if (idx !== null) {
+            const hit = hitsRef.current[Number(idx)];
+            if (hit) {
+              openRef.current(hit.entry.open);
+              return;
+            }
           }
-        }
-        // Any other word or photo: "edit anything"
-        if (
-          el.hasAttribute("data-cms-free") &&
-          !isViewOnly(pathOf(routeRef.current))
-        ) {
-          if (e.ctrlKey || e.metaKey) break; // Ctrl + click follows a link
-          const t = freeTargetFor(doc, el, e.clientX, e.clientY, ovRef.current);
-          if (t) {
-            openRef.current(t);
-            return;
+          // Any other word or photo: "edit anything"
+          if (
+            el.hasAttribute("data-cms-free") &&
+            !isViewOnly(pathOf(routeRef.current))
+          ) {
+            if (e.ctrlKey || e.metaKey) break; // Ctrl + click follows a link
+            const free = freeTargetFor(
+              doc,
+              el,
+              e.clientX,
+              e.clientY,
+              ovRef.current,
+            );
+            if (free) {
+              openRef.current(free);
+              return;
+            }
           }
+          if (hasOwnText(el)) break;
         }
-        if (hasOwnText(el)) break;
       }
 
-      // 2. Internal link (Ctrl + click) → show that page in the preview.
-      const t = e.target as Element | null;
+      // 2. Internal link → show that page in the preview.
       const a = t?.closest?.("a[href]") as HTMLAnchorElement | null;
       if (a) {
         try {
@@ -900,13 +951,19 @@ export function SiteContentManager() {
       }
 
       // 3. Something that cannot be changed here.
-      if (t && (t.tagName === "IMG" || hasOwnText(t))) {
-        hintRef.current(
-          isViewOnly(pathOf(routeRef.current))
-            ? "View only. Schools and programs are edited in Programs."
-            : pathOf(routeRef.current) === "/academics"
-              ? "Programs are edited in the Programs page."
-              : "This part can’t be edited here.",
+      if (!inMenuBar && t && (t.tagName === "IMG" || hasOwnText(t))) {
+        const here = pathOf(routeRef.current);
+        notifyRef.current(
+          isViewOnly(here) || here === "/academics"
+            ? {
+                tone: "info",
+                text: isViewOnly(here)
+                  ? "This page is view only. Schools and programs are edited in Programs."
+                  : "Programs are edited in Programs, not here.",
+                href: "/admin/programs",
+                label: "Open Programs",
+              }
+            : { tone: "info", text: "This part can’t be edited here." },
         );
       }
     }
@@ -946,6 +1003,7 @@ export function SiteContentManager() {
 
     frameDoc.body.querySelectorAll("*").forEach((el) => {
       if (skip.has(el.tagName)) return;
+      if (el.closest("[data-site-header]")) return; // the menu bar is edited in Menu
       let entry: Entry | undefined;
 
       if (el.tagName === "IMG") {
@@ -1009,7 +1067,7 @@ export function SiteContentManager() {
     frameDoc.body.querySelectorAll("*").forEach((el) => {
       if (skip.has(el.tagName) || el.hasAttribute("data-cms-hit")) return;
       if (el.closest("[data-cms-post], [data-cms-blocks]")) return;
-      if (!scopeOf(el)) return;
+      if (!scopeOf(el)) return; // the menu bar and anything outside the page
       if (onAcademicsMain && isProgramPart(el, locked)) return;
       if (el.tagName === "IMG" || hasOwnText(el)) {
         el.setAttribute("data-cms-free", "");
@@ -1090,7 +1148,6 @@ export function SiteContentManager() {
 
     setSaving(true);
     setError("");
-    setInfo("");
     try {
       const res = await adminFetch("/api/admin/page-overrides", {
         method: "PUT",
@@ -1102,11 +1159,15 @@ export function SiteContentManager() {
         throw new Error(json.error || "Could not save. Please try again.");
       const saved: Ov = { texts: json.texts ?? {}, images: json.images ?? {} };
       setOv((prev) => ({ ...prev, [scope]: saved }));
-      setInfo(
-        scope === "site"
-          ? "Saved. This is on every page of the website."
-          : "Saved. The website shows your change within a minute.",
-      );
+      notify({
+        tone: "success",
+        text:
+          scope === "site"
+            ? "Saved. This is on every page of the website."
+            : useOriginal
+              ? "Back to the original."
+              : "Saved. The website shows your change within a minute.",
+      });
       setTarget(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not save.");
@@ -1139,7 +1200,6 @@ export function SiteContentManager() {
 
     setSaving(true);
     setError("");
-    setInfo("");
     try {
       const savedMap: Record<string, Values> = {};
       let structural = false;
@@ -1150,11 +1210,12 @@ export function SiteContentManager() {
           structural = true;
       }
       patchPreview(savedMap, target);
-      setInfo(
-        structural
-          ? "Saved. Added or removed photos show on the live view within a minute. Press Refresh preview to check."
-          : "Saved. The website shows your changes within a minute.",
-      );
+      notify({
+        tone: "success",
+        text: structural
+          ? "Saved. Added or removed photos show after you press Refresh."
+          : "Saved. The website shows your change within a minute.",
+      });
       setTarget(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not save.");
@@ -1166,6 +1227,7 @@ export function SiteContentManager() {
   function cancelModal() {
     setData(snapshotRef.current);
     setTarget(null);
+    setError("");
   }
 
   async function resetPage() {
@@ -1174,13 +1236,13 @@ export function SiteContentManager() {
       .map((s) => s.id);
     if (ids.length === 0 && !pageChanged) return;
     if (
-      !window.confirm("Go back to the original text and photos for this page?")
+      !window.confirm(
+        "Go back to the original text and photos for this page? Your changes on this page will be removed.",
+      )
     )
       return;
 
     setSaving(true);
-    setError("");
-    setInfo("");
     try {
       const next: Data = {};
       for (const id of ids) {
@@ -1200,24 +1262,60 @@ export function SiteContentManager() {
         setOv((prev) => ({ ...prev, page: EMPTY_OV }));
       }
       setData((d) => ({ ...d, ...next }));
-      setInfo("Back to the original text and photos.");
+      notify({
+        tone: "success",
+        text: "Back to the original text and photos.",
+      });
       setReloadKey((k) => k + 1);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not reset.");
+      notify({
+        tone: "error",
+        text: e instanceof Error ? e.message : "Could not reset.",
+      });
     } finally {
       setSaving(false);
     }
   }
 
-  // Close the modal with Escape.
+  /* ---- the edit window: unsaved changes, Escape, Ctrl + S ---- */
+
+  const dirtyModal = target
+    ? isFree(target)
+      ? freeValue.trim() !== target.current.trim()
+      : JSON.stringify(data) !== JSON.stringify(snapshotRef.current)
+    : false;
+
+  function requestClose() {
+    if (
+      dirtyModal &&
+      !window.confirm(
+        "You have changes that are not saved yet. Close without saving?",
+      )
+    )
+      return;
+    cancelModal();
+  }
+
+  const actionsRef = useRef({ close: requestClose, save: () => {} });
+  actionsRef.current = {
+    close: requestClose,
+    save: () => {
+      if (dirtyModal && !saving) void saveFromModal();
+    },
+  };
+
   useEffect(() => {
     if (!target) return;
     function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") cancelModal();
+      if (e.key === "Escape") {
+        actionsRef.current.close();
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        actionsRef.current.save();
+      }
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [target]);
 
   /* ---- render ---- */
@@ -1238,35 +1336,77 @@ export function SiteContentManager() {
           : ov[target.scope].images[target.key]) !== undefined
       : false;
 
+  const status = blocked
+    ? { text: "Could not be shown", tone: "bg-red-50 text-red-700" }
+    : viewOnly
+      ? { text: "View only", tone: "bg-mist text-slate" }
+      : loading || detected === null
+        ? { text: "Loading…", tone: "bg-mist text-slate" }
+        : anyCustomized || pageChanged
+          ? { text: "You changed this page", tone: "bg-royal/10 text-royal" }
+          : { text: "Original", tone: "bg-mist text-slate" };
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
+      {/* ---------- Title, steps and page buttons ---------- */}
       <AdminPanel className="admin-fade">
         <AdminPanelTitle
-          kicker="Website editor"
+          kicker="Website"
           title="Website Editor"
-          text="Pick a page, then click any text or photo on it to change it. Blue dotted parts are ready-made sections; orange dotted parts are everything else. Both can be edited."
+          text="Change the words and photos of your website. Pick a page, click what you want to change, and save."
         />
 
-        <nav aria-label="Website pages" className="mt-4 flex flex-wrap gap-2">
-          {NAV.map((n) => (
-            <button
-              key={n.key}
-              type="button"
-              onClick={() => pickNav(n.key)}
-              aria-current={n.key === navKey ? "page" : undefined}
-              className={n.key === navKey ? primaryBtnClass : secondaryBtnClass}
+        <ol className="mt-5 grid gap-3 sm:grid-cols-3">
+          {STEPS.map((s, i) => (
+            <li
+              key={s.title}
+              className="flex items-start gap-3 rounded-2xl border border-line bg-mist/60 p-4"
             >
-              {n.label}
-            </button>
+              <span className="grid size-8 shrink-0 place-items-center rounded-full bg-navy text-sm font-extrabold text-gold">
+                {i + 1}
+              </span>
+              <div>
+                <p className="font-extrabold text-navy">{s.title}</p>
+                <p className="mt-0.5 text-sm text-slate">{s.text}</p>
+              </div>
+            </li>
           ))}
-          <Link href="/admin/menu" className={secondaryBtnClass}>
-            Menu
-          </Link>
-        </nav>
+        </ol>
+
+        <div className="mt-6">
+          <p className="text-xs font-bold uppercase tracking-[0.14em] text-royal">
+            Pages
+          </p>
+          <nav
+            aria-label="Website pages"
+            className="mt-2 flex flex-wrap items-center gap-2"
+          >
+            {NAV.map((n) => (
+              <button
+                key={n.key}
+                type="button"
+                onClick={() => pickNav(n.key)}
+                aria-current={n.key === navKey ? "page" : undefined}
+                className={
+                  n.key === navKey ? primaryBtnClass : secondaryBtnClass
+                }
+              >
+                {n.label}
+              </button>
+            ))}
+            <span
+              aria-hidden="true"
+              className="mx-1 hidden h-7 w-px bg-line sm:block"
+            />
+            <Link href="/admin/menu" className={secondaryBtnClass}>
+              ☰ Menu bar
+            </Link>
+          </nav>
+        </div>
 
         {subPages.length > 1 ? (
           <div className="mt-4 border-t border-line pt-4">
-            <p className="text-sm font-semibold text-navy">
+            <p className="text-xs font-bold uppercase tracking-[0.14em] text-royal">
               {navItem.label} pages
             </p>
             <div className="mt-2 flex flex-wrap gap-2">
@@ -1290,178 +1430,278 @@ export function SiteContentManager() {
         ) : null}
       </AdminPanel>
 
-      <AdminPanel className="admin-fade-delay">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0">
-            <p className="text-base font-extrabold text-navy">{pageTitle}</p>
-            <p className="mt-1 text-sm text-slate">
-              {blocked
-                ? "The live view could not be shown."
-                : viewOnly
-                  ? "This page is for viewing only."
-                  : loading || detected === null
-                    ? "Loading…"
-                    : anyCustomized || pageChanged
-                      ? "This page has your own changes."
-                      : "This page still shows the original text and photos."}
-            </p>
-            {onAcademicsMain && !blocked ? (
-              <p className="mt-2 text-sm text-slate">
-                Program names, photos and details are edited in{" "}
-                <Link
-                  href="/admin/programs"
-                  className="font-semibold text-royal underline"
-                >
-                  Programs
-                </Link>
-                , so they are not clickable here.
+      {/* ---------- The page ---------- */}
+      <section className="rounded-3xl border border-line bg-white shadow-sm">
+        <div className="sticky top-2 z-20 rounded-t-3xl border-b border-line bg-white/95 px-4 py-3 backdrop-blur sm:px-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
+              <p className="min-w-0 truncate text-base font-extrabold text-navy">
+                {navItem.label}
+                <span className="px-1.5 font-semibold text-slate">›</span>
+                {pageTitle}
               </p>
-            ) : null}
-            {viewOnly && !blocked ? (
-              <p className="mt-2 text-sm text-slate">
-                Schools and programs are edited in{" "}
-                <Link
-                  href="/admin/programs"
-                  className="font-semibold text-royal underline"
-                >
-                  Programs
-                </Link>
-                . Only the main Academics page is edited here. You can still
-                click links to look around.
-              </p>
-            ) : null}
-            {blocked ? (
-              <p className="mt-2 text-sm text-slate">
-                The site’s security settings don’t allow it to be shown inside
-                this editor. Ask the developer to allow the site to be framed by
-                itself: set <code>X-Frame-Options</code> to{" "}
-                <code>SAMEORIGIN</code> and <code>frame-ancestors</code> to{" "}
-                <code>&apos;self&apos;</code>.
-              </p>
-            ) : null}
-            {!loading && !blocked && navKey === "news" ? (
-              <p className="mt-2 text-sm text-slate">
-                To write or change a news story, open{" "}
-                <Link
-                  href="/admin/cms"
-                  className="font-semibold text-royal underline"
-                >
-                  Stories
-                </Link>
-                .
-              </p>
-            ) : null}
-          </div>
+              <span
+                className={`rounded-full px-3 py-1 text-xs font-bold ${status.tone}`}
+              >
+                {status.text}
+              </span>
+            </div>
 
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              className={
-                device === "desktop" ? primaryBtnClass : secondaryBtnClass
-              }
-              onClick={() => setDevice("desktop")}
-            >
-              Computer
-            </button>
-            <button
-              type="button"
-              className={
-                device === "mobile" ? primaryBtnClass : secondaryBtnClass
-              }
-              onClick={() => setDevice("mobile")}
-            >
-              Phone
-            </button>
-            <button
-              type="button"
-              className={secondaryBtnClass}
-              onClick={() => setReloadKey((k) => k + 1)}
-            >
-              Refresh preview
-            </button>
-            {sectionsOnRoute.length > 0 ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="flex overflow-hidden rounded-full border border-line text-xs font-bold">
+                {(["desktop", "mobile"] as const).map((d) => (
+                  <button
+                    key={d}
+                    type="button"
+                    onClick={() => setDevice(d)}
+                    aria-pressed={device === d}
+                    className={`px-3 py-1.5 ${
+                      device === d
+                        ? "bg-navy text-white"
+                        : "bg-white text-navy hover:bg-mist"
+                    }`}
+                  >
+                    {d === "desktop" ? "Computer" : "Phone"}
+                  </button>
+                ))}
+              </div>
               <button
                 type="button"
                 className={secondaryBtnClass}
-                onClick={() => openModal({ kind: "page" })}
-                disabled={loading}
+                onClick={() => setReloadKey((k) => k + 1)}
               >
-                Edit all section text on this page
+                ↻ Refresh
               </button>
-            ) : null}
-            {anyCustomized || pageChanged ? (
-              <button
-                type="button"
-                className={dangerBtnClass}
-                onClick={resetPage}
-                disabled={saving}
+              <a
+                href={route}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={secondaryBtnClass}
               >
-                Use original text
-              </button>
-            ) : null}
+                Open live page ↗
+              </a>
+              {anyCustomized || pageChanged ? (
+                <button
+                  type="button"
+                  className={dangerBtnClass}
+                  onClick={resetPage}
+                  disabled={saving}
+                >
+                  Undo my changes
+                </button>
+              ) : null}
+            </div>
           </div>
-        </div>
 
-        {error && !target ? <AdminAlert>{error}</AdminAlert> : null}
-        {info && !target ? (
-          <AdminAlert tone="success">{info}</AdminAlert>
-        ) : null}
-
-        <div className="mt-4 overflow-hidden rounded-2xl border border-line bg-mist/50 p-2 sm:p-3">
-          <div className="mb-2 flex items-center gap-2 px-1 text-xs text-slate">
-            <span
-              className="inline-block h-2.5 w-2.5 rounded-full bg-gold"
-              aria-hidden
-            />
-            <span className="truncate">Live view · {route}</span>
-            {hint ? (
-              <span className="ml-auto font-semibold text-royal">{hint}</span>
-            ) : viewOnly ? (
-              <span className="ml-auto hidden sm:inline">
-                View only · click a link to open that page
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-slate">
+            {viewOnly ? (
+              <span className="font-semibold text-navy">
+                This page is for looking at. Click a link to open that page.
               </span>
             ) : (
-              <span className="ml-auto hidden sm:inline">
-                Click any dotted text or photo to edit it · Ctrl + click opens a
-                link
-              </span>
+              <>
+                <span className="font-semibold text-navy">
+                  Click a highlighted part:
+                </span>
+                {LEGEND.map((l) => (
+                  <span
+                    key={l.label}
+                    className="inline-flex items-center gap-1.5"
+                  >
+                    <span
+                      className={`inline-block size-3 rounded border border-dashed ${l.swatch}`}
+                    />
+                    {l.label}
+                  </span>
+                ))}
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="inline-block size-3 rounded border border-dashed border-slate-400 bg-slate-400/20" />
+                  Menu bar and programs: edited in{" "}
+                  <Link
+                    href="/admin/menu"
+                    className="font-bold text-royal underline"
+                  >
+                    Menu
+                  </Link>{" "}
+                  and{" "}
+                  <Link
+                    href="/admin/programs"
+                    className="font-bold text-royal underline"
+                  >
+                    Programs
+                  </Link>
+                </span>
+              </>
             )}
           </div>
+        </div>
 
-          <div
-            ref={wrapRef}
-            style={{ height: "70vh" }}
-            className={`mx-auto overflow-hidden rounded-xl transition-[max-width] duration-200 ${
-              device === "mobile" ? "max-w-[390px]" : "max-w-full"
-            }`}
-          >
-            <iframe
-              key={`${route}-${reloadKey}`}
-              ref={frameRef}
-              src={`${route}?nu-edit=1`}
-              title={`Live view of ${pageTitle}`}
-              style={{
-                width: device === "desktop" ? DESKTOP_WIDTH : "100%",
-                height: `calc(70vh / ${frameScale})`,
-                transform: `scale(${frameScale})`,
-                transformOrigin: "top left",
-              }}
-              className="max-w-none rounded-xl border border-line bg-white"
-              onLoad={() => {
-                let doc: Document | null = null;
-                try {
-                  doc = frameRef.current?.contentDocument ?? null;
-                } catch {
-                  doc = null;
-                }
-                setFrameDoc(doc);
-                setBlocked(!doc);
-              }}
-            />
+        <div className="space-y-3 p-3 sm:p-4">
+          {sectionsOnRoute.length > 0 ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-bold uppercase tracking-[0.14em] text-royal">
+                Parts of this page
+              </span>
+              {sectionsOnRoute.map((s) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() =>
+                    openModal({ kind: "section", sectionId: s.id })
+                  }
+                  disabled={loading}
+                  title={s.help}
+                  className="rounded-full border border-line bg-mist px-3 py-1 text-xs font-bold text-navy transition hover:border-gold hover:bg-gold/20 disabled:opacity-50"
+                >
+                  ✎ {s.title}
+                </button>
+              ))}
+              {sectionsOnRoute.length > 1 ? (
+                <button
+                  type="button"
+                  onClick={() => openModal({ kind: "page" })}
+                  disabled={loading}
+                  className="rounded-full px-3 py-1 text-xs font-bold text-royal underline-offset-4 hover:underline"
+                >
+                  Edit all together
+                </button>
+              ) : null}
+            </div>
+          ) : null}
+
+          {onAcademicsMain && !blocked ? (
+            <p className="rounded-2xl bg-mist px-4 py-3 text-sm text-slate">
+              Program names, photos and details are edited in{" "}
+              <Link
+                href="/admin/programs"
+                className="font-semibold text-royal underline"
+              >
+                Programs
+              </Link>
+              , so they can’t be clicked here.
+            </p>
+          ) : null}
+          {viewOnly && !blocked ? (
+            <p className="rounded-2xl bg-mist px-4 py-3 text-sm text-slate">
+              Schools and programs are edited in{" "}
+              <Link
+                href="/admin/programs"
+                className="font-semibold text-royal underline"
+              >
+                Programs
+              </Link>
+              . Only the main Academics page is edited here.
+            </p>
+          ) : null}
+          {!blocked && navKey === "news" ? (
+            <p className="rounded-2xl bg-mist px-4 py-3 text-sm text-slate">
+              To write or change a news story, open{" "}
+              <Link
+                href="/admin/cms"
+                className="font-semibold text-royal underline"
+              >
+                Stories
+              </Link>
+              .
+            </p>
+          ) : null}
+          {blocked ? (
+            <p className="rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-700">
+              The site’s security settings don’t allow it to be shown inside
+              this editor. Ask the developer to allow the site to be framed by
+              itself: set <code>X-Frame-Options</code> to{" "}
+              <code>SAMEORIGIN</code> and <code>frame-ancestors</code> to{" "}
+              <code>&apos;self&apos;</code>.
+            </p>
+          ) : null}
+
+          {/* browser window */}
+          <div className="overflow-hidden rounded-2xl border border-line bg-mist/50">
+            <div className="flex items-center gap-3 border-b border-line bg-white px-3 py-2">
+              <span aria-hidden="true" className="flex gap-1.5">
+                <i className="size-2.5 rounded-full bg-red-300" />
+                <i className="size-2.5 rounded-full bg-amber-300" />
+                <i className="size-2.5 rounded-full bg-emerald-300" />
+              </span>
+              <span className="min-w-0 flex-1 truncate rounded-full bg-mist px-3 py-1 text-center text-xs text-slate">
+                {route}
+              </span>
+            </div>
+
+            <div className="p-2 sm:p-3">
+              <div
+                ref={wrapRef}
+                style={{ height: "70vh" }}
+                className={`relative mx-auto overflow-hidden rounded-xl transition-[max-width] duration-200 ${
+                  device === "mobile" ? "max-w-[390px]" : "max-w-full"
+                }`}
+              >
+                {!frameDoc && !blocked ? (
+                  <div className="absolute inset-0 z-10 grid place-items-center bg-white/80 text-sm font-semibold text-slate">
+                    Loading the page…
+                  </div>
+                ) : null}
+                <iframe
+                  key={`${route}-${reloadKey}`}
+                  ref={frameRef}
+                  src={`${route}?nu-edit=1`}
+                  title={`Live view of ${pageTitle}`}
+                  style={{
+                    width: device === "desktop" ? DESKTOP_WIDTH : "100%",
+                    height: `calc(70vh / ${frameScale})`,
+                    transform: `scale(${frameScale})`,
+                    transformOrigin: "top left",
+                  }}
+                  className="max-w-none rounded-xl border border-line bg-white"
+                  onLoad={() => {
+                    let doc: Document | null = null;
+                    try {
+                      doc = frameRef.current?.contentDocument ?? null;
+                    } catch {
+                      doc = null;
+                    }
+                    setFrameDoc(doc);
+                    setBlocked(!doc);
+                  }}
+                />
+              </div>
+            </div>
           </div>
         </div>
-      </AdminPanel>
+      </section>
 
+      {/* ---------- Message ---------- */}
+      {toast ? (
+        <div
+          role="status"
+          className={`fixed bottom-5 left-1/2 z-[110] flex max-w-[92vw] -translate-x-1/2 items-center gap-3 rounded-2xl px-4 py-3 text-sm font-semibold text-white shadow-2xl ${
+            toast.tone === "error" ? "bg-red-700" : "bg-navy"
+          }`}
+        >
+          <span>
+            {toast.tone === "success" ? "✓ " : ""}
+            {toast.text}
+          </span>
+          {toast.href ? (
+            <Link
+              href={toast.href}
+              className="shrink-0 rounded-full bg-gold px-3 py-1 text-xs font-extrabold text-navy"
+            >
+              {toast.label}
+            </Link>
+          ) : null}
+          <button
+            type="button"
+            onClick={() => setToast(null)}
+            aria-label="Close"
+            className="shrink-0 text-white/70 hover:text-white"
+          >
+            ✕
+          </button>
+        </div>
+      ) : null}
+
+      {/* ---------- The edit window ---------- */}
       {target ? (
         <div
           className="fixed inset-0 z-[100] grid place-items-center bg-navy/60 p-4"
@@ -1469,19 +1709,36 @@ export function SiteContentManager() {
           aria-modal="true"
           aria-label="Edit website"
           onMouseDown={(e) => {
-            if (e.target === e.currentTarget) cancelModal();
+            if (e.target === e.currentTarget) requestClose();
           }}
         >
-          <div className="flex max-h-[88vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl bg-white shadow-2xl">
-            <div className="border-b border-line px-6 py-4">
-              <p className="text-lg font-extrabold text-navy">
-                {modalTitle(target, sectionsOnRoute, pageTitle)}
-              </p>
-              <p className="mt-0.5 text-sm text-slate">
-                {isFree(target)
-                  ? "Change it, then save. The website shows your change on this page."
-                  : "Change the words or photos, then save. Leave a box empty to keep the original text."}
-              </p>
+          <div className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl bg-white shadow-2xl">
+            <div className="flex items-start justify-between gap-4 border-b border-line px-6 py-4">
+              <div className="min-w-0">
+                <p className="text-xs font-bold uppercase tracking-[0.14em] text-royal">
+                  {isFree(target)
+                    ? target.scope === "site"
+                      ? "Footer · every page"
+                      : "This page"
+                    : "Section"}
+                </p>
+                <p className="mt-0.5 text-lg font-extrabold text-navy">
+                  {modalTitle(target, sectionsOnRoute, pageTitle)}
+                </p>
+                <p className="mt-0.5 text-sm text-slate">
+                  {isFree(target)
+                    ? "Change it, then press Save. The website shows your change on this page."
+                    : "Change the words or photos, then press Save. Leave a box empty to keep the original text."}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={requestClose}
+                aria-label="Close"
+                className={secondaryBtnClass}
+              >
+                ✕
+              </button>
             </div>
 
             <div className="flex-1 space-y-6 overflow-y-auto px-6 py-5">
@@ -1507,11 +1764,11 @@ export function SiteContentManager() {
               )}
             </div>
 
-            <div className="flex flex-wrap items-center justify-end gap-3 border-t border-line px-6 py-4">
+            <div className="flex flex-wrap items-center gap-3 border-t border-line px-6 py-4">
               {isFree(target) && freeHasChange ? (
                 <button
                   type="button"
-                  className={`${dangerBtnClass} mr-auto`}
+                  className={dangerBtnClass}
                   onClick={() => saveFree(true)}
                   disabled={saving}
                 >
@@ -1520,10 +1777,23 @@ export function SiteContentManager() {
                     : "Use original photo"}
                 </button>
               ) : null}
+              <p className="min-w-0 flex-1 text-sm" aria-live="polite">
+                {saving ? (
+                  <span className="text-slate">Saving…</span>
+                ) : dirtyModal ? (
+                  <span className="font-semibold text-navy">
+                    You have changes that are not saved.
+                  </span>
+                ) : (
+                  <span className="text-slate">
+                    Change something to save it.
+                  </span>
+                )}
+              </p>
               <button
                 type="button"
                 className={secondaryBtnClass}
-                onClick={cancelModal}
+                onClick={requestClose}
                 disabled={saving}
               >
                 Cancel
@@ -1532,9 +1802,9 @@ export function SiteContentManager() {
                 type="button"
                 className={primaryBtnClass}
                 onClick={saveFromModal}
-                disabled={saving}
+                disabled={saving || !dirtyModal}
               >
-                {saving ? "Saving…" : "Save changes"}
+                {saving ? "Saving…" : "Save"}
               </button>
             </div>
           </div>
@@ -1549,7 +1819,10 @@ export function SiteContentManager() {
           onClose={() => setPostTarget(null)}
           onSaved={() => {
             setPostTarget(null);
-            setInfo("Saved. The post is updated on the website.");
+            notify({
+              tone: "success",
+              text: "Saved. The post is updated on the website.",
+            });
             setReloadKey((k) => k + 1);
           }}
         />
@@ -1564,7 +1837,10 @@ export function SiteContentManager() {
           onClose={() => setBlocksTarget(null)}
           onSaved={() => {
             setBlocksTarget(null);
-            setInfo("Saved. The section is updated on the website.");
+            notify({
+              tone: "success",
+              text: "Saved. The section is updated on the website.",
+            });
             setReloadKey((k) => k + 1);
           }}
         />
