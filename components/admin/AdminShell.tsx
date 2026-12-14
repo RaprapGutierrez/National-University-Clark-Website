@@ -17,6 +17,37 @@ export function AdminShell({
     .filter(Boolean)
     .join(" · ");
 
+  const roleLabel = session.isDeveloper
+    ? "Developer"
+    : session.isSuperadmin
+      ? "Administrator"
+      : "Editor";
+
+  // Shown at the bottom of the phone menu
+  const phoneFooter = (
+    <div className="space-y-4">
+      <div className="min-w-0">
+        <p className="truncate text-sm font-extrabold text-navy">
+          {session.email ?? "Staff"}
+        </p>
+        <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-royal">
+          {roleLabel}
+        </p>
+      </div>
+      <div className="flex flex-wrap items-center gap-3">
+        <a
+          href="/"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center justify-center rounded-full border border-navy/15 bg-white px-4 py-2 text-[11px] font-extrabold uppercase tracking-wider text-navy"
+        >
+          Live site ↗
+        </a>
+        <AdminSignOut />
+      </div>
+    </div>
+  );
+
   return (
     <div className="min-h-screen bg-mist text-navy">
       <div
@@ -61,7 +92,10 @@ export function AdminShell({
                 </span>
               </Link>
 
-              <AdminNav isAdministrator={session.isAdministrator} />
+              <AdminNav
+                isAdministrator={session.isAdministrator}
+                footer={phoneFooter}
+              />
 
               <div className="ml-auto flex items-center gap-2 sm:gap-3">
                 <div className="hidden text-right md:block">
@@ -80,11 +114,13 @@ export function AdminShell({
                   href="/"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="hidden rounded-full border border-navy/10 px-3.5 py-1.5 text-[11px] font-extrabold uppercase tracking-wider text-navy transition hover:bg-mist sm:inline-flex"
+                  className="hidden rounded-full border border-navy/10 px-3.5 py-1.5 text-[11px] font-extrabold uppercase tracking-wider text-navy transition hover:bg-mist md:inline-flex"
                 >
                   Live site
                 </a>
-                <AdminSignOut />
+                <div className="hidden md:block">
+                  <AdminSignOut />
+                </div>
               </div>
             </div>
           </div>
