@@ -3,6 +3,7 @@ import { Figtree } from "next/font/google";
 import "./globals.css";
 import Footer from "@/components/Footer";
 import PageOverrides from "@/components/PageOverrides";
+import SiteDesignRenderer from "@/components/SiteDesignRenderer";
 import { PathAwareChrome } from "@/components/PathAwareChrome";
 import TopLoader from "@/components/TopLoader";
 import { getSiteMenu } from "@/lib/cms/site-menu";
@@ -70,6 +71,7 @@ export default async function RootLayout({
       <body className={`${figtree.variable} ${figtree.className} antialiased`}>
         <TopLoader />
         <PageOverrides />
+        <SiteDesignRenderer />
         <PathAwareChrome footer={<Footer />} menu={menu}>
           {children}
         </PathAwareChrome>

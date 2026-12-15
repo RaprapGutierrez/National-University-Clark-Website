@@ -23,6 +23,7 @@ import {
   secondaryBtnClass,
 } from "@/components/admin/ui";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
+import SiteDesignEditor from "@/components/admin/SiteDesignEditor";
 
 type Values = Record<string, unknown>;
 type ListItem = Record<string, unknown>;
@@ -584,6 +585,12 @@ export function SiteContentManager() {
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [media, setMedia] = useState<MediaPick[]>([]);
 
+  const [editorMode, setEditorMode] = useState<"content" | "design">("content");
+  const [designDirty, setDesignDirty] = useState(false);
+  const [pendingDesignNav, setPendingDesignNav] = useState<string | null>(null);
+  const [confirmLeaveDesign, setConfirmLeaveDesign] = useState(false);
+  const [pendingEditSection, setPendingEditSection] = useState<string | null>(null);
+
   const [device, setDevice] = useState<"desktop" | "mobile">("desktop");
   const [reloadKey, setReloadKey] = useState(0);
   const [frameDoc, setFrameDoc] = useState<Document | null>(null);
@@ -630,6 +637,15 @@ export function SiteContentManager() {
     () => SITE_SECTIONS.filter((s) => navKeyFor(s.page) === navKey),
     [navKey],
   );
+
+  // Sections for the Design Builder. Unlike `sectionsOnRoute`, this comes
+  // from each section's own public path, so it stays correct when the page
+  // is changed while the (unmounted) words-and-photos preview cannot detect.
+  const designSections = useMemo(() => {
+    const here = pathOf(route);
+    const byPath = SITE_SECTIONS.filter((s) => pathOf(s.path) === here);
+    return byPath.length > 0 ? byPath : sectionsOnRoute;
+  }, [route, sectionsOnRoute]);
 
   const subPages = useMemo(() => {
     const list: { label: string; path: string }[] = [
@@ -679,12 +695,47 @@ export function SiteContentManager() {
 
   /* ---- navigation ---- */
 
-  function goTo(path: string) {
+  function applyGoTo(path: string) {
     const p = pathOf(path);
     setRoute(p);
     const k = navKeyForPath(p);
     if (k) setNavKey(k);
     setToast(null);
+  }
+
+  function goTo(path: string) {
+    const p = pathOf(path);
+    if (
+      editorMode === "design" &&
+      designDirty &&
+      p !== pathOf(route)
+    ) {
+      setPendingDesignNav(path);
+      return;
+    }
+    applyGoTo(path);
+  }
+
+  function requestEditorMode(mode: "content" | "design") {
+    if (mode === editorMode) return;
+    if (editorMode === "design" && designDirty && mode === "content") {
+      setConfirmLeaveDesign(true);
+      return;
+    }
+    setEditorMode(mode);
+    setDesignDirty(false);
+  }
+
+  /** "Edit content" from inside the Design Builder: back to Words & photos. */
+  function editSectionFromDesign(id: string) {
+    if (editorMode === "design" && designDirty) {
+      setPendingEditSection(id);
+      setConfirmLeaveDesign(true);
+      return;
+    }
+    setEditorMode("content");
+    setDesignDirty(false);
+    openModal({ kind: "section", sectionId: id });
   }
 
   function pickNav(key: NavKey) {
@@ -1347,8 +1398,27 @@ export function SiteContentManager() {
         <AdminPanelTitle
           kicker="Website"
           title="Website Editor"
-          text="Change the words and photos of your website. Pick a page, click what you want to change, and save."
+          text="Change the words and photos of your website, or open the Design Builder to change how it looks."
         />
+
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => requestEditorMode("content")}
+            aria-pressed={editorMode === "content"}
+            className={editorMode === "content" ? primaryBtnClass : secondaryBtnClass}
+          >
+            Words &amp; photos
+          </button>
+          <button
+            type="button"
+            onClick={() => requestEditorMode("design")}
+            aria-pressed={editorMode === "design"}
+            className={editorMode === "design" ? primaryBtnClass : secondaryBtnClass}
+          >
+            ✦ Visual design
+          </button>
+        </div>
 
         <ol className="mt-5 grid gap-3 sm:grid-cols-3">
           {STEPS.map((s, i) => (
@@ -1424,7 +1494,21 @@ export function SiteContentManager() {
         ) : null}
       </AdminPanel>
 
+      {/* ---------- Visual design builder ---------- */}
+      {editorMode === "design" ? (
+        <SiteDesignEditor
+          route={route}
+          pageTitle={pageTitle}
+          sections={designSections}
+          media={media}
+          onEditSection={editSectionFromDesign}
+          onDirtyChange={setDesignDirty}
+          onNotify={notify}
+        />
+      ) : null}
+
       {/* ---------- The page ---------- */}
+      {editorMode === "content" ? (
       <section className="rounded-3xl border border-line bg-white shadow-sm">
         <div className="sticky top-2 z-20 rounded-t-3xl border-b border-line bg-white/95 px-4 py-3 backdrop-blur sm:px-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -1663,6 +1747,7 @@ export function SiteContentManager() {
           </div>
         </div>
       </section>
+      ) : null}
 
       {/* ---------- Message ---------- */}
       {toast ? (
@@ -1864,6 +1949,47 @@ export function SiteContentManager() {
         onConfirm={() => {
           setConfirmDiscard(false);
           cancelModal();
+        }}
+      />
+
+      <ConfirmDialog
+        open={pendingDesignNav !== null}
+        title="Unsaved Design Changes"
+        itemName={pageTitle}
+        message="You have design changes that are not saved yet. Switch to the other page without saving them? (Designs you already saved as a draft are kept.)"
+        confirmLabel="Switch page without saving"
+        cancelLabel="Keep editing"
+        tone="default"
+        onCancel={() => setPendingDesignNav(null)}
+        onConfirm={() => {
+          const next = pendingDesignNav;
+          setPendingDesignNav(null);
+          setDesignDirty(false);
+          if (next) applyGoTo(next);
+        }}
+      />
+
+      <ConfirmDialog
+        open={confirmLeaveDesign}
+        title="Unsaved Design Changes"
+        itemName={pageTitle}
+        message="You have design changes that are not saved yet. Leave the Design Builder without saving them? (Designs you already saved as a draft are kept.)"
+        confirmLabel={
+          pendingEditSection ? "Switch to edit words & photos" : "Leave without saving"
+        }
+        cancelLabel="Keep editing"
+        tone="default"
+        onCancel={() => {
+          setConfirmLeaveDesign(false);
+          setPendingEditSection(null);
+        }}
+        onConfirm={() => {
+          const sectionId = pendingEditSection;
+          setConfirmLeaveDesign(false);
+          setPendingEditSection(null);
+          setEditorMode("content");
+          setDesignDirty(false);
+          if (sectionId) openModal({ kind: "section", sectionId });
         }}
       />
     </div>
