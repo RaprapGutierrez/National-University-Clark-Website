@@ -8,6 +8,7 @@ import { publicPathForEntry } from "@/lib/cms/paths";
 import type { CmsEntry, CmsStatus } from "@/lib/cms/types";
 import { sections } from "@/lib/site";
 import { RevisionsPanel } from "@/components/admin/RevisionsPanel";
+import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import {
   AdminAlert,
   AdminPanel,

@@ -307,12 +307,12 @@ export function UsersManager({
                           type="button"
                           title={ROLE_DESCRIPTIONS[r]}
                           onClick={() => {
-                            const next = active
-                              ? user.roles.filter((x) => x !== r)
+                            const next: AppRole[] = active
+                              ? user.roles.filter((x): x is AppRole => x !== r)
                               : isDeveloper
                                 ? [...user.roles, r]
-                                : ["admin" as AppRole];
-                            const finalRoles = (isDeveloper ? next : (active ? [] : ["admin"])) as AppRole[];
+                                : ["admin"];
+                            const finalRoles: AppRole[] = isDeveloper ? next : (active ? [] : ["admin"]);
                             if (active && isSelf && r === "admin") {
                               setRoleConfirm({
                                 user,
@@ -341,9 +341,10 @@ export function UsersManager({
                         title={ROLE_DESCRIPTIONS.developer}
                         onClick={() => {
                           const active = user.roles.includes("developer");
-                          const next = active
-                            ? user.roles.filter((x) => x !== "developer")
-                            : [...user.roles, "developer"];
+                          const developerRole: AppRole = "developer";
+                          const next: AppRole[] = active
+                            ? user.roles.filter((x): x is AppRole => x !== "developer")
+                            : [...user.roles, developerRole];
                           setRoleConfirm({
                             user,
                             next,
