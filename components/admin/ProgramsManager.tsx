@@ -90,6 +90,8 @@ export function ProgramsManager() {
   const [error, setError] = useState("");
   const [info, setInfo] = useState("");
   const [media, setMedia] = useState<MediaPick[]>([]);
+  const [dragSlug, setDragSlug] = useState<string | null>(null);
+  const [overSlug, setOverSlug] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -167,10 +169,10 @@ export function ProgramsManager() {
   async function change(p: ProgramItem, mode: "reset" | "hide" | "remove") {
     const question =
       mode === "remove"
-        ? `Delete "${p.title}" from the website?`
+        ? `Delete "${p.title}" from the website? This cannot be undone.`
         : mode === "hide"
           ? `Hide "${p.title}" from the website?`
-          : `Go back to the original version of "${p.title}"?`;
+          : `Go back to the original version of "${p.title}"? Your changes will be removed.`;
     if (!window.confirm(question)) return;
     setSaving(true);
     setError("");
@@ -196,6 +198,59 @@ export function ProgramsManager() {
     } finally {
       setSaving(false);
     }
+  }
+
+  async function persistOrder(nextVisible: ProgramItem[]) {
+    const previous = programs[schoolSlug] ?? [];
+    const hidden = previous.filter((p) => p.hidden);
+    const next = [...nextVisible, ...hidden];
+    setPrograms((m) => ({ ...m, [schoolSlug]: next }));
+    setSaving(true);
+    setError("");
+    setInfo("");
+    try {
+      const res = await adminFetch("/api/admin/programs", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          school: schoolSlug,
+          action: "reorder",
+          order: nextVisible.map((p) => p.slug),
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || "Could not save the new order.");
+      setInfo("Order saved. The website will show this order.");
+    } catch (e) {
+      setPrograms((m) => ({ ...m, [schoolSlug]: previous }));
+      setError(e instanceof Error ? e.message : "Could not save the new order.");
+    } finally {
+      setSaving(false);
+      setDragSlug(null);
+      setOverSlug(null);
+    }
+  }
+
+  function moveProgram(slug: string, dir: -1 | 1) {
+    const visible = list.filter((p) => !p.hidden);
+    const index = visible.findIndex((p) => p.slug === slug);
+    const to = index + dir;
+    if (index < 0 || to < 0 || to >= visible.length) return;
+    const next = [...visible];
+    [next[index], next[to]] = [next[to], next[index]];
+    void persistOrder(next);
+  }
+
+  function dropProgram(targetSlug: string) {
+    if (!dragSlug || dragSlug === targetSlug) return;
+    const visible = list.filter((p) => !p.hidden);
+    const from = visible.findIndex((p) => p.slug === dragSlug);
+    const to = visible.findIndex((p) => p.slug === targetSlug);
+    if (from < 0 || to < 0) return;
+    const next = [...visible];
+    const [moved] = next.splice(from, 1);
+    next.splice(to, 0, moved);
+    void persistOrder(next);
   }
 
   return (
@@ -241,31 +296,92 @@ export function ProgramsManager() {
               {list.length === 0 ? (
                 <p className="text-sm text-slate">No programs yet.</p>
               ) : null}
-              {list.map((p) => (
+              {list.map((p) => {
+                const visible = list.filter((x) => !x.hidden);
+                const vIndex = visible.findIndex((x) => x.slug === p.slug);
+                const isOver = overSlug === p.slug && dragSlug !== p.slug;
+                return (
                 <div
                   key={p.slug}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-white p-4"
+                  draggable={!p.hidden && !saving && editing === null}
+                  onDragStart={() => {
+                    if (p.hidden || saving) return;
+                    setDragSlug(p.slug);
+                  }}
+                  onDragOver={(e) => {
+                    if (!dragSlug || p.hidden) return;
+                    e.preventDefault();
+                    setOverSlug(p.slug);
+                  }}
+                  onDragLeave={() => setOverSlug((cur) => (cur === p.slug ? null : cur))}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    if (!p.hidden) dropProgram(p.slug);
+                  }}
+                  onDragEnd={() => {
+                    setDragSlug(null);
+                    setOverSlug(null);
+                  }}
+                  className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-white p-4 transition ${
+                    isOver ? "border-gold bg-gold/10" : "border-line"
+                  } ${dragSlug === p.slug ? "opacity-60" : ""}`}
                 >
-                  <div className="min-w-0">
-                    <p className="font-extrabold text-navy">{p.title}</p>
-                    {p.text ? <p className="text-sm text-slate">{p.text}</p> : null}
-                    <p className="mt-1 flex flex-wrap gap-2 text-xs font-bold">
-                      {p.cmsOnly ? (
-                        <span className="rounded-full bg-gold/30 px-2 py-0.5 text-navy">New</span>
-                      ) : null}
-                      {p.customized && !p.cmsOnly && !p.hidden ? (
-                        <span className="rounded-full bg-royal/10 px-2 py-0.5 text-royal">
-                          Edited
-                        </span>
-                      ) : null}
-                      {p.hidden ? (
-                        <span className="rounded-full bg-slate/15 px-2 py-0.5 text-slate">
-                          Hidden
-                        </span>
-                      ) : null}
-                    </p>
+                  <div className="flex min-w-0 items-start gap-3">
+                    {!p.hidden ? (
+                      <button
+                        type="button"
+                        className="mt-0.5 cursor-grab rounded-lg border border-line px-2 py-1 text-slate hover:bg-mist active:cursor-grabbing"
+                        aria-label={`Drag to reorder ${p.title}`}
+                        title="Drag to reorder"
+                        disabled={saving}
+                        onClick={(e) => e.preventDefault()}
+                      >
+                        ⋮⋮
+                      </button>
+                    ) : null}
+                    <div className="min-w-0">
+                      <p className="font-extrabold text-navy">{p.title}</p>
+                      {p.text ? <p className="text-sm text-slate">{p.text}</p> : null}
+                      <p className="mt-1 flex flex-wrap gap-2 text-xs font-bold">
+                        {p.cmsOnly ? (
+                          <span className="rounded-full bg-gold/30 px-2 py-0.5 text-navy">New</span>
+                        ) : null}
+                        {p.customized && !p.cmsOnly && !p.hidden ? (
+                          <span className="rounded-full bg-royal/10 px-2 py-0.5 text-royal">
+                            Edited
+                          </span>
+                        ) : null}
+                        {p.hidden ? (
+                          <span className="rounded-full bg-slate/15 px-2 py-0.5 text-slate">
+                            Hidden
+                          </span>
+                        ) : null}
+                      </p>
+                    </div>
                   </div>
-                  <div className="flex flex-wrap gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    {!p.hidden ? (
+                      <>
+                        <button
+                          type="button"
+                          className={secondaryBtnClass}
+                          aria-label={`Move ${p.title} up`}
+                          disabled={saving || vIndex <= 0}
+                          onClick={() => moveProgram(p.slug, -1)}
+                        >
+                          ↑
+                        </button>
+                        <button
+                          type="button"
+                          className={secondaryBtnClass}
+                          aria-label={`Move ${p.title} down`}
+                          disabled={saving || vIndex < 0 || vIndex >= visible.length - 1}
+                          onClick={() => moveProgram(p.slug, 1)}
+                        >
+                          ↓
+                        </button>
+                      </>
+                    ) : null}
                     {p.hidden ? (
                       <button
                         type="button"
@@ -280,14 +396,18 @@ export function ProgramsManager() {
                         type="button"
                         className={secondaryBtnClass}
                         onClick={() => open(p)}
+                        disabled={saving}
                       >
                         Edit
                       </button>
                     )}
                   </div>
                 </div>
-              ))}
-              <button type="button" className={primaryBtnClass} onClick={() => open("new")}>
+              );})}
+              <p className="text-xs text-slate">
+                Drag a program to reorder it, or use the up/down buttons. The order is saved automatically and shown on the website.
+              </p>
+              <button type="button" className={primaryBtnClass} onClick={() => open("new")} disabled={saving}>
                 + Add a program or strand
               </button>
             </div>

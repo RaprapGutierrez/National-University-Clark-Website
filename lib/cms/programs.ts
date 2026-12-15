@@ -208,7 +208,11 @@ export async function listProgramsForAdmin() {
     const visible: AdminProgram[] = (merged[school.slug] ?? []).map((p) => ({
       ...p,
       cmsOnly: !staticSlugs.has(p.slug),
-      customized: schoolRows.some((r) => r.slug === p.slug && !r.hidden),
+      customized: schoolRows.some((r) => {
+        if (r.slug !== p.slug || r.hidden) return false;
+        const d = r.data;
+        return d && typeof d === "object" && !Array.isArray(d) && Object.keys(d as object).length > 0;
+      }),
       hidden: false,
     }));
     // programs from the code that staff hid
@@ -343,4 +347,64 @@ export async function changeProgramState(
   });
 
   revalidateProgram(school, slug);
+}
+
+/**
+ * Persist the visible order of programs for a school.
+ * `orderedSlugs` must contain the currently visible program slugs (no hidden ones)
+ * exactly once. Position is stored on site_programs rows (upserted when missing).
+ */
+export async function reorderPrograms(school: string, orderedSlugs: unknown) {
+  const session = await requirePermission("cms.write");
+  assertSchool(school);
+  if (!Array.isArray(orderedSlugs)) {
+    throw new AuthError("Invalid order", 400);
+  }
+  const slugs = orderedSlugs.map((s) => slugify(String(s))).filter(Boolean);
+  if (slugs.length !== orderedSlugs.length || new Set(slugs).size !== slugs.length) {
+    throw new AuthError("Invalid order", 400);
+  }
+
+  const supabase = await db();
+  const { data, error } = await supabase
+    .from("site_programs")
+    .select("school, slug, position, hidden, data")
+    .eq("school", school);
+  if (error) throw error;
+  const rows = (data ?? []) as Row[];
+  const bySlug = new Map(rows.map((r) => [r.slug, r]));
+
+  // Allowed slugs = visible merged programs for this school (code + cms, minus hidden).
+  const merged = mergeRows(rows);
+  const visible = (merged[school] ?? []).map((p) => p.slug);
+  if (slugs.length !== visible.length || !slugs.every((s) => visible.includes(s))) {
+    throw new AuthError("Order does not match the current programs", 400);
+  }
+
+  const payload = slugs.map((slug, index) => {
+    const row = bySlug.get(slug);
+    return {
+      school,
+      slug,
+      position: (index + 1) * 10,
+      hidden: row?.hidden ?? false,
+      data: row?.data ?? {},
+      updated_by: session.userId,
+    };
+  });
+
+  const { error: upsertError } = await supabase
+    .from("site_programs")
+    .upsert(payload, { onConflict: "school,slug" });
+  if (upsertError) throw upsertError;
+
+  await supabase.from("audit_logs").insert({
+    actor_id: session.userId,
+    action: "program.reorder",
+    entity_type: "site_programs",
+    entity_id: school,
+    meta: { count: slugs.length },
+  });
+
+  revalidateProgram(school);
 }

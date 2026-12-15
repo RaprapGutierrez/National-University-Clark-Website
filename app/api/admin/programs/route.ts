@@ -2,6 +2,7 @@ import { AuthError } from "@/lib/auth/rbac";
 import {
   changeProgramState,
   listProgramsForAdmin,
+  reorderPrograms,
   saveProgram,
   slugify,
 } from "@/lib/cms/programs";
@@ -23,6 +24,13 @@ export const GET = withAdminApi(async () => {
 export const PUT = withAdminApi(async (request) => {
   const body = await request.json();
   const school = String(body?.school ?? "");
+
+  // Reorder the visible programs for a school.
+  if (body?.action === "reorder") {
+    await reorderPrograms(school, body?.order);
+    return Response.json({ ok: true });
+  }
+
   let slug = String(body?.slug ?? "");
   if (body?.isNew) {
     slug = slugify(String(body?.data?.title ?? ""));

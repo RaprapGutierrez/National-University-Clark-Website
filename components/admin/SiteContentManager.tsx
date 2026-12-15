@@ -2035,6 +2035,8 @@ function FieldEditor({
   media: MediaPick[];
 }) {
   const [libOpen, setLibOpen] = useState(false);
+  const [dragIndex, setDragIndex] = useState<number | null>(null);
+  const [overIndex, setOverIndex] = useState<number | null>(null);
 
   if (field.type === "list") {
     const items = (Array.isArray(value) ? value : []) as ListItem[];
@@ -2057,6 +2059,21 @@ function FieldEditor({
       [next[index], next[to]] = [next[to], next[index]];
       onChange(next);
     }
+    function removeItem(index: number) {
+      const itemLabel = field.type === "list" ? field.itemLabel : "item";
+      const label = `${itemLabel} ${index + 1}`.toLowerCase();
+      if (!window.confirm(`Remove this ${label}? This change will apply when you save.`)) return;
+      onChange(items.filter((_, i) => i !== index));
+    }
+    function dropItem(targetIndex: number) {
+      if (dragIndex === null || dragIndex === targetIndex) return;
+      const next = [...items];
+      const [moved] = next.splice(dragIndex, 1);
+      next.splice(targetIndex, 0, moved);
+      onChange(next);
+      setDragIndex(null);
+      setOverIndex(null);
+    }
     function addPhoto(url: string) {
       if (!imageSub || full) return;
       onChange([...items, { ...blank(), [imageSub.id]: url }]);
@@ -2073,12 +2090,44 @@ function FieldEditor({
           {items.map((item, index) => (
             <div
               key={index}
-              className="rounded-2xl border border-line bg-mist/50 p-4"
+              draggable
+              onDragStart={(e) => {
+                setDragIndex(index);
+                e.dataTransfer.effectAllowed = "move";
+              }}
+              onDragOver={(e) => {
+                if (dragIndex === null) return;
+                e.preventDefault();
+                setOverIndex(index);
+              }}
+              onDragLeave={() => setOverIndex((cur) => (cur === index ? null : cur))}
+              onDrop={(e) => {
+                e.preventDefault();
+                dropItem(index);
+              }}
+              onDragEnd={() => {
+                setDragIndex(null);
+                setOverIndex(null);
+              }}
+              className={`rounded-2xl border bg-mist/50 p-4 transition ${
+                overIndex === index && dragIndex !== index ? "border-gold bg-gold/10" : "border-line"
+              } ${dragIndex === index ? "opacity-60" : ""}`}
             >
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                <p className="text-sm font-extrabold text-navy">
-                  {field.itemLabel} {index + 1}
-                </p>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    className="cursor-grab rounded-lg border border-line bg-white px-2 py-1 text-slate hover:bg-mist active:cursor-grabbing"
+                    aria-label={`Drag ${field.itemLabel.toLowerCase()} ${index + 1} to reorder`}
+                    title="Drag to reorder"
+                    onClick={(e) => e.preventDefault()}
+                  >
+                    ⋮⋮
+                  </button>
+                  <p className="text-sm font-extrabold text-navy">
+                    {field.itemLabel} {index + 1}
+                  </p>
+                </div>
                 <div className="flex gap-2">
                   <button
                     type="button"
@@ -2101,9 +2150,7 @@ function FieldEditor({
                   <button
                     type="button"
                     className={dangerBtnClass}
-                    onClick={() =>
-                      onChange(items.filter((_, i) => i !== index))
-                    }
+                    onClick={() => removeItem(index)}
                   >
                     Remove
                   </button>
@@ -2130,6 +2177,10 @@ function FieldEditor({
             Nothing here yet. Add the first {field.itemLabel.toLowerCase()}.
           </p>
         ) : null}
+
+        <p className="mt-3 text-xs text-slate">
+          Drag an item to reorder it, or use the up/down buttons. Press Save to keep your changes.
+        </p>
 
         <div className="mt-3 flex flex-wrap gap-2">
           {imageSub ? (
