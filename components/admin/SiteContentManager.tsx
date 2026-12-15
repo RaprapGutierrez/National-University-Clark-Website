@@ -44,8 +44,10 @@ type Scope = "page" | "site";
 const EMPTY_OV: Ov = { texts: {}, images: {} };
 const NO_OV: OvState = { page: EMPTY_OV, site: EMPTY_OV };
 
-/** The width the website is drawn at in "Computer" view, like a real computer screen. */
-const DESKTOP_WIDTH = 1280;
+/** The widths the website is drawn at in each preview device, like real screens. */
+const DESKTOP_WIDTH = 1440;
+const TABLET_WIDTH = 768;
+const MOBILE_WIDTH = 390;
 
 /* -------------------------------------------------------------------------- */
 /*  Navigation + routes                                                        */
@@ -591,7 +593,10 @@ export function SiteContentManager() {
   const [confirmLeaveDesign, setConfirmLeaveDesign] = useState(false);
   const [pendingEditSection, setPendingEditSection] = useState<string | null>(null);
 
-  const [device, setDevice] = useState<"desktop" | "mobile">("desktop");
+  const [device, setDevice] = useState<"desktop" | "tablet" | "mobile">(
+    "desktop",
+  );
+  const [guideOpen, setGuideOpen] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   const [frameDoc, setFrameDoc] = useState<Document | null>(null);
   const frameRef = useRef<HTMLIFrameElement>(null);
@@ -692,6 +697,28 @@ export function SiteContentManager() {
     const id = setTimeout(() => setToast(null), ms);
     return () => clearTimeout(id);
   }, [toast]);
+
+  /* ---- first-time welcome guide ---- */
+
+  useEffect(() => {
+    try {
+      if (!window.localStorage.getItem("nu-website-editor-guide-seen"))
+        setGuideOpen(true);
+    } catch {
+      // storage unavailable: simply don't auto-open
+    }
+  }, []);
+
+  function closeGuide(remember: boolean) {
+    if (remember) {
+      try {
+        window.localStorage.setItem("nu-website-editor-guide-seen", "1");
+      } catch {
+        // ignore: the guide will simply show again next visit
+      }
+    }
+    setGuideOpen(false);
+  }
 
   /* ---- navigation ---- */
 
@@ -1368,10 +1395,14 @@ export function SiteContentManager() {
   const pageTitle =
     subPages.find((p) => p.path === pathOf(route))?.label ?? navItem.label;
 
-  // Computer view: draw the site at a real computer width, then shrink it to fit.
+  // Draw the site at a real device width, then shrink it only to fit the
+  // available space. (Mobile is constrained by max-width instead.)
   const frameScale =
-    device === "desktop" && wrapWidth > 0
-      ? Math.min(1, wrapWidth / DESKTOP_WIDTH)
+    device !== "mobile" && wrapWidth > 0
+      ? Math.min(
+          1,
+          wrapWidth / (device === "desktop" ? DESKTOP_WIDTH : TABLET_WIDTH),
+        )
       : 1;
 
   const freeHasChange =
@@ -1398,7 +1429,7 @@ export function SiteContentManager() {
         <AdminPanelTitle
           kicker="Website"
           title="Website Editor"
-          text="Change the words and photos of your website, or open the Design Builder to change how it looks."
+          text="Edit the content of your website, or customize how it looks. No coding needed."
         />
 
         <div className="flex flex-wrap gap-2">
@@ -1408,7 +1439,7 @@ export function SiteContentManager() {
             aria-pressed={editorMode === "content"}
             className={editorMode === "content" ? primaryBtnClass : secondaryBtnClass}
           >
-            Words &amp; photos
+            Edit Content
           </button>
           <button
             type="button"
@@ -1416,10 +1447,70 @@ export function SiteContentManager() {
             aria-pressed={editorMode === "design"}
             className={editorMode === "design" ? primaryBtnClass : secondaryBtnClass}
           >
-            ✦ Visual design
+            Customize Design
+          </button>
+          <button
+            type="button"
+            onClick={() => setGuideOpen(true)}
+            className={secondaryBtnClass}
+            title="Show the welcome guide again"
+          >
+            ? Help &amp; Guide
           </button>
         </div>
 
+        {guideOpen ? (
+          <div className="mt-4 rounded-3xl border border-gold bg-gold/10 p-5">
+            <h3 className="text-lg font-extrabold text-navy">
+              Welcome to the NU Clark Website Editor!
+            </h3>
+            <p className="mt-1 max-w-2xl text-sm text-slate">
+              Manage and update your school&rsquo;s website easily. You can
+              edit text, replace images, update sections, and preview your
+              changes without coding.
+            </p>
+            <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm text-navy">
+              <li>
+                <strong>Select a page</strong> using the page buttons below.
+              </li>
+              <li>
+                <strong>Choose what you want to edit</strong> — click
+                highlighted text or photos in Edit Content, or click a section
+                in Customize Design.
+              </li>
+              <li>
+                <strong>Preview your changes</strong> on the page, and switch
+                between Computer, Tablet and Mobile views.
+              </li>
+              <li>
+                <strong>Save your draft</strong> — this does not change the
+                live website yet.
+              </li>
+              <li>
+                <strong>Publish when ready</strong> to make changes visible
+                to everyone.
+              </li>
+            </ol>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <button
+                type="button"
+                className={primaryBtnClass}
+                onClick={() => closeGuide(true)}
+              >
+                Got it — don&rsquo;t show this again
+              </button>
+              <button
+                type="button"
+                className={secondaryBtnClass}
+                onClick={() => closeGuide(false)}
+              >
+                Close for now
+              </button>
+            </div>
+          </div>
+        ) : null}
+
+        {editorMode === "content" ? (
         <ol className="mt-5 grid gap-3 sm:grid-cols-3">
           {STEPS.map((s, i) => (
             <li
@@ -1436,10 +1527,11 @@ export function SiteContentManager() {
             </li>
           ))}
         </ol>
+        ) : null}
 
         <div className="mt-6">
           <p className="text-xs font-bold uppercase tracking-[0.14em] text-royal">
-            Pages
+            Pages — choose a page to edit
           </p>
           <nav
             aria-label="Website pages"
@@ -1526,20 +1618,32 @@ export function SiteContentManager() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <div className="flex overflow-hidden rounded-full border border-line text-xs font-bold">
-                {(["desktop", "mobile"] as const).map((d) => (
+              <div className="flex overflow-hidden rounded-full border border-line text-sm font-bold">
+                {(["desktop", "tablet", "mobile"] as const).map((d) => (
                   <button
                     key={d}
                     type="button"
                     onClick={() => setDevice(d)}
                     aria-pressed={device === d}
-                    className={`px-3 py-1.5 ${
+                    className={`px-4 py-2.5 ${
                       device === d
                         ? "bg-navy text-white"
                         : "bg-white text-navy hover:bg-mist"
                     }`}
                   >
-                    {d === "desktop" ? "Computer" : "Phone"}
+                    {d === "desktop"
+                      ? "Computer"
+                      : d === "tablet"
+                        ? "Tablet"
+                        : "Mobile"}{" "}
+                    <span className="text-[11px] font-semibold opacity-70">
+                      {d === "desktop"
+                        ? DESKTOP_WIDTH
+                        : d === "tablet"
+                          ? TABLET_WIDTH
+                          : MOBILE_WIDTH}
+                      px
+                    </span>
                   </button>
                 ))}
               </div>
@@ -1711,7 +1815,11 @@ export function SiteContentManager() {
                 ref={wrapRef}
                 style={{ height: "70vh" }}
                 className={`relative mx-auto overflow-hidden rounded-xl transition-[max-width] duration-200 ${
-                  device === "mobile" ? "max-w-[390px]" : "max-w-full"
+                  device === "mobile"
+                    ? "max-w-[390px]"
+                    : device === "tablet"
+                      ? "max-w-[768px]"
+                      : "max-w-full"
                 }`}
               >
                 {!frameDoc && !blocked ? (
@@ -1725,7 +1833,12 @@ export function SiteContentManager() {
                   src={`${route}?nu-edit=1`}
                   title={`Live view of ${pageTitle}`}
                   style={{
-                    width: device === "desktop" ? DESKTOP_WIDTH : "100%",
+                    width:
+                      device === "desktop"
+                        ? DESKTOP_WIDTH
+                        : device === "tablet"
+                          ? TABLET_WIDTH
+                          : "100%",
                     height: `calc(70vh / ${frameScale})`,
                     transform: `scale(${frameScale})`,
                     transformOrigin: "top left",

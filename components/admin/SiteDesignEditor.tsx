@@ -23,6 +23,7 @@ import {
   TYPOGRAPHY_ROLES,
   cleanSiteDesign,
   emptySiteDesign,
+  fontStylesheetUrl,
   mergeSiteDesign,
   newShape,
   type Device,
@@ -30,6 +31,7 @@ import {
   type ResponsiveSectionStyle,
   type SectionStyle,
   type Shape,
+  type ShapeType,
   type SiteDesign,
   type Typography,
   type TypographyRole,
@@ -71,7 +73,7 @@ type PanelId =
   | "responsive";
 
 const DEVICE_WIDTH: Record<Device, number> = {
-  desktop: 1280,
+  desktop: 1440,
   tablet: 768,
   mobile: 390,
 };
@@ -79,18 +81,18 @@ const DEVICE_WIDTH: Record<Device, number> = {
 const DEVICE_LABEL: Record<Device, string> = {
   desktop: "Computer",
   tablet: "Tablet",
-  mobile: "Phone",
+  mobile: "Mobile",
 };
 
 const PANELS: { id: PanelId; label: string; icon: string }[] = [
   { id: "sections", label: "Sections", icon: "☰" },
-  { id: "typography", label: "Typography", icon: "Aa" },
-  { id: "layout", label: "Layout", icon: "▦" },
-  { id: "shapes", label: "Shapes", icon: "◇" },
-  { id: "background", label: "Background", icon: "▨" },
+  { id: "typography", label: "Fonts & Text", icon: "Aa" },
+  { id: "layout", label: "Section Layout", icon: "▦" },
+  { id: "shapes", label: "Decorative Shapes", icon: "◇" },
+  { id: "background", label: "Backgrounds", icon: "▨" },
   { id: "spacing", label: "Spacing", icon: "↔" },
-  { id: "borders", label: "Borders", icon: "▢" },
-  { id: "responsive", label: "Responsive", icon: "▤" },
+  { id: "borders", label: "Borders & Corners", icon: "▢" },
+  { id: "responsive", label: "Device Layout", icon: "▤" },
 ];
 
 const LAYOUT_SHAPES: Record<LayoutId, number[]> = {
@@ -110,6 +112,104 @@ const LAYOUT_SHAPES: Record<LayoutId, number[]> = {
 
 const pathOf = (value: string) =>
   value.split(/[?#]/)[0].replace(/(.)\/+$/, "$1") || "/";
+
+/* One-click presets, so administrators rarely adjust properties by hand. */
+type TypographyPreset = {
+  id: string;
+  label: string;
+  values: Partial<Record<TypographyRole, Typography>>;
+};
+
+const TYPOGRAPHY_PRESETS: TypographyPreset[] = [
+  {
+    id: "modern",
+    label: "Modern",
+    values: {
+      "main-headings": { fontFamily: "Poppins", weight: 700 },
+      "section-headings": { fontFamily: "Poppins", weight: 600 },
+      subheadings: { fontFamily: "Inter", weight: 600 },
+      paragraphs: { fontFamily: "Inter", weight: 400, lineHeight: 1.6 },
+      buttons: { fontFamily: "Inter", weight: 600 },
+      "navigation-links": { fontFamily: "Inter", weight: 600 },
+      captions: { fontFamily: "Inter", weight: 400 },
+    },
+  },
+  {
+    id: "professional",
+    label: "Professional",
+    values: {
+      "main-headings": { fontFamily: "Montserrat", weight: 700 },
+      "section-headings": { fontFamily: "Montserrat", weight: 700 },
+      subheadings: { fontFamily: "Montserrat", weight: 600 },
+      paragraphs: { fontFamily: "Inter", weight: 400, lineHeight: 1.6 },
+      buttons: { fontFamily: "Montserrat", weight: 600, transform: "uppercase" },
+      "navigation-links": { fontFamily: "Inter", weight: 500 },
+      captions: { fontFamily: "Inter", weight: 400 },
+    },
+  },
+  {
+    id: "classic",
+    label: "Classic",
+    values: {
+      "main-headings": { fontFamily: "Playfair Display", weight: 700 },
+      "section-headings": { fontFamily: "Playfair Display", weight: 700 },
+      subheadings: { fontFamily: "Merriweather", weight: 700 },
+      paragraphs: { fontFamily: "Source Sans 3", weight: 400, lineHeight: 1.7 },
+      buttons: { fontFamily: "Source Sans 3", weight: 600 },
+      "navigation-links": { fontFamily: "Source Sans 3", weight: 500 },
+      captions: { fontFamily: "Source Sans 3", weight: 400 },
+    },
+  },
+  {
+    id: "minimal",
+    label: "Minimal",
+    values: {
+      "main-headings": { fontFamily: "Inter", weight: 600 },
+      "section-headings": { fontFamily: "Inter", weight: 600 },
+      subheadings: { fontFamily: "Inter", weight: 500 },
+      paragraphs: { fontFamily: "Inter", weight: 400, lineHeight: 1.7 },
+      buttons: { fontFamily: "Inter", weight: 500 },
+      "navigation-links": { fontFamily: "Inter", weight: 400 },
+      captions: { fontFamily: "Inter", weight: 400 },
+    },
+  },
+];
+
+const COLOR_PRESETS: {
+  id: string;
+  label: string;
+  background: string;
+  heading: string;
+  text: string;
+}[] = [
+  { id: "official", label: "NU Clark Official", background: "#ffffff", heading: "#1f2f7a", text: "#5c6b8a" },
+  { id: "light", label: "Light", background: "#f8fafc", heading: "#1f2f7a", text: "#334155" },
+  { id: "dark", label: "Dark", background: "#111827", heading: "#ffffff", text: "#e5e7eb" },
+  { id: "neutral", label: "Neutral", background: "#f3f4f6", heading: "#374151", text: "#4b5563" },
+];
+
+const BUTTON_PRESETS: { id: string; label: string; style: Typography }[] = [
+  {
+    id: "filled",
+    label: "Filled",
+    style: { background: "#2f54b0", color: "#ffffff", borderWidth: 2, borderColor: "#2f54b0", radius: 8, paddingX: 22, paddingY: 10, weight: 600 },
+  },
+  {
+    id: "outline",
+    label: "Outline",
+    style: { background: "#ffffff", color: "#2f54b0", borderWidth: 2, borderColor: "#2f54b0", radius: 8, paddingX: 20, paddingY: 9, weight: 600 },
+  },
+  {
+    id: "rounded",
+    label: "Rounded",
+    style: { background: "#2f54b0", color: "#ffffff", borderWidth: 2, borderColor: "#2f54b0", radius: 60, paddingX: 24, paddingY: 11, weight: 600 },
+  },
+  {
+    id: "square",
+    label: "Square",
+    style: { background: "#2f54b0", color: "#ffffff", borderWidth: 2, borderColor: "#2f54b0", radius: 0, paddingX: 22, paddingY: 10, weight: 600 },
+  },
+];
 
 const clone = <T,>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 
@@ -190,6 +290,7 @@ export default function SiteDesignEditor({
     null,
   );
   const [confirmDraftReset, setConfirmDraftReset] = useState(false);
+  const [confirmPublish, setConfirmPublish] = useState(false);
   const [confirmShapeDelete, setConfirmShapeDelete] = useState<string | null>(
     null,
   );
@@ -518,13 +619,70 @@ export default function SiteDesignEditor({
       ? selectedStyle?.typography?.[typographyRole]
       : effective.typography[typographyRole]) ?? {};
 
+  function applyTypographyPreset(preset: TypographyPreset) {
+    const next = clone(design);
+    for (const role of TYPOGRAPHY_ROLES) {
+      const values = preset.values[role.id];
+      if (!values) continue;
+      next.typography[role.id] = { ...next.typography[role.id], ...values };
+    }
+    commit(next);
+  }
+
+  function applyColorPreset(preset: (typeof COLOR_PRESETS)[number]) {
+    if (!selectedId) {
+      notify({ tone: "info", text: "Select a section first, then apply a color preset." });
+      return;
+    }
+    const next = clone(design);
+    const style = styleIn(next, selectedId);
+    style.background = preset.background;
+    const typography = { ...style.typography };
+    for (const role of ["main-headings", "section-headings", "subheadings"] as TypographyRole[]) {
+      typography[role] = { ...typography[role], color: preset.heading };
+    }
+    for (const role of ["paragraphs", "captions"] as TypographyRole[]) {
+      typography[role] = { ...typography[role], color: preset.text };
+    }
+    style.typography = typography;
+    commit(next);
+  }
+
+  function applyButtonPreset(preset: (typeof BUTTON_PRESETS)[number]) {
+    if (!selectedId) {
+      notify({ tone: "info", text: "Select a section first, then choose a button style." });
+      return;
+    }
+    const next = clone(design);
+    const style = styleIn(next, selectedId);
+    style.typography = {
+      ...style.typography,
+      buttons: { ...style.typography?.buttons, ...preset.style },
+    };
+    commit(next);
+  }
+
   /* ---- shapes ---- */
 
-  function addShape() {
+  function addShape(type: ShapeType = "rounded-rectangle") {
     if (!selectedId) return;
     const next = clone(design);
     const style = styleIn(next, selectedId);
     const shape = newShape((style.shapes ?? []).length + 1);
+    shape.type = type;
+    if (type === "circle") {
+      shape.width = 160;
+      shape.height = 160;
+    } else if (type === "line") {
+      shape.width = 320;
+      shape.height = 6;
+    } else if (type === "wave" || type === "curved-divider" || type === "diagonal-divider") {
+      shape.width = 320;
+      shape.height = 70;
+    } else if (type === "dots") {
+      shape.width = 260;
+      shape.height = 130;
+    }
     style.shapes = [...(style.shapes ?? []), shape];
     commit(next);
     setShapeId(shape.id);
@@ -701,6 +859,18 @@ export default function SiteDesignEditor({
     });
   }, [frameDoc, previewDesign, refs, compare, selectedId]);
 
+  // Load the chosen fonts in the editor itself so the typography sample
+  // text shows the real font while it is being adjusted.
+  useEffect(() => {
+    const url = fontStylesheetUrl(previewDesign);
+    if (!url) return;
+    const link = document.createElement("link");
+    link.rel = "stylesheet";
+    link.href = url;
+    document.head.append(link);
+    return () => link.remove();
+  }, [previewDesign]);
+
   const targetWidth = DEVICE_WIDTH[device];
   const frameScale =
     wrapWidth > 0 ? Math.min(1, wrapWidth / targetWidth) : 1;
@@ -743,7 +913,7 @@ export default function SiteDesignEditor({
         <AdminPanelTitle
           kicker="Website · Visual design"
           title="Design Builder"
-          text="Pick a page, click a section, then change how it looks. Save a draft whenever you like — the website only changes when you press Publish."
+          text="Pick a page above, click a section on the preview, then change how it looks. Save a draft whenever you like — the website only changes when you press Publish."
         />
 
         <div className="flex flex-wrap items-center gap-2">
@@ -774,6 +944,7 @@ export default function SiteDesignEditor({
             </button>
           </div>
 
+          <span className="text-xs font-bold text-slate">Preview:</span>
           <div className="flex overflow-hidden rounded-full border border-line text-xs font-bold">
             <button
               type="button"
@@ -785,7 +956,7 @@ export default function SiteDesignEditor({
                   : "bg-white text-royal hover:bg-mist"
               }`}
             >
-              Your changes
+              Draft preview
             </button>
             <button
               type="button"
@@ -797,7 +968,7 @@ export default function SiteDesignEditor({
                   : "bg-white text-royal hover:bg-mist"
               }`}
             >
-              Live version
+              Published version
             </button>
           </div>
 
@@ -827,7 +998,7 @@ export default function SiteDesignEditor({
             onClick={() => setReloadKey((key) => key + 1)}
             disabled={loading}
           >
-            ↻ Refresh preview
+            ↻ Refresh
           </button>
           <button
             type="button"
@@ -848,7 +1019,7 @@ export default function SiteDesignEditor({
           <button
             type="button"
             className={primaryBtnClass}
-            onClick={() => void publish()}
+            onClick={() => setConfirmPublish(true)}
             disabled={loading || saving || publishing || compare === "published"}
           >
             {publishing ? "Publishing…" : "Publish"}
@@ -863,16 +1034,22 @@ export default function SiteDesignEditor({
                 : "bg-mist text-slate"
             }`}
           >
-            {dirty ? "Unsaved design changes" : "Draft is saved"}
+            {dirty
+              ? "Unsaved changes — press Save draft to keep them"
+              : "All changes saved"}
           </span>
           <span className="text-slate">
             {scopeMode === "site"
               ? "Editing the design shared by every page."
               : `Editing ${pageTitle}.`}
           </span>
+          <span className="hidden text-slate lg:inline">
+            1. Pick a page · 2. Click a section · 3. Make changes · 4. Save
+            draft · 5. Publish when ready
+          </span>
           {compare === "published" ? (
             <span className="font-semibold text-royal">
-              Showing the live published version. Switch back to Your changes to
+              Showing the published version. Switch back to Draft preview to
               edit.
             </span>
           ) : null}
@@ -887,10 +1064,10 @@ export default function SiteDesignEditor({
 
       <section className="grid gap-4 xl:grid-cols-[220px_minmax(0,1fr)_320px]">
         {/* ---------- left: tools and sections ---------- */}
-        <div className="space-y-3">
+        <div className="order-2 space-y-3 xl:order-none">
           <div className="rounded-3xl border border-line bg-white p-3 shadow-sm">
             <p className="px-2 text-[11px] font-bold uppercase tracking-[0.16em] text-royal">
-              Design tools
+              What do you want to change?
             </p>
             <div className="mt-2 grid grid-cols-4 gap-1 xl:grid-cols-2">
               {PANELS.map((item) => (
@@ -915,7 +1092,7 @@ export default function SiteDesignEditor({
           <div className="rounded-3xl border border-line bg-white p-3 shadow-sm">
             <div className="flex items-center justify-between gap-2 px-2">
               <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-royal">
-                Sections
+                Sections on this page
               </p>
               <button
                 type="button"
@@ -937,6 +1114,8 @@ export default function SiteDesignEditor({
                   const custom = customHere.some(
                     (section) => section.id === id,
                   );
+                  const thumbLayout =
+                    styleOf(effective, id).layout ?? "full";
                   return (
                     <div
                       key={id}
@@ -980,14 +1159,29 @@ export default function SiteDesignEditor({
                       >
                         ⋮⋮
                       </span>
+                      <span
+                        aria-hidden
+                        className="flex h-6 w-9 shrink-0 items-stretch gap-px rounded bg-mist p-0.5"
+                        title={thumbLayout.replace(/-/g, " ")}
+                      >
+                        {(LAYOUT_SHAPES[thumbLayout] ?? [100]).map((w, i) => (
+                          <span
+                            key={i}
+                            className="rounded-[2px] bg-royal/70"
+                            style={{ flexGrow: w }}
+                          />
+                        ))}
+                      </span>
                       <button
                         type="button"
                         onClick={() => {
                           setSelectedId(id);
                           setShapeId(null);
                           setCompare("draft");
+                          setPanel("sections");
                         }}
                         className="min-w-0 flex-1 truncate rounded-lg px-1 py-1 text-left text-xs font-bold text-navy"
+                        title={`Edit ${titleOf(id)}`}
                       >
                         {titleOf(id)}
                         {hidden ? (
@@ -1036,27 +1230,31 @@ export default function SiteDesignEditor({
         </div>
 
         {/* ---------- center: live preview ---------- */}
-        <div className="overflow-hidden rounded-3xl border border-line bg-white shadow-sm">
+        <div className="order-1 overflow-hidden rounded-3xl border border-line bg-white shadow-sm xl:order-none">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-3 py-2">
-            <div className="flex overflow-hidden rounded-full border border-line text-xs font-bold">
+            <div className="flex overflow-hidden rounded-full border border-line text-sm font-bold">
               {DEVICES.map((item) => (
                 <button
                   key={item}
                   type="button"
                   onClick={() => setDevice(item)}
                   aria-pressed={device === item}
-                  className={`px-3 py-1.5 ${
+                  className={`px-4 py-2.5 ${
                     device === item
                       ? "bg-navy text-white"
                       : "bg-white text-navy hover:bg-mist"
                   }`}
                 >
-                  {DEVICE_LABEL[item]}
+                  {DEVICE_LABEL[item]}{" "}
+                  <span className="text-[11px] font-semibold opacity-70">
+                    {DEVICE_WIDTH[item]}px
+                  </span>
                 </button>
               ))}
             </div>
-            <span className="text-xs text-slate">
-              Click a section in the preview to edit its design
+            <span className="text-sm font-semibold text-navy">
+              Select any section of your website to edit its content and
+              appearance.
             </span>
           </div>
 
@@ -1073,10 +1271,32 @@ export default function SiteDesignEditor({
               </a>
             </div>
 
+            {selectedId ? (
+              <div className="mb-2 flex flex-wrap items-center gap-2 rounded-lg bg-navy px-3 py-2 text-sm text-white">
+                <span>
+                  Editing: <strong>{titleOf(selectedId)}</strong>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setPanel("sections")}
+                  className="rounded-full bg-white px-3 py-1 text-xs font-bold text-navy hover:bg-mist"
+                >
+                  Edit section
+                </button>
+                <button
+                  type="button"
+                  onClick={clearActiveSection}
+                  className="text-xs font-bold text-white/80 underline hover:text-white"
+                >
+                  Done
+                </button>
+              </div>
+            ) : null}
+
+            <div ref={wrapRef} className="w-full">
             <div
-              ref={wrapRef}
               className="relative mx-auto overflow-hidden rounded-xl border border-line bg-white"
-              style={{ height: "70vh" }}
+              style={{ height: "70vh", width: targetWidth * frameScale }}
             >
               {!frameDoc && !blocked ? (
                 <div className="absolute inset-0 z-10 grid place-items-center bg-white/80 text-sm font-semibold text-slate">
@@ -1113,11 +1333,22 @@ export default function SiteDesignEditor({
                 }}
               />
             </div>
+            </div>
+            <p className="mt-2 text-center text-xs text-slate">
+              {DEVICE_LABEL[device]} preview ({targetWidth}px wide) — the page
+              is drawn at this width, like a real{" "}
+              {device === "mobile"
+                ? "phone"
+                : device === "tablet"
+                  ? "tablet"
+                  : "computer screen"}
+              .
+            </p>
           </div>
         </div>
 
         {/* ---------- right: properties ---------- */}
-        <div className="rounded-3xl border border-line bg-white p-4 shadow-sm">
+        <div className="order-3 rounded-3xl border border-line bg-white p-4 shadow-sm xl:order-none">
           <div className="flex items-center justify-between gap-2">
             <p className="text-sm font-extrabold text-navy">
               {PANELS.find((item) => item.id === panel)?.label}
@@ -1132,8 +1363,8 @@ export default function SiteDesignEditor({
           {compare === "published" ? (
             <div className="mt-3">
               <AdminAlert tone="info">
-                You are looking at the live version. Switch to Your changes to
-                edit the draft.
+                You are looking at the published version. Switch to Draft
+                preview to edit.
               </AdminAlert>
             </div>
           ) : null}
@@ -1168,8 +1399,41 @@ export default function SiteDesignEditor({
 
             {panel === "typography" ? (
               <div className="space-y-4">
+                <div className="rounded-2xl border border-line bg-mist/40 p-3">
+                  <p className={labelClass}>Quick text styles</p>
+                  <p className="text-xs text-slate">
+                    One click applies a matching set of fonts everywhere.
+                    You can still adjust anything afterwards.
+                  </p>
+                  <div className="mt-2 grid grid-cols-2 gap-2">
+                    {TYPOGRAPHY_PRESETS.map((preset) => (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        onClick={() => applyTypographyPreset(preset)}
+                        className={`${secondaryBtnClass} justify-center`}
+                      >
+                        <span
+                          className="mr-1"
+                          style={{
+                            fontFamily: `"${preset.values["main-headings"]?.fontFamily ?? "Inter"}", Arial, sans-serif`,
+                          }}
+                        >
+                          Aa
+                        </span>{" "}
+                        {preset.label}
+                      </button>
+                    ))}
+                  </div>
+                  <p className="mt-2 text-[11px] text-slate">
+                    Applies to the whole design (or this page). To change one
+                    section only, pick it in the preview and use “This
+                    section” below.
+                  </p>
+                </div>
+
                 <SelectField
-                  label="Text style"
+                  label="Which text do you want to change?"
                   value={typographyRole}
                   options={TYPOGRAPHY_ROLES.map((role) => ({
                     value: role.id,
@@ -1211,7 +1475,7 @@ export default function SiteDesignEditor({
                 </div>
 
                 <SelectField
-                  label="Font family"
+                  label="Font"
                   value={currentTypography.fontFamily ?? ""}
                   options={[
                     { value: "", label: "Use the site font" },
@@ -1228,60 +1492,81 @@ export default function SiteDesignEditor({
                 />
 
                 <div>
-                  <p className={labelClass}>Font size (pixels)</p>
-                  <div className="mt-2 grid grid-cols-3 gap-2">
-                    {DEVICES.map((item) => (
-                      <NumberField
-                        key={item}
-                        label={DEVICE_LABEL[item]}
-                        value={currentTypography.sizes?.[item]}
-                        min={8}
-                        max={120}
-                        onChange={(value) =>
-                          updateTypography(typographyRole, {
-                            sizes: {
-                              ...currentTypography.sizes,
-                              [item]: value,
-                            },
-                          })
-                        }
-                      />
-                    ))}
+                  <p className={labelClass}>
+                    Text size:{" "}
+                    {currentTypography.sizes?.desktop ??
+                      ({
+                        "main-headings": 44,
+                        "section-headings": 32,
+                        subheadings: 20,
+                        paragraphs: 16,
+                        buttons: 16,
+                        "navigation-links": 14,
+                        captions: 12,
+                      } as Record<TypographyRole, number>)[typographyRole]}
+                    px
+                  </p>
+                  <input
+                    type="range"
+                    min={8}
+                    max={120}
+                    value={
+                      currentTypography.sizes?.desktop ??
+                      ({
+                        "main-headings": 44,
+                        "section-headings": 32,
+                        subheadings: 20,
+                        paragraphs: 16,
+                        buttons: 16,
+                        "navigation-links": 14,
+                        captions: 12,
+                      } as Record<TypographyRole, number>)[typographyRole]
+                    }
+                    onChange={(event) =>
+                      updateTypography(typographyRole, {
+                        sizes: {
+                          ...currentTypography.sizes,
+                          desktop: Number(event.target.value),
+                        },
+                      })
+                    }
+                    className="mt-1 w-full accent-[#2f54b0]"
+                    aria-label="Text size"
+                  />
+                  <div className="flex justify-between text-[11px] text-slate">
+                    <span>Small</span>
+                    <span>Large</span>
                   </div>
+                  <p className="text-xs text-slate">
+                    On phones and tablets, sizes adjust automatically unless
+                    you set them under Advanced Settings.
+                  </p>
                 </div>
 
-                <NumberField
-                  label="Font weight"
-                  value={currentTypography.weight}
-                  min={100}
-                  max={900}
-                  step={100}
-                  onChange={(value) =>
-                    updateTypography(typographyRole, { weight: value })
+                <SelectField
+                  label="Bold or regular?"
+                  value={
+                    currentTypography.weight !== undefined
+                      ? String(currentTypography.weight)
+                      : ""
                   }
-                />
-                <NumberField
-                  label="Line height"
-                  value={currentTypography.lineHeight}
-                  min={0.8}
-                  max={3}
-                  step={0.1}
+                  options={[
+                    { value: "", label: "As on the website now" },
+                    { value: "300", label: "Light" },
+                    { value: "400", label: "Regular" },
+                    { value: "500", label: "Medium" },
+                    { value: "600", label: "Semi-bold" },
+                    { value: "700", label: "Bold" },
+                    { value: "800", label: "Extra bold" },
+                  ]}
                   onChange={(value) =>
-                    updateTypography(typographyRole, { lineHeight: value })
-                  }
-                />
-                <NumberField
-                  label="Letter spacing (px)"
-                  value={currentTypography.letterSpacing}
-                  min={-5}
-                  max={20}
-                  step={0.5}
-                  onChange={(value) =>
-                    updateTypography(typographyRole, { letterSpacing: value })
+                    updateTypography(typographyRole, {
+                      weight: value ? Number(value) : undefined,
+                    })
                   }
                 />
                 <SelectField
-                  label="Alignment"
+                  label="Align text"
                   value={currentTypography.align ?? ""}
                   options={[
                     { value: "", label: "Default" },
@@ -1298,21 +1583,6 @@ export default function SiteDesignEditor({
                     })
                   }
                 />
-                <SelectField
-                  label="Text case"
-                  value={currentTypography.transform ?? "none"}
-                  options={[
-                    { value: "none", label: "As written" },
-                    { value: "uppercase", label: "UPPERCASE" },
-                    { value: "lowercase", label: "lowercase" },
-                    { value: "capitalize", label: "Capitalize" },
-                  ]}
-                  onChange={(value) =>
-                    updateTypography(typographyRole, {
-                      transform: value as Typography["transform"],
-                    })
-                  }
-                />
                 <ColorField
                   label="Text color"
                   value={currentTypography.color ?? ""}
@@ -1320,6 +1590,165 @@ export default function SiteDesignEditor({
                     updateTypography(typographyRole, { color: value })
                   }
                 />
+
+                <div className="rounded-2xl border border-line bg-mist/40 p-3">
+                  <p className={labelClass}>Sample</p>
+                  <p
+                    className="mt-1"
+                    style={{
+                      fontFamily: currentTypography.fontFamily
+                        ? `"${currentTypography.fontFamily}", Arial, sans-serif`
+                        : undefined,
+                      fontSize: currentTypography.sizes?.desktop,
+                      fontWeight: currentTypography.weight,
+                      color: currentTypography.color || undefined,
+                      textAlign: currentTypography.align || undefined,
+                      lineHeight: currentTypography.lineHeight,
+                      letterSpacing: currentTypography.letterSpacing
+                        ? `${currentTypography.letterSpacing}px`
+                        : undefined,
+                      textTransform:
+                        currentTypography.transform &&
+                        currentTypography.transform !== "none"
+                          ? currentTypography.transform
+                          : undefined,
+                      backgroundColor: currentTypography.background || undefined,
+                      border:
+                        currentTypography.borderWidth &&
+                        currentTypography.borderColor
+                          ? `${currentTypography.borderWidth}px solid ${currentTypography.borderColor}`
+                          : undefined,
+                      borderRadius: currentTypography.radius,
+                      padding:
+                        currentTypography.paddingX !== undefined ||
+                        currentTypography.paddingY !== undefined
+                          ? `${currentTypography.paddingY ?? 0}px ${currentTypography.paddingX ?? 0}px`
+                          : undefined,
+                      display:
+                        typographyRole === "buttons" ? "inline-block" : undefined,
+                    }}
+                  >
+                    {typographyRole === "buttons"
+                      ? "Apply Now"
+                      : typographyRole === "paragraphs" ||
+                          typographyRole === "captions"
+                        ? "The quick brown fox jumps over the lazy dog."
+                        : "Welcome to NU Clark"}
+                  </p>
+                </div>
+
+                {typographyRole === "buttons" ? (
+                  <div>
+                    <p className={labelClass}>Button style (this section)</p>
+                    <div className="mt-2 grid grid-cols-2 gap-2">
+                      {BUTTON_PRESETS.map((preset) => (
+                        <button
+                          key={preset.id}
+                          type="button"
+                          onClick={() => applyButtonPreset(preset)}
+                          className={`${secondaryBtnClass} justify-center`}
+                        >
+                          {preset.label}
+                        </button>
+                      ))}
+                    </div>
+                    <p className="mt-1 text-xs text-slate">
+                      {selectedId
+                        ? "Applies to buttons and links in the selected section."
+                        : "Select a section in the preview first, then choose a button style."}
+                    </p>
+                  </div>
+                ) : null}
+
+                <details className="rounded-2xl border border-line bg-mist/40 p-3">
+                  <summary className="cursor-pointer text-xs font-bold text-navy">
+                    Advanced Settings
+                  </summary>
+                  <div className="mt-3 space-y-4">
+                    <NumberField
+                      label="Line spacing"
+                      value={currentTypography.lineHeight}
+                      min={0.8}
+                      max={3}
+                      step={0.1}
+                      onChange={(value) =>
+                        updateTypography(typographyRole, { lineHeight: value })
+                      }
+                    />
+                    <NumberField
+                      label="Space between letters (px)"
+                      value={currentTypography.letterSpacing}
+                      min={-5}
+                      max={20}
+                      step={0.5}
+                      onChange={(value) =>
+                        updateTypography(typographyRole, { letterSpacing: value })
+                      }
+                    />
+                    <SelectField
+                      label="Text case"
+                      value={currentTypography.transform ?? "none"}
+                      options={[
+                        { value: "none", label: "As written" },
+                        { value: "uppercase", label: "UPPERCASE" },
+                        { value: "lowercase", label: "lowercase" },
+                        { value: "capitalize", label: "Capitalize" },
+                      ]}
+                      onChange={(value) =>
+                        updateTypography(typographyRole, {
+                          transform: value as Typography["transform"],
+                        })
+                      }
+                    />
+                    <div>
+                      <p className={labelClass}>
+                        Text size on each device (px)
+                      </p>
+                      <p className="text-xs text-slate">
+                        Leave a size empty to use the size above.
+                      </p>
+                      <div className="mt-2 grid grid-cols-3 gap-2">
+                        {DEVICES.map((item) => (
+                          <NumberField
+                            key={item}
+                            label={DEVICE_LABEL[item]}
+                            value={currentTypography.sizes?.[item]}
+                            min={8}
+                            max={120}
+                            onChange={(value) =>
+                              updateTypography(typographyRole, {
+                                sizes: {
+                                  ...currentTypography.sizes,
+                                  [item]: value,
+                                },
+                              })
+                            }
+                          />
+                        ))}
+                      </div>
+                    </div>
+                    {typographyRole === "buttons" ? (
+                      <>
+                        <ColorField
+                          label="Button background color"
+                          value={currentTypography.background ?? ""}
+                          onChange={(value) =>
+                            updateTypography(typographyRole, { background: value })
+                          }
+                        />
+                        <NumberField
+                          label="Rounded corners (px)"
+                          value={currentTypography.radius}
+                          min={0}
+                          max={60}
+                          onChange={(value) =>
+                            updateTypography(typographyRole, { radius: value })
+                          }
+                        />
+                      </>
+                    ) : null}
+                  </div>
+                </details>
               </div>
             ) : null}
 
@@ -1359,8 +1788,47 @@ export default function SiteDesignEditor({
 
             {panel === "background" ? (
               <div className="space-y-4">
+                <div className="rounded-2xl border border-line bg-mist/40 p-3">
+                  <p className={labelClass}>Color presets</p>
+                  <p className="text-xs text-slate">
+                    One click sets this section&rsquo;s background and text
+                    colors together. Pick “Custom” below to adjust colors
+                    yourself.
+                  </p>
+                  <div className="mt-2 grid grid-cols-2 gap-2">
+                    {COLOR_PRESETS.map((preset) => (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        onClick={() => applyColorPreset(preset)}
+                        className={`${secondaryBtnClass} justify-center gap-2`}
+                      >
+                        <span
+                          aria-hidden
+                          className="flex overflow-hidden rounded-full border border-line"
+                        >
+                          <span
+                            className="size-3.5"
+                            style={{ backgroundColor: preset.background }}
+                          />
+                          <span
+                            className="size-3.5"
+                            style={{ backgroundColor: preset.heading }}
+                          />
+                        </span>
+                        {preset.label}
+                      </button>
+                    ))}
+                  </div>
+                  <p className="mt-2 text-[11px] text-slate">
+                    {selectedId
+                      ? `Applies to: ${titleOf(selectedId)}`
+                      : "Select a section in the preview first."}
+                  </p>
+                </div>
+
                 <ColorField
-                  label="Background color"
+                  label="Background color (custom)"
                   value={selectedStyle?.background ?? ""}
                   onChange={(value) =>
                     selectedId &&
@@ -1368,7 +1836,7 @@ export default function SiteDesignEditor({
                   }
                 />
                 <TextField
-                  label="Background image address"
+                  label="Background image link (optional)"
                   value={selectedStyle?.backgroundImage ?? ""}
                   placeholder="/campus.jpg or https://…"
                   onChange={(value) =>
@@ -1471,7 +1939,7 @@ export default function SiteDesignEditor({
                   }
                 />
                 <NumberField
-                  label="Corner radius (px)"
+                  label="Rounded corners (px)"
                   value={selectedStyle?.radius}
                   min={0}
                   max={120}
@@ -1507,6 +1975,22 @@ export default function SiteDesignEditor({
       </section>
 
       {/* ---------- dialogs ---------- */}
+
+      <ConfirmDialog
+        open={confirmPublish}
+        title="Publish Changes"
+        itemName={scopeMode === "site" ? "Every page" : pageTitle}
+        message="Publishing will make your design changes visible on the public website right away. Unsaved changes are saved to the draft first. Are you sure you want to publish?"
+        confirmLabel="Publish now"
+        cancelLabel="Not yet"
+        tone="default"
+        busy={publishing}
+        onCancel={() => setConfirmPublish(false)}
+        onConfirm={() => {
+          setConfirmPublish(false);
+          void publish();
+        }}
+      />
 
       <ConfirmDialog
         open={pendingScope !== null}
@@ -1662,6 +2146,7 @@ function NumberField({
   min,
   max,
   step = 1,
+  help,
   onChange,
 }: {
   label: string;
@@ -1669,6 +2154,7 @@ function NumberField({
   min: number;
   max: number;
   step?: number;
+  help?: string;
   onChange: (value: number) => void;
 }) {
   return (
@@ -1687,6 +2173,7 @@ function NumberField({
             onChange(Math.min(max, Math.max(min, parsed)));
         }}
       />
+      {help ? <span className="mt-1 block text-xs font-normal text-slate">{help}</span> : null}
     </label>
   );
 }
@@ -1753,11 +2240,13 @@ function SelectField<T extends string>({
   label,
   value,
   options,
+  help,
   onChange,
 }: {
   label: string;
   value: T | "";
   options: { value: T | ""; label: string }[];
+  help?: string;
   onChange: (value: T | "") => void;
 }) {
   return (
@@ -1774,6 +2263,7 @@ function SelectField<T extends string>({
           </option>
         ))}
       </select>
+      {help ? <span className="mt-1 block text-xs font-normal text-slate">{help}</span> : null}
     </label>
   );
 }
@@ -1816,14 +2306,14 @@ function SectionsPanel({
         {selectedTitle}
       </p>
       <button type="button" className={`w-full ${secondaryBtnClass}`} onClick={onEdit}>
-        ✎ Edit content
+        ✎ Edit content (words &amp; photos)
       </button>
       <button
         type="button"
         className={`w-full ${secondaryBtnClass}`}
         onClick={onDuplicate}
       >
-        ⧉ Duplicate section
+        ⧉ Copy section
       </button>
       <button
         type="button"
@@ -1837,7 +2327,7 @@ function SectionsPanel({
         className={`w-full ${secondaryBtnClass}`}
         onClick={onReset}
       >
-        ↺ Reset this section’s design
+        ↺ Remove this section’s design changes
       </button>
       {selectedCustom ? (
         <button type="button" className={`w-full ${dangerBtnClass}`} onClick={onDelete}>
@@ -1870,7 +2360,7 @@ function LayoutPanel({
   }
   return (
     <div className="space-y-4">
-      <PropertyBlock title="Pick a layout">
+      <PropertyBlock title="Section Layout — pick a layout">
         <div className="grid grid-cols-2 gap-2">
           {LAYOUTS.map((layout) => (
             <button
@@ -1905,6 +2395,7 @@ function LayoutPanel({
           value={style.width}
           min={10}
           max={100}
+          help="Controls how wide this section appears on the page."
           onChange={(value) => onNumber("width", value)}
         />
         <NumberField
@@ -1912,6 +2403,7 @@ function LayoutPanel({
           value={style.maxWidth}
           min={320}
           max={1600}
+          help="Stops the section from becoming too wide on large screens."
           onChange={(value) => onNumber("maxWidth", value)}
         />
         <NumberField
@@ -1930,9 +2422,10 @@ function LayoutPanel({
         />
       </PropertyBlock>
 
-      <PropertyBlock title="Alignment">
+      <PropertyBlock title="Content Alignment">
         <SelectField
           label="Content across"
+          help="Choose where your text and images should appear."
           value={style.contentAlign ?? ""}
           options={[
             { value: "", label: "Default" },
@@ -1977,7 +2470,7 @@ function ShapesPanel({
   shape?: Shape;
   shapeId: string | null;
   onSelect: (id: string) => void;
-  onAdd: () => void;
+  onAdd: (type?: ShapeType) => void;
   onUpdate: (patch: Partial<Shape>) => void;
   onDelete: (id: string) => void;
 }) {
@@ -1986,11 +2479,70 @@ function ShapesPanel({
       <AdminAlert tone="info">Select a section before adding a shape.</AdminAlert>
     );
   }
+  const shapePreview = (type: ShapeType) => {
+    const base = { backgroundColor: "#2f54b0" } as React.CSSProperties;
+    switch (type) {
+      case "circle":
+        return { ...base, borderRadius: "50%" };
+      case "oval":
+        return { ...base, borderRadius: "50%/35%" };
+      case "triangle":
+        return { ...base, clipPath: "polygon(50% 0,100% 100%,0 100%)" };
+      case "polygon":
+        return { ...base, clipPath: "polygon(50% 0,100% 38%,82% 100%,18% 100%,0 38%)" };
+      case "blob":
+        return { ...base, borderRadius: "55% 45% 62% 38% / 45% 55% 40% 60%" };
+      case "wave":
+        return { ...base, borderRadius: "50% 50% 0 0 / 30% 30% 0 0" };
+      case "curved-divider":
+        return { ...base, borderRadius: "0 0 100% 100% / 0 0 60% 60%" };
+      case "diagonal-divider":
+        return { ...base, clipPath: "polygon(0 0,100% 0,100% 35%,0 100%)" };
+      case "line":
+        return { ...base, height: 3 };
+      case "dots":
+        return {
+          backgroundImage: "radial-gradient(#2f54b0 30%, transparent 31%)",
+          backgroundSize: "8px 8px",
+        } as React.CSSProperties;
+      case "background":
+        return { backgroundColor: "#f5c518" } as React.CSSProperties;
+      case "rounded-rectangle":
+        return { ...base, borderRadius: 6 };
+      default:
+        return base;
+    }
+  };
+
   return (
     <div className="space-y-4">
-      <button type="button" className={`w-full ${secondaryBtnClass}`} onClick={onAdd}>
-        + Add a shape
-      </button>
+      <PropertyBlock title="Add a decoration">
+        <p className="text-xs text-slate">
+          Tap a decoration to add it to the selected section. Decorations sit
+          behind the content and never block buttons or links.
+        </p>
+        <div className="grid grid-cols-3 gap-2">
+          {SHAPE_TYPES.map((type) => (
+            <button
+              key={type}
+              type="button"
+              onClick={() => onAdd(type)}
+              className="rounded-xl border border-line bg-white p-2 text-center text-[11px] font-bold capitalize text-navy transition hover:border-gold hover:bg-gold/10"
+              title={`Add ${type.replace(/-/g, " ")}`}
+            >
+              <span className="grid h-9 place-items-center rounded-lg bg-mist">
+                <span className="h-5 w-9" style={shapePreview(type)} />
+              </span>
+              <span className="mt-1 block leading-tight">
+                {type.replace(/-/g, " ")}
+              </span>
+              <span className="mt-0.5 block text-[10px] font-bold text-royal">
+                + Add
+              </span>
+            </button>
+          ))}
+        </div>
+      </PropertyBlock>
 
       {shapes.length > 0 ? (
         <PropertyBlock title="Shapes in this section">
@@ -2027,7 +2579,8 @@ function ShapesPanel({
               onChange={(value) => onUpdate({ type: value as Shape["type"] })}
             />
             <SelectField
-              label="Placement"
+              label="Position"
+              help="Choose where the decoration sits in the section."
               value={shape.placement}
               options={SHAPE_PLACEMENTS.map((place) => ({
                 value: place,
@@ -2060,64 +2613,73 @@ function ShapesPanel({
               onChange={(value) => onUpdate({ height: value })}
             />
             <NumberField
-              label="Rotation (degrees)"
-              value={shape.rotation}
-              min={-360}
-              max={360}
-              onChange={(value) => onUpdate({ rotation: value })}
-            />
-            <NumberField
-              label="Opacity"
+              label="Transparency"
               value={shape.opacity}
               min={0.05}
               max={1}
               step={0.05}
+              help="Controls how visible this decoration appears. 1 is fully visible, 0 is almost invisible."
               onChange={(value) => onUpdate({ opacity: value })}
             />
             <NumberField
-              label="Corner radius (px)"
-              value={shape.radius}
-              min={0}
-              max={300}
-              onChange={(value) => onUpdate({ radius: value })}
-            />
-            <NumberField
-              label="Horizontal position (%)"
+              label="Move left / right (%)"
               value={shape.x}
               min={-100}
               max={100}
+              help="Slides the decoration sideways."
               onChange={(value) => onUpdate({ x: value })}
             />
             <NumberField
-              label="Vertical position (%)"
+              label="Move up / down (%)"
               value={shape.y}
               min={-100}
               max={100}
+              help="Slides the decoration up or down."
               onChange={(value) => onUpdate({ y: value })}
-            />
-            <NumberField
-              label="Layer"
-              value={shape.layer}
-              min={-10}
-              max={10}
-              onChange={(value) => onUpdate({ layer: value })}
             />
           </PropertyBlock>
 
-          <PropertyBlock title="Border">
-            <ColorField
-              label="Border color"
-              value={shape.borderColor}
-              onChange={(value) => onUpdate({ borderColor: value })}
-            />
-            <NumberField
-              label="Border width (px)"
-              value={shape.borderWidth}
-              min={0}
-              max={20}
-              onChange={(value) => onUpdate({ borderWidth: value })}
-            />
-          </PropertyBlock>
+          <details className="rounded-2xl border border-line bg-mist/40 p-3">
+            <summary className="cursor-pointer text-xs font-bold text-navy">
+              Advanced Settings
+            </summary>
+            <div className="mt-3 space-y-3">
+              <NumberField
+                label="Rotation (degrees)"
+                value={shape.rotation}
+                min={-360}
+                max={360}
+                onChange={(value) => onUpdate({ rotation: value })}
+              />
+              <NumberField
+                label="Rounded corners (px)"
+                value={shape.radius}
+                min={0}
+                max={300}
+                onChange={(value) => onUpdate({ radius: value })}
+              />
+              <NumberField
+                label="Layer position"
+                value={shape.layer}
+                min={-10}
+                max={10}
+                help="Higher layers appear in front of lower ones."
+                onChange={(value) => onUpdate({ layer: value })}
+              />
+              <ColorField
+                label="Border color"
+                value={shape.borderColor}
+                onChange={(value) => onUpdate({ borderColor: value })}
+              />
+              <NumberField
+                label="Border thickness (px)"
+                value={shape.borderWidth}
+                min={0}
+                max={20}
+                onChange={(value) => onUpdate({ borderWidth: value })}
+              />
+            </div>
+          </details>
 
           <button
             type="button"
@@ -2158,9 +2720,10 @@ function SpacingPanel({
   }
   return (
     <div className="space-y-4">
-      <PropertyBlock title="Padding around content">
+      <PropertyBlock title="Inner Spacing">
         <NumberField
           label="Top (px)"
+          help="Controls the space inside the section."
           value={style.paddingTop}
           min={0}
           max={240}
@@ -2262,7 +2825,7 @@ function ResponsivePanel({
 }) {
   return (
     <div className="space-y-4">
-      <PropertyBlock title="Preview and edit size">
+      <PropertyBlock title="Device preview">
         <div className="grid grid-cols-3 gap-2">
           {DEVICES.map((item) => (
             <button
@@ -2281,8 +2844,10 @@ function ResponsivePanel({
           ))}
         </div>
         <p className="text-xs text-slate">
-          The preview is {DEVICE_WIDTH[device]}px wide. Font sizes can be
-          different on each size.
+          The preview is drawn at a real {DEVICE_LABEL[device].toLowerCase()}{" "}
+          width ({DEVICE_WIDTH[device]}px), so columns, fonts and the menu
+          adapt just like on a real device. Most sections adjust
+          automatically — you only need the settings below for special cases.
         </p>
         <div className="flex overflow-hidden rounded-full border border-line text-[11px] font-bold">
           <button
@@ -2314,14 +2879,15 @@ function ResponsivePanel({
           onChange={onSize}
         />
         <p className="text-xs text-slate">
-          Typography role: {roleLabel}. Choose another role in the Typography
-          tool to change its size.
+          Text style: {roleLabel}. Choose another text style in the Fonts
+          &amp; Text tool to change its size.
         </p>
       </PropertyBlock>
 
       <PropertyBlock title={`Section layout on ${DEVICE_LABEL[device].toLowerCase()}`}>
         <SelectField
-          label="Layout override"
+          label="Layout on this device"
+          help="Most sections adjust automatically on phones and tablets. Choose a layout here only if you want this device to look different."
           value={responsive?.layout ?? ""}
           options={[
             { value: "", label: "Use the normal layout" },
@@ -2349,14 +2915,14 @@ function ResponsivePanel({
           onChange={(value) => onResponsive({ maxWidth: value })}
         />
         <NumberField
-          label="Top padding (px)"
+          label="Inner spacing at top (px)"
           value={responsive?.paddingTop}
           min={0}
           max={240}
           onChange={(value) => onResponsive({ paddingTop: value })}
         />
         <NumberField
-          label="Bottom padding (px)"
+          label="Inner spacing at bottom (px)"
           value={responsive?.paddingBottom}
           min={0}
           max={240}

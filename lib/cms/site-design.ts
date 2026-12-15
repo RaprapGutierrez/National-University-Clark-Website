@@ -97,6 +97,13 @@ export type Typography = {
   align?: "left" | "center" | "right" | "justify";
   transform?: "none" | "uppercase" | "lowercase" | "capitalize";
   color?: string;
+  /** Button-style fields (used by the "buttons" role presets). */
+  background?: string;
+  borderColor?: string;
+  borderWidth?: number;
+  radius?: number;
+  paddingX?: number;
+  paddingY?: number;
 };
 
 export type Shape = {
@@ -255,6 +262,17 @@ function cleanTypography(value: unknown): Typography {
       "none",
     );
   if (color) out.color = color;
+  const background = colorValue(raw.background);
+  const borderColor = colorValue(raw.borderColor);
+  if (background) out.background = background;
+  if (borderColor) out.borderColor = borderColor;
+  if (raw.borderWidth !== undefined)
+    out.borderWidth = numberValue(raw.borderWidth, 0, 10, 0);
+  if (raw.radius !== undefined) out.radius = numberValue(raw.radius, 0, 60, 0);
+  if (raw.paddingX !== undefined)
+    out.paddingX = numberValue(raw.paddingX, 0, 48, 0);
+  if (raw.paddingY !== undefined)
+    out.paddingY = numberValue(raw.paddingY, 0, 32, 0);
   return out;
 }
 
@@ -474,6 +492,15 @@ function typographyCss(
     if (type.transform && type.transform !== "none")
       rules.push(`text-transform:${type.transform}`);
     if (type.color) rules.push(`color:${type.color}`);
+    if (type.background) rules.push(`background-color:${type.background}`);
+    if (type.borderWidth && type.borderColor)
+      rules.push(`border:${type.borderWidth}px solid ${type.borderColor}`);
+    if (type.radius !== undefined)
+      rules.push(`border-radius:${type.radius}px`);
+    if (type.paddingX !== undefined || type.paddingY !== undefined)
+      rules.push(
+        `padding:${type.paddingY ?? 0}px ${type.paddingX ?? 0}px`,
+      );
   }
   return rules.length > 0 ? `${selector}{${rules.join(";")}}` : "";
 }
@@ -503,6 +530,42 @@ function layoutCss(layout: LayoutId | undefined): string {
     case "full":
     default:
       return "display:block";
+  }
+}
+
+/**
+ * Sensible automatic device behaviour for multi-column layouts, used only
+ * when the administrator has not set their own layout for that device:
+ * three/four-column and card grids become two columns on tablet and one
+ * column on mobile; two-column/split/image layouts stack on mobile.
+ */
+function defaultDeviceLayoutCss(layout: LayoutId | undefined, device: Device): string {
+  if (!layout || device === "desktop") return "";
+  const cols = (n: number) =>
+    `display:grid;grid-template-columns:repeat(${n},minmax(0,1fr))`;
+  if (device === "tablet") {
+    if (
+      layout === "three-column" ||
+      layout === "four-column" ||
+      layout === "card-grid"
+    )
+      return cols(2);
+    return "";
+  }
+  // mobile
+  switch (layout) {
+    case "two-column":
+    case "three-column":
+    case "four-column":
+    case "image-left":
+    case "image-right":
+    case "image-grid":
+    case "card-grid":
+    case "split":
+    case "asymmetric":
+      return cols(1);
+    default:
+      return "";
   }
 }
 
@@ -643,6 +706,10 @@ export function siteDesignCss(design: SiteDesign, scope = "body"): string {
       const media = deviceMedia(device);
       if (!media) continue;
       const responsive = style.responsive?.[device];
+      const defaultCss = responsive?.layout
+        ? ""
+        : defaultDeviceLayoutCss(style.layout, device);
+      if (defaultCss) out.push(`@media ${media}{${selector}{${defaultCss}}}`);
       if (responsive) {
         const rules = sectionRules(responsive, false);
         if (rules.length > 0)
@@ -702,6 +769,21 @@ export function siteDesignCss(design: SiteDesign, scope = "body"): string {
           device,
         );
         if (css) out.push(`@media ${media}{${css}}`);
+      }
+    }
+
+    for (const device of DEVICES) {
+      const media = deviceMedia(device);
+      if (!media) continue;
+      const responsive = section.style.responsive?.[device];
+      const defaultCss = responsive?.layout
+        ? ""
+        : defaultDeviceLayoutCss(section.style.layout, device);
+      if (defaultCss) out.push(`@media ${media}{${selector}{${defaultCss}}}`);
+      if (responsive) {
+        const rules = sectionRules(responsive, false);
+        if (rules.length > 0)
+          out.push(`@media ${media}{${selector}{${rules.join(";")}}}`);
       }
     }
 

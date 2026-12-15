@@ -206,7 +206,7 @@ export function applySiteDesign(
   const style = doc.createElement("style");
   style.setAttribute("data-cms-design-style", "");
   style.textContent = `
-    [data-cms-design-section]{position:relative}
+    [data-cms-design-section]{position:relative;overflow-x:clip}
     [data-cms-design-section] > :not([data-design-shape]){position:relative;z-index:1}
     [data-design-shape]{position:absolute;pointer-events:none;user-select:none}
     [data-cms-design-custom]{background:#fff;border-radius:1.5rem}
