@@ -22,6 +22,7 @@ import {
   primaryBtnClass,
   secondaryBtnClass,
 } from "@/components/admin/ui";
+import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 
 type Values = Record<string, unknown>;
 type ListItem = Record<string, unknown>;
@@ -579,6 +580,8 @@ export function SiteContentManager() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [toast, setToast] = useState<Toast | null>(null);
+  const [confirmResetPage, setConfirmResetPage] = useState(false);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [media, setMedia] = useState<MediaPick[]>([]);
 
   const [device, setDevice] = useState<"desktop" | "mobile">("desktop");
@@ -1235,13 +1238,6 @@ export function SiteContentManager() {
       .filter((s) => data[s.id]?.customized)
       .map((s) => s.id);
     if (ids.length === 0 && !pageChanged) return;
-    if (
-      !window.confirm(
-        "Go back to the original text and photos for this page? Your changes on this page will be removed.",
-      )
-    )
-      return;
-
     setSaving(true);
     try {
       const next: Data = {};
@@ -1262,6 +1258,7 @@ export function SiteContentManager() {
         setOv((prev) => ({ ...prev, page: EMPTY_OV }));
       }
       setData((d) => ({ ...d, ...next }));
+      setConfirmResetPage(false);
       notify({
         tone: "success",
         text: "Back to the original text and photos.",
@@ -1286,13 +1283,10 @@ export function SiteContentManager() {
     : false;
 
   function requestClose() {
-    if (
-      dirtyModal &&
-      !window.confirm(
-        "You have changes that are not saved yet. Close without saving?",
-      )
-    )
+    if (dirtyModal) {
+      setConfirmDiscard(true);
       return;
+    }
     cancelModal();
   }
 
@@ -1484,7 +1478,7 @@ export function SiteContentManager() {
                 <button
                   type="button"
                   className={dangerBtnClass}
-                  onClick={resetPage}
+                  onClick={() => setConfirmResetPage(true)}
                   disabled={saving}
                 >
                   Undo my changes
@@ -1845,6 +1839,33 @@ export function SiteContentManager() {
           }}
         />
       ) : null}
+
+      <ConfirmDialog
+        open={confirmResetPage}
+        title="Confirm Reset"
+        itemName={pageTitle}
+        message="Go back to the original text and photos for this page? Your changes on this page will be removed. This action cannot be undone."
+        confirmLabel="Undo my changes"
+        cancelLabel="Cancel"
+        busy={saving}
+        onCancel={() => { if (!saving) setConfirmResetPage(false); }}
+        onConfirm={() => { void resetPage(); }}
+      />
+
+      <ConfirmDialog
+        open={confirmDiscard}
+        title="Unsaved Changes"
+        message="You have changes that are not saved yet. Close without saving?"
+        confirmLabel="Close without saving"
+        cancelLabel="Keep editing"
+        tone="default"
+        busy={saving}
+        onCancel={() => setConfirmDiscard(false)}
+        onConfirm={() => {
+          setConfirmDiscard(false);
+          cancelModal();
+        }}
+      />
     </div>
   );
 }
@@ -2037,6 +2058,7 @@ function FieldEditor({
   const [libOpen, setLibOpen] = useState(false);
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [overIndex, setOverIndex] = useState<number | null>(null);
+  const [pendingRemove, setPendingRemove] = useState<number | null>(null);
 
   if (field.type === "list") {
     const items = (Array.isArray(value) ? value : []) as ListItem[];
@@ -2060,10 +2082,8 @@ function FieldEditor({
       onChange(next);
     }
     function removeItem(index: number) {
-      const itemLabel = field.type === "list" ? field.itemLabel : "item";
-      const label = `${itemLabel} ${index + 1}`.toLowerCase();
-      if (!window.confirm(`Remove this ${label}? This change will apply when you save.`)) return;
       onChange(items.filter((_, i) => i !== index));
+      setPendingRemove(null);
     }
     function dropItem(targetIndex: number) {
       if (dragIndex === null || dragIndex === targetIndex) return;
@@ -2150,7 +2170,7 @@ function FieldEditor({
                   <button
                     type="button"
                     className={dangerBtnClass}
-                    onClick={() => removeItem(index)}
+                    onClick={() => setPendingRemove(index)}
                   >
                     Remove
                   </button>
@@ -2242,6 +2262,19 @@ function FieldEditor({
             )}
           </div>
         ) : null}
+
+        <ConfirmDialog
+          open={pendingRemove !== null}
+          title="Confirm Deletion"
+          itemName={pendingRemove !== null ? `${field.itemLabel} ${pendingRemove + 1}` : undefined}
+          message="Are you sure you want to delete this item? This action cannot be undone."
+          confirmLabel="Delete"
+          cancelLabel="Cancel"
+          onCancel={() => setPendingRemove(null)}
+          onConfirm={() => {
+            if (pendingRemove !== null) removeItem(pendingRemove);
+          }}
+        />
       </div>
     );
   }

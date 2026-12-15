@@ -7,6 +7,7 @@ import {
   primaryBtnClass,
   secondaryBtnClass,
 } from "@/components/admin/ui";
+import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 
 type Revision = {
   id: string;
@@ -30,6 +31,7 @@ export function RevisionsPanel({
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const [restoreTarget, setRestoreTarget] = useState<Revision | null>(null);
 
   function load() {
     return adminFetch(`/api/cms/${entryId}/revisions`)
@@ -89,35 +91,7 @@ export function RevisionsPanel({
                 type="button"
                 className={pending ? secondaryBtnClass : primaryBtnClass}
                 disabled={pending}
-                onClick={() => {
-                  if (
-                    !confirm(
-                      `Restore revision ${rev.revision_number}? Your current version is saved first.`,
-                    )
-                  ) {
-                    return;
-                  }
-                  startTransition(async () => {
-                    setError(null);
-                    setInfo(null);
-                    const res = await adminFetch(
-                      `/api/cms/${entryId}/revisions`,
-                      {
-                        method: "POST",
-                        headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({ revisionId: rev.id }),
-                      },
-                    );
-                    const data = await res.json();
-                    if (!res.ok) {
-                      setError(data.error || "Could not restore");
-                      return;
-                    }
-                    setInfo(`Restored revision ${rev.revision_number}.`);
-                    await load();
-                    onRestored();
-                  });
-                }}
+                onClick={() => setRestoreTarget(rev)}
               >
                 Restore
               </button>
@@ -125,6 +99,40 @@ export function RevisionsPanel({
           );
         })}
       </ul>
+
+      <ConfirmDialog
+        open={!!restoreTarget}
+        title="Confirm Restore"
+        itemName={restoreTarget ? `Revision ${restoreTarget.revision_number}` : undefined}
+        message="Restore this revision? Your current version is saved first. This action cannot be undone."
+        confirmLabel="Restore"
+        cancelLabel="Cancel"
+        tone="default"
+        busy={pending}
+        onCancel={() => { if (!pending) setRestoreTarget(null); }}
+        onConfirm={() => {
+          if (!restoreTarget) return;
+          const rev = restoreTarget;
+          startTransition(async () => {
+            setError(null);
+            setInfo(null);
+            const res = await adminFetch(`/api/cms/${entryId}/revisions`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ revisionId: rev.id }),
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) {
+              setError((data as { error?: string }).error || "Could not restore this revision.");
+              return;
+            }
+            setRestoreTarget(null);
+            setInfo(`Restored revision ${rev.revision_number}.`);
+            await load();
+            onRestored();
+          });
+        }}
+      />
     </div>
   );
 }

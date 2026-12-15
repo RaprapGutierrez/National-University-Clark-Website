@@ -210,6 +210,8 @@ export function CmsManager() {
   const [existingBlocks, setExistingBlocks] = useState<unknown[] | null>(null);
   const [wizardStep, setWizardStep] = useState(0);
   const [celebrate, setCelebrate] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<CmsEntry | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const formTopRef = useRef<HTMLDivElement>(null);
 
@@ -1615,26 +1617,10 @@ export function CmsManager() {
                     <button
                       type="button"
                       className={dangerBtnClass}
+                      disabled={pending || deleting}
                       onClick={() => {
-                        if (
-                          !confirm(
-                            `Confirm deletion of “${item.title}”? This permanently removes the story and cannot be undone.`,
-                          )
-                        ) {
-                          return;
-                        }
-                        startTransition(async () => {
-                          const res = await adminFetch(`/api/cms/${item.id}`, {
-                            method: "DELETE",
-                          });
-                          if (!res.ok) {
-                            const data = await res.json();
-                            setError(data.error || "Could not delete");
-                            return;
-                          }
-                          if (editingId === item.id) resetForm();
-                          await load();
-                        });
+                        setError(null);
+                        setDeleteTarget(item);
                       }}
                     >
                       Delete
@@ -1646,6 +1632,43 @@ export function CmsManager() {
           </ul>
         )}
       </AdminPanel>
+
+      <ConfirmDialog
+        open={!!deleteTarget}
+        title="Confirm Deletion"
+        itemName={deleteTarget?.title}
+        message="Are you sure you want to delete this item? This action cannot be undone."
+        confirmLabel="Delete"
+        cancelLabel="Cancel"
+        busy={deleting}
+        onCancel={() => {
+          if (!deleting) setDeleteTarget(null);
+        }}
+        onConfirm={() => {
+          if (!deleteTarget) return;
+          const target = deleteTarget;
+          setDeleting(true);
+          setError(null);
+          startTransition(async () => {
+            try {
+              const res = await adminFetch(`/api/cms/${target.id}`, { method: "DELETE" });
+              const data = await res.json().catch(() => ({}));
+              if (!res.ok) {
+                setError((data as { error?: string }).error || "Could not delete this item. Please try again.");
+                return;
+              }
+              if (editingId === target.id) resetForm();
+              setDeleteTarget(null);
+              setInfo("Deleted successfully.");
+              await load();
+            } catch {
+              setError("Could not delete this item. Please try again.");
+            } finally {
+              setDeleting(false);
+            }
+          });
+        }}
+      />
     </div>
   );
 }

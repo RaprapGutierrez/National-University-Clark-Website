@@ -1,4 +1,4 @@
-// Table of Organization: Separate Campus B, effective 2nd term AY 2025–2026.
+// NU Clark table of organization.
 // To change the chart, edit the names below. Each group has a color (tone)
 // and a list of units. A unit can have smaller units under it.
 
@@ -17,7 +17,7 @@ export type OrgTone =
 export type OrgUnit = { name: string; under?: string[] };
 export type OrgGroup = { name: string; tone: OrgTone; units: OrgUnit[] };
 
-export const orgChartTitle = "Table of Organization · Separate Campus B";
+export const orgChartTitle = "NU Clark Table of Organization";
 export const orgChartEffective = "Effective 2nd term, AY 2025–2026";
 
 export const orgPresident = "President / CEO";

@@ -20,6 +20,7 @@ import {
   primaryBtnClass,
   secondaryBtnClass,
 } from "@/components/admin/ui";
+import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 
 const LIMITS = { main: 8, groups: 8, items: 20, links: 10 };
 
@@ -385,6 +386,7 @@ export function MenuEditor() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [info, setInfo] = useState("");
+  const [confirmReset, setConfirmReset] = useState(false);
 
   const dirty = useMemo(
     () => JSON.stringify(menu) !== JSON.stringify(saved),
@@ -457,12 +459,6 @@ export function MenuEditor() {
   }
 
   async function reset() {
-    if (
-      !window.confirm(
-        "Go back to the original menu? Your own menu will be removed.",
-      )
-    )
-      return;
     setSaving(true);
     setError("");
     setInfo("");
@@ -475,6 +471,7 @@ export function MenuEditor() {
       setMenu(json.menu as EditableMenu);
       setSaved(json.menu as EditableMenu);
       setCustomized(false);
+      setConfirmReset(false);
       setInfo("Back to the original menu.");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not reset.");
@@ -634,7 +631,7 @@ export function MenuEditor() {
                 <button
                   type="button"
                   className={dangerBtnClass}
-                  onClick={reset}
+                  onClick={() => setConfirmReset(true)}
                   disabled={saving}
                 >
                   Use original menu
@@ -652,6 +649,17 @@ export function MenuEditor() {
           </div>
         </>
       ) : null}
+
+      <ConfirmDialog
+        open={confirmReset}
+        title="Confirm Reset"
+        message="Go back to the original menu? Your own menu will be removed. This action cannot be undone."
+        confirmLabel="Use original menu"
+        cancelLabel="Cancel"
+        busy={saving}
+        onCancel={() => { if (!saving) setConfirmReset(false); }}
+        onConfirm={() => { void reset(); }}
+      />
     </div>
   );
 }

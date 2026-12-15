@@ -19,6 +19,7 @@ import {
   primaryBtnClass,
   secondaryBtnClass,
 } from "@/components/admin/ui";
+import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 
 type UserRow = {
   id: string;
@@ -47,6 +48,8 @@ export function UsersManager({
   const [tempPassword, setTempPassword] = useState<string | null>(null);
   const [showTemp, setShowTemp] = useState(false);
   const [pending, startTransition] = useTransition();
+  const [roleConfirm, setRoleConfirm] = useState<{ user: UserRow; next: AppRole[]; label: string; message: string; confirmLabel: string } | null>(null);
+  const [savingRoles, setSavingRoles] = useState(false);
 
   async function load() {
     const res = await adminFetch("/api/admin/users");
@@ -60,6 +63,31 @@ export function UsersManager({
       load().catch((e) => setError(e.message));
     });
   }, []);
+
+  function saveRoles(userId: string, next: AppRole[]) {
+    setSavingRoles(true);
+    setError(null);
+    startTransition(async () => {
+      try {
+        const res = await adminFetch(`/api/admin/users/${userId}/roles`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ roles: next }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          setError((data as { error?: string }).error || "Update failed");
+          return;
+        }
+        setRoleConfirm(null);
+        await load();
+      } catch {
+        setError("Update failed. Please try again.");
+      } finally {
+        setSavingRoles(false);
+      }
+    });
+  }
 
   return (
     <div className="space-y-8">
@@ -284,31 +312,18 @@ export function UsersManager({
                               : isDeveloper
                                 ? [...user.roles, r]
                                 : ["admin" as AppRole];
-                            startTransition(async () => {
-                              setError(null);
-                              const res = await adminFetch(
-                                `/api/admin/users/${user.id}/roles`,
-                                {
-                                  method: "PUT",
-                                  headers: {
-                                    "Content-Type": "application/json",
-                                  },
-                                  body: JSON.stringify({
-                                    roles: isDeveloper
-                                      ? next
-                                      : active
-                                        ? []
-                                        : ["admin"],
-                                  }),
-                                },
-                              );
-                              if (!res.ok) {
-                                const data = await res.json();
-                                setError(data.error || "Update failed");
-                                return;
-                              }
-                              await load();
-                            });
+                            const finalRoles = (isDeveloper ? next : (active ? [] : ["admin"])) as AppRole[];
+                            if (active && isSelf && r === "admin") {
+                              setRoleConfirm({
+                                user,
+                                next: finalRoles,
+                                label: "Confirm access change",
+                                message: "Remove your own Administrator access? You will no longer be able to edit content.",
+                                confirmLabel: "Remove access",
+                              });
+                              return;
+                            }
+                            saveRoles(user.id, finalRoles);
                           }}
                           className={`rounded-full px-3 py-1.5 text-xs font-extrabold uppercase tracking-wider transition ${
                             active
@@ -326,45 +341,19 @@ export function UsersManager({
                         title={ROLE_DESCRIPTIONS.developer}
                         onClick={() => {
                           const active = user.roles.includes("developer");
-                          if (
-                            active &&
-                            !confirm(
-                              isSelf
-                                ? "Remove your own developer access? You may lose the ability to manage staff."
-                                : `Remove developer access for ${user.email}?`,
-                            )
-                          ) {
-                            return;
-                          }
-                          if (
-                            !active &&
-                            !confirm(
-                              `Give developer access to ${user.email}? They will be able to invite Administrators.`,
-                            )
-                          ) {
-                            return;
-                          }
                           const next = active
                             ? user.roles.filter((x) => x !== "developer")
                             : [...user.roles, "developer"];
-                          startTransition(async () => {
-                            setError(null);
-                            const res = await adminFetch(
-                              `/api/admin/users/${user.id}/roles`,
-                              {
-                                method: "PUT",
-                                headers: {
-                                  "Content-Type": "application/json",
-                                },
-                                body: JSON.stringify({ roles: next }),
-                              },
-                            );
-                            if (!res.ok) {
-                              const data = await res.json();
-                              setError(data.error || "Update failed");
-                              return;
-                            }
-                            await load();
+                          setRoleConfirm({
+                            user,
+                            next,
+                            label: active ? "Confirm access change" : "Confirm access change",
+                            message: active
+                              ? (isSelf
+                                  ? "Remove your own developer access? You may lose the ability to manage staff."
+                                  : `Remove developer access for ${user.email}?`)
+                              : `Give developer access to ${user.email}? They will be able to invite Administrators.`,
+                            confirmLabel: active ? "Remove access" : "Give access",
                           });
                         }}
                         className={`rounded-full px-3 py-1.5 text-xs font-extrabold uppercase tracking-wider transition ${
@@ -391,6 +380,22 @@ export function UsersManager({
           ) : null}
         </ul>
       </AdminPanel>
+
+      <ConfirmDialog
+        open={!!roleConfirm}
+        title={roleConfirm?.label || "Confirm access change"}
+        itemName={roleConfirm?.user.email || roleConfirm?.user.full_name || undefined}
+        message={roleConfirm?.message || "Are you sure you want to continue?"}
+        confirmLabel={roleConfirm?.confirmLabel || "Continue"}
+        cancelLabel="Cancel"
+        tone="default"
+        busy={savingRoles}
+        onCancel={() => { if (!savingRoles) setRoleConfirm(null); }}
+        onConfirm={() => {
+          if (!roleConfirm) return;
+          saveRoles(roleConfirm.user.id, roleConfirm.next);
+        }}
+      />
     </div>
   );
 }

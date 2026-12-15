@@ -12,6 +12,7 @@ import {
   primaryBtnClass,
   secondaryBtnClass,
 } from "@/components/admin/ui";
+import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 
 type Category = {
   id: string;
@@ -28,6 +29,8 @@ export function CategoriesManager() {
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const [deleteTarget, setDeleteTarget] = useState<Category | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   async function load() {
     const res = await adminFetch("/api/cms/categories");
@@ -168,28 +171,10 @@ export function CategoriesManager() {
                 <button
                   type="button"
                   className={dangerBtnClass}
+                  disabled={deleting}
                   onClick={() => {
-                    if (
-                      !confirm(
-                        `Delete “${item.name}”? Stories keep their text tag but lose the link.`,
-                      )
-                    ) {
-                      return;
-                    }
-                    startTransition(async () => {
-                      const res = await adminFetch(
-                        `/api/cms/categories/${item.id}`,
-                        { method: "DELETE" },
-                      );
-                      if (!res.ok) {
-                        const data = await res.json();
-                        setError(data.error || "Could not delete");
-                        return;
-                      }
-                      if (editingId === item.id) resetForm();
-                      setInfo("Category deleted.");
-                      await load();
-                    });
+                    setError(null);
+                    setDeleteTarget(item);
                   }}
                 >
                   Delete
@@ -204,6 +189,41 @@ export function CategoriesManager() {
           ) : null}
         </ul>
       </AdminPanel>
+
+      <ConfirmDialog
+        open={!!deleteTarget}
+        title="Confirm Deletion"
+        itemName={deleteTarget?.name}
+        message="Are you sure you want to delete this item? This action cannot be undone."
+        confirmLabel="Delete"
+        cancelLabel="Cancel"
+        busy={deleting}
+        onCancel={() => { if (!deleting) setDeleteTarget(null); }}
+        onConfirm={() => {
+          if (!deleteTarget) return;
+          const target = deleteTarget;
+          setDeleting(true);
+          setError(null);
+          startTransition(async () => {
+            try {
+              const res = await adminFetch(`/api/cms/categories/${target.id}`, { method: "DELETE" });
+              const data = await res.json().catch(() => ({}));
+              if (!res.ok) {
+                setError((data as { error?: string }).error || "Could not delete this category. Please try again.");
+                return;
+              }
+              if (editingId === target.id) resetForm();
+              setDeleteTarget(null);
+              setInfo("Deleted successfully.");
+              await load();
+            } catch {
+              setError("Could not delete this category. Please try again.");
+            } finally {
+              setDeleting(false);
+            }
+          });
+        }}
+      />
     </div>
   );
 }

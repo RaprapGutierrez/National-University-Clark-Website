@@ -17,6 +17,7 @@ import {
   primaryBtnClass,
   secondaryBtnClass,
 } from "@/components/admin/ui";
+import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 
 type MediaItem = {
   id: string;
@@ -41,6 +42,8 @@ export function MediaManager() {
   const [fileName, setFileName] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const [step, setStep] = useState(0);
+  const [deleteTarget, setDeleteTarget] = useState<MediaItem | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
   async function load() {
@@ -305,25 +308,10 @@ export function MediaManager() {
                       </button>
                       <button
                         type="button"
+                        disabled={deleting}
                         onClick={() => {
-                          if (
-                            !confirm(
-                              "Confirm deletion of this photo? This cannot be undone.",
-                            )
-                          ) {
-                            return;
-                          }
-                          startTransition(async () => {
-                            const res = await adminFetch(`/api/media/${item.id}`, {
-                              method: "DELETE",
-                            });
-                            if (!res.ok) {
-                              const data = await res.json();
-                              setError(data.error || "Could not delete");
-                              return;
-                            }
-                            await load();
-                          });
+                          setError(null);
+                          setDeleteTarget(item);
                         }}
                         className={dangerBtnClass}
                       >
@@ -337,6 +325,40 @@ export function MediaManager() {
           </ul>
         )}
       </AdminPanel>
+
+      <ConfirmDialog
+        open={!!deleteTarget}
+        title="Confirm Deletion"
+        itemName={deleteTarget?.filename}
+        message="Are you sure you want to delete this item? This action cannot be undone."
+        confirmLabel="Delete"
+        cancelLabel="Cancel"
+        busy={deleting}
+        onCancel={() => { if (!deleting) setDeleteTarget(null); }}
+        onConfirm={() => {
+          if (!deleteTarget) return;
+          const target = deleteTarget;
+          setDeleting(true);
+          setError(null);
+          startTransition(async () => {
+            try {
+              const res = await adminFetch(`/api/media/${target.id}`, { method: "DELETE" });
+              const data = await res.json().catch(() => ({}));
+              if (!res.ok) {
+                setError((data as { error?: string }).error || "Could not delete this photo. Please try again.");
+                return;
+              }
+              setDeleteTarget(null);
+              setInfo("Deleted successfully.");
+              await load();
+            } catch {
+              setError("Could not delete this photo. Please try again.");
+            } finally {
+              setDeleting(false);
+            }
+          });
+        }}
+      />
     </div>
   );
 }

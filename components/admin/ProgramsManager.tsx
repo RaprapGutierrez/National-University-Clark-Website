@@ -13,6 +13,7 @@ import {
   primaryBtnClass,
   secondaryBtnClass,
 } from "@/components/admin/ui";
+import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 
 type Outcome = string | { label: string; text: string };
 
@@ -92,6 +93,7 @@ export function ProgramsManager() {
   const [media, setMedia] = useState<MediaPick[]>([]);
   const [dragSlug, setDragSlug] = useState<string | null>(null);
   const [overSlug, setOverSlug] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<{ p: ProgramItem; mode: "reset" | "hide" | "remove" } | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -167,13 +169,6 @@ export function ProgramsManager() {
   }
 
   async function change(p: ProgramItem, mode: "reset" | "hide" | "remove") {
-    const question =
-      mode === "remove"
-        ? `Delete "${p.title}" from the website? This cannot be undone.`
-        : mode === "hide"
-          ? `Hide "${p.title}" from the website?`
-          : `Go back to the original version of "${p.title}"? Your changes will be removed.`;
-    if (!window.confirm(question)) return;
     setSaving(true);
     setError("");
     setInfo("");
@@ -186,9 +181,10 @@ export function ProgramsManager() {
       if (!res.ok) throw new Error(json.error || "Could not do that.");
       await load();
       setEditing(null);
+      setPendingDelete(null);
       setInfo(
         mode === "remove"
-          ? "Deleted."
+          ? "Deleted successfully."
           : mode === "hide"
             ? "Hidden from the website."
             : "Back to the original.",
@@ -524,7 +520,7 @@ export function ProgramsManager() {
                 <button
                   type="button"
                   className={dangerBtnClass}
-                  onClick={() => change(editing, "remove")}
+                  onClick={() => setPendingDelete({ p: editing, mode: "remove" })}
                   disabled={saving}
                 >
                   Delete
@@ -536,7 +532,7 @@ export function ProgramsManager() {
                     <button
                       type="button"
                       className={secondaryBtnClass}
-                      onClick={() => change(editing, "reset")}
+                      onClick={() => setPendingDelete({ p: editing, mode: "reset" })}
                       disabled={saving}
                     >
                       Use original
@@ -545,7 +541,7 @@ export function ProgramsManager() {
                   <button
                     type="button"
                     className={dangerBtnClass}
-                    onClick={() => change(editing, "hide")}
+                    onClick={() => setPendingDelete({ p: editing, mode: "hide" })}
                     disabled={saving}
                   >
                     Hide from website
@@ -556,6 +552,24 @@ export function ProgramsManager() {
           </div>
         </AdminPanel>
       )}
+
+      <ConfirmDialog
+        open={!!pendingDelete}
+        title={pendingDelete?.mode === "remove" ? "Confirm Deletion" : pendingDelete?.mode === "hide" ? "Confirm Hide" : "Confirm Reset"}
+        itemName={pendingDelete?.p.title}
+        message={
+          pendingDelete?.mode === "remove"
+            ? "Are you sure you want to delete this item? This action cannot be undone."
+            : pendingDelete?.mode === "hide"
+              ? "Are you sure you want to hide this program from the website? You can show it again later."
+              : "Go back to the original version of this program? Your changes will be removed."
+        }
+        confirmLabel={pendingDelete?.mode === "remove" ? "Delete" : pendingDelete?.mode === "hide" ? "Hide" : "Use original"}
+        cancelLabel="Cancel"
+        busy={saving && !!pendingDelete}
+        onCancel={() => { if (!saving) setPendingDelete(null); }}
+        onConfirm={() => { if (pendingDelete) void change(pendingDelete.p, pendingDelete.mode); }}
+      />
     </div>
   );
 }
