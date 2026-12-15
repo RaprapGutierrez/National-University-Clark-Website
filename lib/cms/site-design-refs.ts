@@ -47,10 +47,11 @@ export function sectionRef(
   const images: string[] = [];
   for (const field of section.fields) {
     const value = values[field.id];
+    // Top-level fields are only text/textarea/url/lines/list (see SiteField
+    // in site-schema.ts); images exist solely as subfields of a list field.
     const isImage =
-      field.type === "image" ||
-      (field.type === "list" &&
-        field.fields.some((sub) => sub.type === "image"));
+      field.type === "list" &&
+      field.fields.some((sub) => sub.type === "image");
     if (isImage) pushValue(value, images, true);
     else pushValue(value, texts, false);
   }
