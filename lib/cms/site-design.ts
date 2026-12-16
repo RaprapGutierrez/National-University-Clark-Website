@@ -819,6 +819,10 @@ export function siteDesignCss(design: SiteDesign, scope = "body"): string {
   out.push(
     `${scope} [data-cms-design-lock] :is(h1,h2,h3,h4,h5,h6,p,a,button,span,li),${scope} .bg-navy :is(h1,h2,h3,h4,h5,h6,p){color:inherit!important}`,
   );
+  // Locked page banners stay content-height — CMS min-height must not expand them.
+  out.push(
+    `${scope} [data-cms-design-lock],${scope} [data-cms-design-lock][data-cms-design-section],${scope} [data-cms-design-lock] .page-banner-panel,${scope} .page-banner-panel{min-height:0!important;height:auto!important;justify-content:flex-start!important;align-items:stretch!important;place-items:start!important}`,
+  );
   return out.join("\n");
 }
 

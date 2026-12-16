@@ -219,6 +219,11 @@ export function applySiteDesign(
     /* After CMS rules: brand locks and navy bands keep intended light type. */
     [data-cms-design-lock] :is(h1,h2,h3,h4,h5,h6,p,a,button,span,li),
     .bg-navy :is(h1,h2,h3,h4,h5,h6,p){color:inherit!important}
+    /* Locked page banners stay content-height — CMS min-height must not expand them. */
+    [data-cms-design-lock],
+    [data-cms-design-lock][data-cms-design-section],
+    [data-cms-design-lock] .page-banner-panel,
+    .page-banner-panel{min-height:0!important;height:auto!important;justify-content:flex-start!important;align-items:stretch!important;place-items:start!important}
   `;
   doc.head.append(style);
 

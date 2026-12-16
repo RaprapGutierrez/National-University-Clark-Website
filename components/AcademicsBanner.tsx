@@ -21,21 +21,15 @@ export default function AcademicsBanner({
   decor?: boolean;
   /** Short gold underline under the title. Default true. */
   showRule?: boolean;
-  /** Optional campus photo behind the navy gradient — fills empty hero bands. */
+  /** Optional campus photo behind the navy gradient — does not force extra height. */
   image?: { src: string; alt: string };
 }) {
   const hasImage = Boolean(image?.src);
 
   return (
     <>
-      <div className="relative" data-cms-design-lock="">
-        <section
-          className={`relative isolate overflow-hidden border-b-4 border-gold bg-navy text-white sm:border-b-[6px] ${
-            hasImage
-              ? "min-h-[14rem] sm:min-h-[16rem] lg:min-h-[20rem]"
-              : "lg:min-h-[280px]"
-          }`}
-        >
+      <div className="page-banner relative" data-cms-design-lock="">
+        <section className="page-banner-panel relative isolate overflow-hidden border-b-4 border-gold bg-navy text-white sm:border-b-[6px]">
           {hasImage && image ? (
             <>
               <Image
@@ -52,7 +46,7 @@ export default function AcademicsBanner({
               />
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 -z-[15] bg-gradient-to-t from-navy/50 via-transparent to-navy/25"
+                className="pointer-events-none absolute inset-0 -z-[15] bg-gradient-to-t from-navy/45 via-transparent to-navy/20"
               />
             </>
           ) : null}
@@ -120,27 +114,23 @@ export default function AcademicsBanner({
             </>
           )}
 
-          <div
-            className={`relative z-10 mx-auto flex max-w-6xl items-end px-4 pt-7 pb-8 sm:px-5 sm:pt-10 sm:pb-12 lg:pt-14 lg:pb-14 ${
-              hasImage ? "min-h-[14rem] sm:min-h-[16rem] lg:min-h-[20rem]" : ""
-            }`}
-          >
+          <div className="relative z-10 mx-auto max-w-6xl px-4 pt-7 pb-8 sm:px-5 sm:pt-9 sm:pb-10 lg:pt-10 lg:pb-11">
             <div className="lg:max-w-[55%] xl:max-w-3xl">
               {label && (
                 <p className="text-[11px] font-bold tracking-[0.18em] text-gold uppercase">
                   {label}
                 </p>
               )}
-              <h1 className="mt-2 text-[1.85rem] leading-[1.12] font-extrabold tracking-tight text-white sm:mt-3 sm:text-4xl lg:text-5xl">
+              <h1 className="mt-2 text-[1.85rem] leading-[1.12] font-extrabold tracking-tight text-white sm:mt-2.5 sm:text-4xl lg:text-[2.75rem]">
                 {title}
               </h1>
               {showRule ? (
-                <div className="mt-3 h-1 w-16 rounded-full bg-gold sm:mt-5 sm:h-1.5 sm:w-24" />
+                <div className="mt-3 h-1 w-16 rounded-full bg-gold sm:mt-4 sm:h-1.5 sm:w-20" />
               ) : null}
               {subtitle && (
                 <p
-                  className={`max-w-xl text-sm font-medium text-white/90 sm:text-base lg:text-lg ${
-                    showRule ? "mt-3 sm:mt-5" : "mt-3 sm:mt-4"
+                  className={`max-w-xl text-sm font-medium text-white/90 sm:text-base ${
+                    showRule ? "mt-3 sm:mt-4" : "mt-2.5 sm:mt-3"
                   }`}
                 >
                   {subtitle}
