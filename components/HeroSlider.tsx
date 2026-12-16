@@ -37,7 +37,7 @@ export default function HeroSlider({ slides }: { slides: Slide[] }) {
       );
 
   return (
-    <div className="relative aspect-[3/2] w-full overflow-hidden rounded-3xl bg-navy/70 shadow-2xl ring-4 ring-white/30">
+    <div className="relative aspect-[3/2] w-full overflow-hidden rounded-3xl bg-navy/70 shadow-xl ring-1 ring-white/25">
       {visible.map((s) => {
         const i = slides.findIndex((slide) => slide.src === s.src);
         const isActive = i === safeIndex;
@@ -50,7 +50,7 @@ export default function HeroSlider({ slides }: { slides: Slide[] }) {
             priority={i === 0}
             loading={i === 0 ? "eager" : "lazy"}
             sizes="(min-width: 1024px) 540px, 100vw"
-            className={`object-contain transition-opacity duration-700 motion-reduce:transition-none ${
+            className={`object-cover object-center transition-opacity duration-700 motion-reduce:transition-none ${
               isActive ? "opacity-100" : "opacity-0"
             }`}
           />

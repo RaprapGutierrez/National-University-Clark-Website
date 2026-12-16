@@ -19,7 +19,7 @@ function pathMatches(current: string | undefined, href: string) {
 }
 
 function desktopLinkClass(isCurrent: boolean) {
-  return `flex items-center gap-1.5 rounded-lg px-2 py-2 text-navy transition-colors duration-150 hover:text-royal ${
+  return `flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-[15px] text-navy transition-colors duration-150 hover:text-royal ${
     isCurrent
       ? "bg-mist font-bold underline decoration-gold decoration-2 underline-offset-[7px]"
       : "font-medium"
@@ -432,7 +432,7 @@ export default function Navbar({
         className={[
           "relative z-40 bg-white",
           "w-full rounded-none px-4 py-3 shadow-none",
-          "lg:left-1/2 lg:w-[min(calc(100vw-2.5rem),1700px)] lg:-translate-x-1/2 lg:rounded-2xl lg:px-8 lg:py-3 lg:shadow-sm",
+          "lg:left-1/2 lg:w-[min(calc(100vw-2.5rem),72rem)] lg:-translate-x-1/2 lg:rounded-2xl lg:px-6 lg:py-3 lg:shadow-sm",
         ].join(" ")}
       >
         <div className="flex items-center gap-2 sm:gap-4">
@@ -584,7 +584,7 @@ export default function Navbar({
             </Link>
             <a
               href={APPLY_URL}
-              className="rounded-full bg-navy px-7 py-3 font-semibold text-white transition-colors duration-150 hover:bg-royal"
+              className="rounded-full bg-navy px-7 py-3 font-bold text-white transition-colors duration-150 hover:bg-royal"
             >
               Apply Now
             </a>

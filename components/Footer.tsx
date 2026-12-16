@@ -56,7 +56,7 @@ const linkStyle ="underline-offset-4 hover:underline focus-visible:outline-2 foc
 export default function Footer() {
   return (
     <footer className="mt-16 bg-[#1b214a] text-white sm:mt-20">
-      <div className={`${frame} pt-10 pb-10 sm:pt-15 sm:pb-16`}>
+      <div className={`${frame} pt-10 pb-10 sm:pt-12 sm:pb-12`}>
         <div className="grid gap-x-8 gap-y-10 md:grid-cols-[11.75rem_minmax(0,1fr)] lg:grid-cols-[minmax(11.75rem,1.1fr)_minmax(0,2.2fr)] lg:gap-x-10">
           <div className="flex flex-col items-center gap-5 md:w-[11.75rem]">
             <Link href="/" className={linkStyle} aria-label="NU Clark home">
@@ -72,7 +72,7 @@ export default function Footer() {
               {socials.map(({ name, href }) => (
                 <li key={name}>
                   <a href={href} target="_blank" rel="noopener noreferrer" aria-label={name} className={`block rounded-full transition-opacity hover:opacity-80 ${linkStyle}`}>
-                    <Image src={`/about/footer-social-${name.toLowerCase()}.svg`} alt="" width={40} height={40} className="size-10" />
+                    <Image src={`/about/footer-social-${name.toLowerCase()}.svg`} alt="" width={40} height={40} className="size-9" />
                   </a>
                 </li>
               ))}
@@ -109,15 +109,15 @@ export default function Footer() {
 
         <section aria-labelledby="footer-accreditations" className="mt-9 flex flex-wrap items-center justify-between gap-4 border-t border-dashed border-[#6977c2]/65 pt-6 sm:mt-12">
           <h2 id="footer-accreditations" className="font-bold">Accreditations</h2>
-          <ul aria-label="Institutional badges published by National University" className="flex flex-wrap items-center gap-3">
+          <ul aria-label="Institutional badges published by National University" className="flex flex-1 flex-wrap items-center justify-center gap-3 sm:justify-end lg:justify-center">
             {badges.map(({ file, alt, width, height }) => (
-              <li key={file} className={file === "the" ?"grid h-14 place-items-center rounded-lg bg-white px-3 sm:h-16" : undefined}>
+              <li key={file} className={file === "the" ?"grid h-11 place-items-center rounded-lg bg-white px-3 sm:h-12" : undefined}>
                 <Image
                   src={`/about/footer-${file}.webp`}
                   alt={alt}
                   width={width}
                   height={height}
-                  className={file === "the" ?"h-auto w-42" :"h-12 w-auto object-contain sm:h-16"}
+                  className={file === "the" ?"h-auto w-42" :"h-11 w-auto object-contain sm:h-12"}
                 />
               </li>
             ))}

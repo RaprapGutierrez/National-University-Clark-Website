@@ -42,7 +42,7 @@ export default function SiteHeader({
       </nav>
 
       {/* Mobile: flat white bar like nu.edu.ph. Desktop: navy band with pill nav. */}
-      <div className="border-b border-line bg-white lg:border-0 lg:bg-navy lg:py-3 lg:pt-5 lg:text-white">
+      <div className="border-b border-line bg-white lg:border-0 lg:bg-navy lg:py-2.5 lg:text-white">
         <div className="lg:mx-auto lg:max-w-6xl lg:px-5 lg:[&>nav]:mt-0">
           <Navbar menu={menu} />
         </div>

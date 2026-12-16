@@ -211,8 +211,8 @@ export function applySiteDesign(
     [data-design-shape]{position:absolute;pointer-events:none;user-select:none}
     [data-cms-design-custom]{background:#fff;border-radius:1.5rem}
     [data-cms-design-custom] h2{margin-top:0}
-    ${options.showBoundaries ? "[data-cms-design-section]{outline:1px dashed rgba(47,84,176,.45);outline-offset:3px}" : ""}
-    ${options.showBoundaries && options.selectedId ? `[data-cms-design-section="${options.selectedId}"]{outline:3px solid #f5c518;outline-offset:4px;background-color:rgba(245,197,24,.08)}` : ""}
+    ${options.showBoundaries ? "[data-cms-design-section]{outline:1px dashed rgba(47,84,176,.45);outline-offset:3px}[data-cms-design-section]:hover{outline:2px solid rgba(47,84,176,.95);outline-offset:2px;cursor:pointer}" : ""}
+    ${options.showBoundaries && options.selectedId ? `[data-cms-design-section="${options.selectedId}"]{outline:3px solid #f5c518!important;outline-offset:4px;background-color:rgba(245,197,24,.08)}` : ""}
     ${css}
   `;
   doc.head.append(style);
@@ -232,10 +232,45 @@ export function applySiteDesign(
   addShapes(doc, design);
   reorderSections(doc, design);
 
-  return () => cleanupSiteDesign(doc);
+  // Editor-only hover label ("✎ Edit Hero Section") so it is obvious what
+  // will be selected. Never added on the public website.
+  let hoverLabel: HTMLDivElement | null = null;
+  let onHover: ((event: MouseEvent) => void) | null = null;
+  if (options.showBoundaries && doc.body) {
+    const titles = new Map(refs.map((ref) => [ref.id, ref.title]));
+    hoverLabel = doc.createElement("div");
+    hoverLabel.setAttribute("data-cms-design-hover-label", "");
+    hoverLabel.style.cssText =
+      "position:fixed;z-index:9999;display:none;pointer-events:none;background:#1f2f7a;color:#fff;padding:4px 12px;border-radius:999px;font-size:12px;font-weight:700;font-family:system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.25);white-space:nowrap";
+    doc.body.append(hoverLabel);
+    onHover = (event: MouseEvent) => {
+      const target = event.target as Element | null;
+      const section = target?.closest?.(
+        "[data-cms-design-section]",
+      ) as HTMLElement | null;
+      if (!hoverLabel) return;
+      if (!section) {
+        hoverLabel.style.display = "none";
+        return;
+      }
+      const id = section.getAttribute("data-cms-design-section") ?? "";
+      hoverLabel.textContent = `✎ Edit ${titles.get(id) ?? "section"}`;
+      hoverLabel.style.display = "block";
+      hoverLabel.style.left = `${event.clientX + 12}px`;
+      hoverLabel.style.top = `${event.clientY + 14}px`;
+    };
+    doc.addEventListener("mousemove", onHover, true);
+  }
+
+  return () => {
+    if (onHover) doc.removeEventListener("mousemove", onHover, true);
+    hoverLabel?.remove();
+    cleanupSiteDesign(doc);
+  };
 }
 
 export function cleanupSiteDesign(doc: Document) {
+  doc.querySelectorAll("[data-cms-design-hover-label]").forEach((el) => el.remove());
   restoreSectionOrder(doc);
   doc.querySelectorAll("[data-cms-design-style], [data-cms-design-font]").forEach((el) => el.remove());
   doc.querySelectorAll("[data-cms-design-custom]").forEach((el) => el.remove());

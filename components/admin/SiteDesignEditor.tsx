@@ -211,6 +211,66 @@ const BUTTON_PRESETS: { id: string; label: string; style: Typography }[] = [
   },
 ];
 
+/** Whole-page looks: typography + colors only. Never touches content. */
+const DESIGN_PRESETS: (TypographyPreset & { desc: string })[] = [
+  {
+    id: "professional-look",
+    label: "Professional",
+    desc: "Montserrat headings, navy text",
+    values: {
+      "main-headings": { fontFamily: "Montserrat", weight: 700, color: "#1f2f7a" },
+      "section-headings": { fontFamily: "Montserrat", weight: 700, color: "#1f2f7a" },
+      subheadings: { fontFamily: "Montserrat", weight: 600, color: "#1f2f7a" },
+      paragraphs: { fontFamily: "Inter", weight: 400, lineHeight: 1.6, color: "#5c6b8a" },
+      buttons: { fontFamily: "Montserrat", weight: 600, transform: "uppercase", background: "#1f2f7a", color: "#ffffff", borderWidth: 2, borderColor: "#1f2f7a", radius: 8, paddingX: 20, paddingY: 10 },
+      "navigation-links": { fontFamily: "Inter", weight: 500, color: "#1f2f7a" },
+      captions: { fontFamily: "Inter", weight: 400, color: "#5c6b8a" },
+    },
+  },
+  {
+    id: "modern-university",
+    label: "Modern University",
+    desc: "Poppins headings, gold buttons",
+    values: {
+      "main-headings": { fontFamily: "Poppins", weight: 700, color: "#1f2f7a" },
+      "section-headings": { fontFamily: "Poppins", weight: 600, color: "#1f2f7a" },
+      subheadings: { fontFamily: "Inter", weight: 600, color: "#1f2f7a" },
+      paragraphs: { fontFamily: "Inter", weight: 400, lineHeight: 1.6, color: "#334155" },
+      buttons: { fontFamily: "Inter", weight: 700, background: "#f5c518", color: "#1f2f7a", borderWidth: 2, borderColor: "#f5c518", radius: 60, paddingX: 22, paddingY: 10 },
+      "navigation-links": { fontFamily: "Inter", weight: 600, color: "#1f2f7a" },
+      captions: { fontFamily: "Inter", weight: 400, color: "#5c6b8a" },
+    },
+  },
+  {
+    id: "clean-minimal",
+    label: "Clean and Minimal",
+    desc: "Simple Inter, calm neutrals",
+    values: {
+      "main-headings": { fontFamily: "Inter", weight: 600, color: "#111827" },
+      "section-headings": { fontFamily: "Inter", weight: 600, color: "#111827" },
+      subheadings: { fontFamily: "Inter", weight: 500, color: "#111827" },
+      paragraphs: { fontFamily: "Inter", weight: 400, lineHeight: 1.7, color: "#374151" },
+      buttons: { fontFamily: "Inter", weight: 500, background: "#ffffff", color: "#111827", borderWidth: 2, borderColor: "#111827", radius: 8, paddingX: 20, paddingY: 9 },
+      "navigation-links": { fontFamily: "Inter", weight: 400, color: "#111827" },
+      captions: { fontFamily: "Inter", weight: 400, color: "#6b7280" },
+    },
+  },
+  {
+    id: "bold-modern",
+    label: "Bold and Modern",
+    desc: "Large Poppins headings, strong buttons",
+    values: {
+      "main-headings": { fontFamily: "Poppins", weight: 800, color: "#1f2f7a", sizes: { desktop: 52 } },
+      "section-headings": { fontFamily: "Poppins", weight: 700, color: "#1f2f7a", sizes: { desktop: 36 } },
+      subheadings: { fontFamily: "Poppins", weight: 600, color: "#1f2f7a" },
+      paragraphs: { fontFamily: "Inter", weight: 500, lineHeight: 1.6, color: "#334155" },
+      buttons: { fontFamily: "Poppins", weight: 700, background: "#2f54b0", color: "#ffffff", borderWidth: 2, borderColor: "#2f54b0", radius: 6, paddingX: 24, paddingY: 12 },
+      "navigation-links": { fontFamily: "Poppins", weight: 600, color: "#1f2f7a" },
+      captions: { fontFamily: "Inter", weight: 400, color: "#5c6b8a" },
+    },
+  },
+];
+
 const clone = <T,>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 
 function styleOf(design: SiteDesign, id: string): SectionStyle {
@@ -291,6 +351,10 @@ export default function SiteDesignEditor({
   );
   const [confirmDraftReset, setConfirmDraftReset] = useState(false);
   const [confirmPublish, setConfirmPublish] = useState(false);
+  const [presetPreview, setPresetPreview] = useState<{
+    label: string;
+    design: SiteDesign;
+  } | null>(null);
   const [confirmShapeDelete, setConfirmShapeDelete] = useState<string | null>(
     null,
   );
@@ -401,7 +465,9 @@ export default function SiteDesignEditor({
   );
 
   const previewDesign =
-    compare === "published" ? publishedEffective : effective;
+    compare === "published"
+      ? publishedEffective
+      : (presetPreview?.design ?? effective);
 
   const customHere = useMemo(
     () =>
@@ -447,6 +513,7 @@ export default function SiteDesignEditor({
     setHistory((items) => [...items.slice(-49), clone(design)]);
     setFuture([]);
     setDesign(cleaned);
+    setPresetPreview(null);
   }
 
   function undo() {
@@ -619,14 +686,20 @@ export default function SiteDesignEditor({
       ? selectedStyle?.typography?.[typographyRole]
       : effective.typography[typographyRole]) ?? {};
 
-  function applyTypographyPreset(preset: TypographyPreset) {
+  function buildPresetDesign(preset: TypographyPreset): SiteDesign {
     const next = clone(design);
     for (const role of TYPOGRAPHY_ROLES) {
       const values = preset.values[role.id];
       if (!values) continue;
       next.typography[role.id] = { ...next.typography[role.id], ...values };
     }
-    commit(next);
+    return cleanSiteDesign(next);
+  }
+
+  /** Shows a preset in the preview without applying it yet. */
+  function previewPreset(preset: TypographyPreset) {
+    setCompare("draft");
+    setPresetPreview({ label: preset.label, design: buildPresetDesign(preset) });
   }
 
   function applyColorPreset(preset: (typeof COLOR_PRESETS)[number]) {
@@ -844,11 +917,22 @@ export default function SiteDesignEditor({
       if (id) {
         setSelectedId(id);
         setShapeId(null);
-        setPanel("layout");
+        // Open the simple contextual panel for the section just picked.
+        setPanel("sections");
+      }
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setSelectedId(null);
+        setShapeId(null);
       }
     };
     frameDoc.addEventListener("click", onClick, true);
-    return () => frameDoc.removeEventListener("click", onClick, true);
+    frameDoc.addEventListener("keydown", onKey, true);
+    return () => {
+      frameDoc.removeEventListener("click", onClick, true);
+      frameDoc.removeEventListener("keydown", onKey, true);
+    };
   }, [frameDoc]);
 
   useEffect(() => {
@@ -917,6 +1001,9 @@ export default function SiteDesignEditor({
         />
 
         <div className="flex flex-wrap items-center gap-2">
+          <span className="rounded-full bg-mist px-3 py-1.5 text-xs font-bold text-navy">
+            {pageTitle}
+          </span>
           <div className="flex overflow-hidden rounded-full border border-line text-xs font-bold">
             <button
               type="button"
@@ -1003,14 +1090,6 @@ export default function SiteDesignEditor({
           <button
             type="button"
             className={secondaryBtnClass}
-            onClick={() => setConfirmDraftReset(true)}
-            disabled={loading || saving}
-          >
-            Reset draft
-          </button>
-          <button
-            type="button"
-            className={secondaryBtnClass}
             onClick={() => void saveDraft()}
             disabled={loading || saving || compare === "published"}
           >
@@ -1047,6 +1126,15 @@ export default function SiteDesignEditor({
             1. Pick a page · 2. Click a section · 3. Make changes · 4. Save
             draft · 5. Publish when ready
           </span>
+          <button
+            type="button"
+            onClick={() => setConfirmDraftReset(true)}
+            disabled={loading || saving}
+            className="font-bold text-royal underline disabled:opacity-50"
+            title="Throw away draft changes and go back to the published design"
+          >
+            Reset draft to published design
+          </button>
           {compare === "published" ? (
             <span className="font-semibold text-royal">
               Showing the published version. Switch back to Draft preview to
@@ -1063,32 +1151,8 @@ export default function SiteDesignEditor({
       </AdminPanel>
 
       <section className="grid gap-4 xl:grid-cols-[220px_minmax(0,1fr)_320px]">
-        {/* ---------- left: tools and sections ---------- */}
+        {/* ---------- left: sections ---------- */}
         <div className="order-2 space-y-3 xl:order-none">
-          <div className="rounded-3xl border border-line bg-white p-3 shadow-sm">
-            <p className="px-2 text-[11px] font-bold uppercase tracking-[0.16em] text-royal">
-              What do you want to change?
-            </p>
-            <div className="mt-2 grid grid-cols-4 gap-1 xl:grid-cols-2">
-              {PANELS.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setPanel(item.id)}
-                  aria-pressed={panel === item.id}
-                  className={`flex items-center gap-2 rounded-xl px-2 py-2 text-left text-xs font-bold transition ${
-                    panel === item.id
-                      ? "bg-navy text-white"
-                      : "text-navy hover:bg-mist"
-                  }`}
-                >
-                  <span className="w-5 text-center text-sm">{item.icon}</span>
-                  {item.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
           <div className="rounded-3xl border border-line bg-white p-3 shadow-sm">
             <div className="flex items-center justify-between gap-2 px-2">
               <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-royal">
@@ -1103,6 +1167,9 @@ export default function SiteDesignEditor({
               </button>
             </div>
 
+            <p className="px-2 pt-1 text-[11px] text-slate">
+              Step 2 — pick a section here, or click it in the preview.
+            </p>
             <div className="mt-2 space-y-1">
               {allIds.length === 0 ? (
                 <p className="px-2 py-3 text-xs text-slate">
@@ -1271,10 +1338,33 @@ export default function SiteDesignEditor({
               </a>
             </div>
 
+            {presetPreview ? (
+              <div className="mb-2 flex flex-wrap items-center gap-2 rounded-lg border border-gold bg-gold/15 px-3 py-2 text-sm text-navy">
+                <span>
+                  Previewing <strong>“{presetPreview.label}”</strong> — not
+                  applied yet.
+                </span>
+                <button
+                  type="button"
+                  onClick={() => commit(clone(presetPreview.design))}
+                  className="rounded-full bg-navy px-3 py-1 text-xs font-bold text-white hover:bg-royal"
+                >
+                  Use this look
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPresetPreview(null)}
+                  className="rounded-full bg-white px-3 py-1 text-xs font-bold text-navy ring-1 ring-line hover:bg-mist"
+                >
+                  Back to my design
+                </button>
+              </div>
+            ) : null}
+
             {selectedId ? (
               <div className="mb-2 flex flex-wrap items-center gap-2 rounded-lg bg-navy px-3 py-2 text-sm text-white">
                 <span>
-                  Editing: <strong>{titleOf(selectedId)}</strong>
+                  Step 3 — Editing: <strong>{titleOf(selectedId)}</strong>
                 </span>
                 <button
                   type="button"
@@ -1360,6 +1450,24 @@ export default function SiteDesignEditor({
             ) : null}
           </div>
 
+          <div className="mt-3 flex flex-wrap gap-1.5" aria-label="Appearance options">
+            {PANELS.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setPanel(item.id)}
+                aria-pressed={panel === item.id}
+                className={`rounded-full px-2.5 py-1.5 text-[11px] font-bold transition ${
+                  panel === item.id
+                    ? "bg-navy text-white"
+                    : "bg-mist text-navy hover:bg-gold/20"
+                }`}
+              >
+                {item.icon} {item.label}
+              </button>
+            ))}
+          </div>
+
           {compare === "published" ? (
             <div className="mt-3">
               <AdminAlert tone="info">
@@ -1394,6 +1502,23 @@ export default function SiteDesignEditor({
                 onDelete={() =>
                   selectedId && setConfirmCustomDelete(selectedId)
                 }
+                layout={selectedStyle?.layout}
+                background={selectedStyle?.background}
+                onLayout={(layout) =>
+                  selectedId && updateSectionStyle(selectedId, { layout })
+                }
+                onSpacing={(top, bottom) =>
+                  selectedId &&
+                  updateSectionStyle(selectedId, {
+                    paddingTop: top,
+                    paddingBottom: bottom,
+                  })
+                }
+                onBackground={(color) =>
+                  selectedId &&
+                  updateSectionStyle(selectedId, { background: color })
+                }
+                onOpenPanel={setPanel}
               />
             ) : null}
 
@@ -1410,7 +1535,7 @@ export default function SiteDesignEditor({
                       <button
                         key={preset.id}
                         type="button"
-                        onClick={() => applyTypographyPreset(preset)}
+                        onClick={() => previewPreset(preset)}
                         className={`${secondaryBtnClass} justify-center`}
                       >
                         <span
@@ -1426,10 +1551,44 @@ export default function SiteDesignEditor({
                     ))}
                   </div>
                   <p className="mt-2 text-[11px] text-slate">
-                    Applies to the whole design (or this page). To change one
+                    Tap a style to preview it first — nothing changes until
+                    you press “Use this look” above the preview. To change one
                     section only, pick it in the preview and use “This
                     section” below.
                   </p>
+                </div>
+
+                <div className="rounded-2xl border border-line bg-mist/40 p-3">
+                  <p className={labelClass}>Whole-page looks</p>
+                  <p className="text-xs text-slate">
+                    A complete look — fonts, text colors and buttons. Your
+                    words, photos and links stay exactly as they are.
+                  </p>
+                  <div className="mt-2 grid grid-cols-2 gap-2">
+                    {DESIGN_PRESETS.map((look) => (
+                      <button
+                        key={look.id}
+                        type="button"
+                        onClick={() => previewPreset(look)}
+                        className="rounded-xl border border-line bg-white p-2 text-left transition hover:border-gold"
+                      >
+                        <span
+                          className="block text-base font-bold text-navy"
+                          style={{
+                            fontFamily: `"${look.values["main-headings"]?.fontFamily ?? "Inter"}", Arial, sans-serif`,
+                          }}
+                        >
+                          {look.label}
+                        </span>
+                        <span className="block text-[11px] leading-snug text-slate">
+                          {look.desc}
+                        </span>
+                        <span className="mt-0.5 block text-[10px] font-bold text-royal">
+                          Tap to preview
+                        </span>
+                      </button>
+                    ))}
+                  </div>
                 </div>
 
                 <SelectField
@@ -2282,6 +2441,12 @@ function SectionsPanel({
   onToggleHidden,
   onReset,
   onDelete,
+  layout,
+  background,
+  onLayout,
+  onSpacing,
+  onBackground,
+  onOpenPanel,
 }: {
   selectedId: string | null;
   selectedTitle: string | null;
@@ -2292,7 +2457,25 @@ function SectionsPanel({
   onToggleHidden: () => void;
   onReset: () => void;
   onDelete: () => void;
+  layout?: LayoutId;
+  background?: string;
+  onLayout: (layout: LayoutId) => void;
+  onSpacing: (top: number, bottom: number) => void;
+  onBackground: (color: string) => void;
+  onOpenPanel: (panel: PanelId) => void;
 }) {
+  const kind = selectedId && /hero/i.test(selectedId)
+    ? "hero"
+    : selectedId && /school|program|card|portal/i.test(selectedId)
+      ? "cards"
+      : null;
+  const quickLayouts: { id: LayoutId; label: string }[] = [
+    { id: "full", label: "Full width" },
+    { id: "image-left", label: "Image left" },
+    { id: "image-right", label: "Image right" },
+    { id: "two-column", label: "Two columns" },
+    { id: "centered", label: "Centered" },
+  ];
   if (!selectedId) {
     return (
       <AdminAlert tone="info">
@@ -2308,6 +2491,129 @@ function SectionsPanel({
       <button type="button" className={`w-full ${secondaryBtnClass}`} onClick={onEdit}>
         ✎ Edit content (words &amp; photos)
       </button>
+
+      {kind === "hero" ? (
+        <p className="text-xs leading-relaxed text-slate">
+          This is the top banner. Edit content changes the heading,
+          description, buttons and photo. The quick looks below change how
+          it appears.
+        </p>
+      ) : null}
+      {kind === "cards" ? (
+        <p className="text-xs leading-relaxed text-slate">
+          These are cards. Edit content changes the card words and photos.
+          The quick looks below change columns and spacing.
+        </p>
+      ) : null}
+
+      <div className="rounded-2xl border border-line bg-mist/40 p-3">
+        <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-royal">
+          Quick layout
+        </p>
+        <div className="mt-2 grid grid-cols-5 gap-1.5">
+          {quickLayouts.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => onLayout(item.id)}
+              aria-pressed={layout === item.id}
+              title={item.label}
+              className={`rounded-lg border p-1.5 transition ${
+                layout === item.id
+                  ? "border-royal bg-royal/10"
+                  : "border-line bg-white hover:border-gold"
+              }`}
+            >
+              <span className="flex h-5 items-stretch gap-px rounded bg-mist p-0.5">
+                {(LAYOUT_SHAPES[item.id] ?? [100]).map((w, i) => (
+                  <span
+                    key={i}
+                    className="rounded-[2px] bg-royal/70"
+                    style={{ flexGrow: w }}
+                  />
+                ))}
+              </span>
+              <span className="mt-1 block text-center text-[9px] font-bold leading-tight text-navy">
+                {item.label}
+              </span>
+            </button>
+          ))}
+        </div>
+
+        <p className="mt-3 text-[11px] font-bold uppercase tracking-[0.14em] text-royal">
+          Spacing (room inside the section)
+        </p>
+        <div className="mt-1.5 grid grid-cols-3 gap-1.5">
+          {[
+            { label: "Small", top: 32, bottom: 32 },
+            { label: "Medium", top: 64, bottom: 64 },
+            { label: "Large", top: 112, bottom: 112 },
+          ].map((preset) => (
+            <button
+              key={preset.label}
+              type="button"
+              onClick={() => onSpacing(preset.top, preset.bottom)}
+              className="rounded-lg border border-line bg-white px-2 py-1.5 text-[11px] font-bold text-navy transition hover:border-gold"
+            >
+              {preset.label}
+            </button>
+          ))}
+        </div>
+
+        <p className="mt-3 text-[11px] font-bold uppercase tracking-[0.14em] text-royal">
+          Background color
+        </p>
+        <div className="mt-1.5 flex flex-wrap gap-2">
+          {["#ffffff", "#f8fafc", "#f3f4f6", "#1f2f7a", "#111827"].map(
+            (color) => (
+              <button
+                key={color}
+                type="button"
+                onClick={() => onBackground(color)}
+                aria-label={`Background ${color}`}
+                title={color}
+                className={`size-8 rounded-full border border-line transition ${
+                  background?.toLowerCase() === color
+                    ? "ring-2 ring-gold ring-offset-1"
+                    : "hover:ring-2 hover:ring-royal/40"
+                }`}
+                style={{ backgroundColor: color }}
+              />
+            ),
+          )}
+          <button
+            type="button"
+            onClick={() => onOpenPanel("background")}
+            className="rounded-full bg-white px-2.5 py-1.5 text-[11px] font-bold text-royal ring-1 ring-line hover:bg-mist"
+          >
+            More colors &amp; photos…
+          </button>
+        </div>
+
+        <p className="mt-3 text-[11px] font-bold uppercase tracking-[0.14em] text-royal">
+          More appearance options
+        </p>
+        <div className="mt-1.5 flex flex-wrap gap-1.5">
+          {(
+            [
+              ["typography", "Fonts & Text"],
+              ["background", "Photo backgrounds"],
+              ["shapes", "Decorative shapes"],
+              ["responsive", "Phone / tablet layout"],
+            ] as [PanelId, string][]
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => onOpenPanel(id)}
+              className="rounded-full bg-white px-2.5 py-1.5 text-[11px] font-bold text-navy ring-1 ring-line hover:bg-mist"
+            >
+              {label} →
+            </button>
+          ))}
+        </div>
+      </div>
+
       <button
         type="button"
         className={`w-full ${secondaryBtnClass}`}
