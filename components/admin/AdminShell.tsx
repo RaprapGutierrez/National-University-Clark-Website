@@ -48,7 +48,7 @@ export function AdminShell({
   return (
     <div className="flex min-h-screen bg-[#f0f0f1] text-navy">
       {/* Desktop sidebar */}
-      <aside className="sticky top-0 hidden h-screen w-[232px] shrink-0 flex-col bg-[#1d2327] text-white lg:flex">
+      <aside className="sticky top-0 hidden h-screen w-[232px] shrink-0 flex-col bg-navy text-white lg:flex">
         <Link
           href="/admin"
           className="flex shrink-0 items-center gap-3 border-b border-white/10 px-3.5 py-3.5 transition hover:bg-white/5"

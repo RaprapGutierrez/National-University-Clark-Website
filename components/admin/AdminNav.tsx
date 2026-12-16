@@ -212,7 +212,7 @@ function MobileDrawer({
         aria-modal="true"
         aria-label="Admin menu"
         className={[
-          "absolute inset-y-0 left-0 flex w-[min(18rem,88vw)] flex-col bg-[#1d2327] text-white shadow-xl",
+          "absolute inset-y-0 left-0 flex w-[min(18rem,88vw)] flex-col bg-navy text-white shadow-xl",
           "transition-transform duration-200 ease-out motion-reduce:transition-none",
           open ? "translate-x-0" : "-translate-x-full",
         ].join(" ")}
