@@ -53,17 +53,6 @@ body {
   align-items: stretch;
 }
 
-/* Page banners: never let CMS min-height / flex centering stretch empty navy bands. */
-.page-banner,
-.page-banner[data-cms-design-section],
-.page-banner-panel {
-  min-height: 0 !important;
-  height: auto !important;
-  justify-content: flex-start !important;
-  align-items: stretch !important;
-  place-items: start !important;
-}
-
 @keyframes fadeRise {
   from {
     opacity: 0;

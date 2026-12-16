@@ -19,11 +19,12 @@ function norm(value: string) {
 }
 
 function boundaryFor(el: Element): HTMLElement | null {
+  // Locked heroes / header: never attach CMS section styles (width, min-height, layout).
+  // Check ancestors first — the lock often wraps an inner <section> that would otherwise win.
+  if (el.closest("[data-site-header], [data-cms-design-lock]")) return null;
+
   let node: Element | null = el;
   while (node && node.tagName !== "BODY") {
-    if (node.hasAttribute("data-site-header")) return null;
-    // Brand heroes keep their built-in layout; CMS design must not restyle them.
-    if (node.hasAttribute("data-cms-design-lock")) return null;
     if (/^(SECTION|ARTICLE|HEADER|LI)$/.test(node.tagName))
       return node as HTMLElement;
     node = node.parentElement;
@@ -219,11 +220,6 @@ export function applySiteDesign(
     /* After CMS rules: brand locks and navy bands keep intended light type. */
     [data-cms-design-lock] :is(h1,h2,h3,h4,h5,h6,p,a,button,span,li),
     .bg-navy :is(h1,h2,h3,h4,h5,h6,p){color:inherit!important}
-    /* Locked page banners stay content-height — CMS min-height must not expand them. */
-    [data-cms-design-lock],
-    [data-cms-design-lock][data-cms-design-section],
-    [data-cms-design-lock] .page-banner-panel,
-    .page-banner-panel{min-height:0!important;height:auto!important;justify-content:flex-start!important;align-items:stretch!important;place-items:start!important}
   `;
   doc.head.append(style);
 
