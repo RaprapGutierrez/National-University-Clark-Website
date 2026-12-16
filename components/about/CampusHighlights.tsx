@@ -11,8 +11,6 @@ type View = {
   name: string;
   icon: "building" | "book" | "users";
   caption: string;
-  // where the photo is anchored when it is cropped to the wide frame
-  position: string;
   slides: Slide[];
 };
 
@@ -21,7 +19,6 @@ const views: View[] = [
     name: "Campus",
     icon: "building",
     caption: "Clark Tech Hub 8, SM City Clark Expansion",
-    position: "object-[center_40%]",
     slides: [
       { src: campusExterior.src, alt: campusExterior.alt },
       {
@@ -43,7 +40,6 @@ const views: View[] = [
     name: "Classrooms",
     icon: "book",
     caption: "Classrooms and laboratories at NU Clark",
-    position: "object-[center_70%]",
     slides: [
       {
         src: "/about/hero/classroom-01.jpg",
@@ -104,7 +100,6 @@ const views: View[] = [
     name: "Events",
     icon: "users",
     caption: "Students gathered for a campus event",
-    position: "object-center",
     slides: [
       {
         src: "/about/campus-2.webp",
@@ -136,8 +131,6 @@ export function CampusHighlights() {
     setIndex(0);
   }
 
-  // Slide by itself every few seconds. Stops while the pointer or keyboard
-  // focus is on the photo, and never runs if the visitor prefers less motion.
   useEffect(() => {
     if (!multiple || paused) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -151,9 +144,12 @@ export function CampusHighlights() {
     <div className="min-w-0 text-white">
       <fieldset className="min-w-0">
         <legend className="sr-only">Choose a campus photo</legend>
-        <div className="grid grid-cols-3 divide-x divide-white/20 bg-[#14286a]">
+        <div
+          role="presentation"
+          className="mb-4 flex flex-wrap gap-x-5 gap-y-1 border-b border-white/15"
+        >
           {views.map(({ name, icon }, i) => (
-            <label key={name} className="relative block cursor-pointer">
+            <label key={name} className="relative cursor-pointer">
               <input
                 type="radio"
                 name={group}
@@ -162,10 +158,10 @@ export function CampusHighlights() {
                 onChange={() => choose(i)}
                 className="peer sr-only"
               />
-              <span className="flex min-h-11 items-center justify-center gap-2 border-t-2 border-transparent px-1 py-2 text-sm font-semibold text-white/90 transition-colors hover:bg-white/10 peer-checked:border-gold peer-checked:bg-white/15 peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:-outline-offset-2 peer-focus-visible:outline-gold">
+              <span className="inline-flex min-h-11 items-center gap-2 border-b-2 border-transparent px-0.5 text-sm font-semibold text-white/65 transition-colors hover:text-white peer-checked:border-gold peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-gold">
                 <AboutIcon
                   name={icon}
-                  className="hidden size-4 shrink-0 min-[380px]:block"
+                  className="hidden size-3.5 shrink-0 min-[380px]:block"
                 />
                 {name}
               </span>
@@ -179,7 +175,7 @@ export function CampusHighlights() {
           role="group"
           aria-roledescription="carousel"
           aria-label={`${view.name} photos`}
-          className="relative aspect-[4/3] overflow-hidden bg-[#101f44]"
+          className="relative aspect-[5/4] overflow-hidden rounded-[1.35rem] bg-[#101f44] shadow-[0_28px_60px_-28px_rgba(0,0,0,0.55)] ring-1 ring-white/15 sm:aspect-[4/3]"
           onMouseEnter={() => setPaused(true)}
           onMouseLeave={() => setPaused(false)}
           onFocus={(event) => {
@@ -199,7 +195,6 @@ export function CampusHighlights() {
             if (event.key === "ArrowRight") go(1);
           }}
         >
-          {/* key resets the track when the tab changes */}
           <div
             key={view.name}
             className="flex h-full transition-transform duration-700 ease-out motion-reduce:transition-none"
@@ -228,34 +223,48 @@ export function CampusHighlights() {
                   fill
                   preload={selected === 0 && i === 0}
                   sizes="(min-width: 1232px) 660px, (min-width: 768px) 57vw, 100vw"
-                  className="object-contain"
+                  className="object-cover object-center"
                 />
               </div>
             ))}
           </div>
 
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#0a1538]/85 via-[#0a1538]/35 to-transparent"
+          />
+
           {multiple && (
-            <>
-              <span
-                aria-hidden="true"
-                className="absolute right-2 bottom-2 bg-[#101f55]/80 px-2.5 py-1 text-xs font-semibold tabular-nums"
-              >
+            <div className="absolute inset-x-0 bottom-0 z-10 flex items-end justify-between gap-3 p-3.5 sm:p-4">
+              <div className="flex items-center gap-1.5">
+                {view.slides.map((slide, i) => (
+                  <button
+                    key={slide.src}
+                    type="button"
+                    aria-label={`Show photo ${i + 1}`}
+                    aria-current={i === index ? "true" : undefined}
+                    onClick={() => setIndex(i)}
+                    className={`h-1 rounded-full transition-all duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold ${
+                      i === index
+                        ? "w-7 bg-gold"
+                        : "w-2.5 bg-white/45 hover:bg-white/75"
+                    }`}
+                  />
+                ))}
+              </div>
+              <span className="rounded-full bg-black/35 px-2.5 py-1 text-xs font-semibold tabular-nums text-white/95 backdrop-blur-sm">
                 {index + 1} / {total}
               </span>
-              <span
-                aria-hidden="true"
-                className="absolute right-2 bottom-2 bg-[#101f55]/80 px-2.5 py-1 text-xs font-semibold tabular-nums"
-              >
-                {index + 1} / {total}
-              </span>
-            </>
+            </div>
           )}
         </div>
-        <figcaption className="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-0.5 text-sm text-white/90">
-          <span aria-live="polite">{view.caption}</span>
+        <figcaption className="mt-3.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-sm text-white/85">
+          <span aria-live="polite" className="max-w-[34ch] leading-snug">
+            {view.caption}
+          </span>
           <a
             href={campusMap}
-            className="inline-flex min-h-8 items-center gap-2 font-semibold text-white underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+            className="inline-flex min-h-8 items-center gap-2 font-semibold text-gold underline-offset-4 transition-colors hover:text-[#ffe27a] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
           >
             Get directions <AboutIcon name="external" />
           </a>

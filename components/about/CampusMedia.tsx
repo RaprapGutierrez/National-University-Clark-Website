@@ -93,7 +93,7 @@ function AboutVideo({
         ref={player}
         tabIndex={-1}
         aria-label={`${title} video player`}
-        className="relative aspect-video overflow-hidden border border-[#101f55] bg-[#101f55]"
+        className="relative aspect-video overflow-hidden rounded-2xl bg-[#101f55] shadow-[0_24px_48px_-28px_rgba(16,31,85,0.45)] ring-1 ring-[#101f55]/15"
       >
         {playing ? (
           <iframe
