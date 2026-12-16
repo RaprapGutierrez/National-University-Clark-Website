@@ -51,7 +51,7 @@ const subBox =
 function Box({ tone, className = "", children }: { tone: Tone; className?: string; children: ReactNode }) {
   return (
     <div
-      className={`relative flex min-h-12 items-center justify-center rounded-sm px-2 py-1.5 text-center text-[0.625rem] leading-tight font-bold tracking-wide uppercase shadow-[0_3px_0_#4b5160] ${tones[tone]} ${className}`}
+      className={`relative flex min-h-11 items-center justify-center rounded-md px-2 py-1.5 text-center text-[0.65rem] leading-snug font-bold tracking-wide uppercase shadow-sm ring-1 ring-black/5 ${tones[tone]} ${className}`}
     >
       {children}
     </div>
@@ -60,11 +60,11 @@ function Box({ tone, className = "", children }: { tone: Tone; className?: strin
 
 function GroupHead({ group }: { group: OrgGroup }) {
   return (
-    <div className="flex h-14 flex-col border-l-[3px] border-[#9aa1ad] bg-white shadow-sm">
+    <div className="flex h-14 flex-col overflow-hidden rounded-md border border-[#d8dce6] bg-white shadow-sm">
       <h3 className="flex flex-1 items-center justify-center px-2 text-center text-[0.6875rem] leading-tight font-bold text-[#1d2446] uppercase">
         {group.name}
       </h3>
-      <span aria-hidden="true" className={`h-2 ${tones[group.tone]}`} />
+      <span aria-hidden="true" className={`h-1.5 ${tones[group.tone]}`} />
     </div>
   );
 }

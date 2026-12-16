@@ -102,11 +102,11 @@ export async function Leadership() {
     <>
       <section aria-labelledby="organization">
         <h2 id="organization" className={heading}>{c.chartHeading}</h2>
-        <div className={`border-y bg-[#f1eee4] px-4 py-6 sm:px-7 sm:py-8 ${rule}`}>
+        <div className={`rounded-xl border bg-[#f7f5ef] px-4 py-6 sm:px-7 sm:py-8 ${rule}`}>
           <ul>
-            <li className="grid items-stretch sm:grid-cols-[8.5rem_2.5rem_minmax(0,1fr)] lg:grid-cols-[10.5rem_3.5rem_minmax(0,1fr)]">
+            <li className="grid items-stretch gap-3 sm:grid-cols-[8.5rem_2.5rem_minmax(0,1fr)] sm:gap-0 lg:grid-cols-[10.5rem_3.5rem_minmax(0,1fr)]">
               <div className="flex items-center justify-center sm:justify-start">
-                <div className="inline-flex min-h-13 items-center gap-2.5 border-l-[3px] border-[#bd8b17] bg-[#101f55] px-4 py-2 text-sm font-semibold text-white sm:w-full">
+                <div className="inline-flex min-h-13 items-center gap-2.5 rounded-md border-l-[3px] border-gold bg-navy px-4 py-2.5 text-sm font-semibold text-white sm:w-full">
                   <AboutIcon name="building" className="size-5 shrink-0 text-gold" />
                   {c.rootLabel}
                 </div>
@@ -119,8 +119,8 @@ export async function Leadership() {
               </div>
               <ul className="grid gap-2.5 sm:grid-rows-2 sm:gap-3">
                 {c.directors.map(({ role, name, description }, i) => (
-                  <li key={`${role}-${i}`} className={`grid content-center gap-1 border bg-[#fffdf8] px-4 py-3.5 sm:px-5 ${rule}`}>
-                    <h3 className="text-xs font-semibold text-[#24477b]">{role}</h3>
+                  <li key={`${role}-${i}`} className={`grid content-center gap-1 rounded-md border bg-white px-4 py-3.5 shadow-sm sm:px-5 ${rule}`}>
+                    <h3 className="text-xs font-semibold uppercase tracking-wide text-[#24477b]">{role}</h3>
                     <p className="font-serif text-xl leading-tight tracking-tight text-[#101f55]">{name}</p>
                     <p className={`text-sm ${copy}`}>{description}</p>
                   </li>

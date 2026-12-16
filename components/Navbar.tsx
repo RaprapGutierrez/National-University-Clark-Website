@@ -397,6 +397,14 @@ export default function Navbar({
     setActive(null);
   }, [pathname]);
 
+  // Close desktop mega-menu on scroll so sticky hide-on-scroll can't detach it.
+  useEffect(() => {
+    if (!active) return;
+    const onScroll = () => setActive(null);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [active]);
+
   const showDropdown = (slug: string) => {
     if (hoverTimer.current) clearTimeout(hoverTimer.current);
     setActive(slug);
@@ -404,8 +412,12 @@ export default function Navbar({
 
   const hideDropdown = () => {
     if (hoverTimer.current) clearTimeout(hoverTimer.current);
-    hoverTimer.current = setTimeout(() => setActive(null), 200);
+    hoverTimer.current = setTimeout(() => setActive(null), 180);
   };
+
+  const activeSection = menu.find((s) => s.slug === active);
+  const activeCols = activeSection?.columns ?? [];
+  const desktopMenuOpen = Boolean(active && activeCols.length > 0);
 
   const openMenu = () => {
     if (unmountTimer.current) clearTimeout(unmountTimer.current);
@@ -429,13 +441,16 @@ export default function Navbar({
   return (
     <>
       <nav
+        data-desktop-nav-open={desktopMenuOpen ? "" : undefined}
+        onMouseLeave={hideDropdown}
         className={[
-          "relative z-40 bg-white",
+          "relative z-40 overflow-visible bg-white",
           "w-full rounded-none px-4 py-3 shadow-none",
-          "lg:left-1/2 lg:w-[min(calc(100vw-2.5rem),72rem)] lg:-translate-x-1/2 lg:rounded-2xl lg:px-6 lg:py-3 lg:shadow-sm",
+          // Center with mx-auto — avoid translateX, which breaks absolute mega-menus.
+          "lg:mx-auto lg:w-full lg:max-w-[min(calc(100vw-2.5rem),72rem)] lg:rounded-2xl lg:px-6 lg:py-3 lg:shadow-sm",
         ].join(" ")}
       >
-        <div className="flex items-center gap-2 sm:gap-4">
+        <div className="relative flex items-center gap-2 sm:gap-4">
           <BrandMark onClick={closeMenu} />
 
           <ul className="hidden flex-1 items-center justify-evenly lg:flex">
@@ -444,12 +459,17 @@ export default function Navbar({
               const href = s.href;
               const isCurrent = pathMatches(currentPath, href);
               const cols = s.columns;
+              const hasMenu = cols.length > 0;
               return (
                 <li
                   key={s.slug}
-                  onMouseEnter={() => showDropdown(s.slug)}
-                  onMouseLeave={hideDropdown}
-                  onFocus={() => showDropdown(s.slug)}
+                  className="relative"
+                  onMouseEnter={() =>
+                    hasMenu ? showDropdown(s.slug) : setActive(null)
+                  }
+                  onFocus={() =>
+                    hasMenu ? showDropdown(s.slug) : setActive(null)
+                  }
                   onBlur={(e) => {
                     if (!e.currentTarget.contains(e.relatedTarget as Node)) {
                       hideDropdown();
@@ -462,6 +482,8 @@ export default function Navbar({
                   <Link
                     href={href}
                     onClick={() => setActive(null)}
+                    aria-expanded={hasMenu ? isOpen : undefined}
+                    aria-haspopup={hasMenu ? "true" : undefined}
                     aria-current={
                       currentPath === href
                         ? "page"
@@ -472,79 +494,8 @@ export default function Navbar({
                     className={desktopLinkClass(isCurrent)}
                   >
                     {s.title}
-                    {cols.length > 0 && <Chevron open={isOpen} />}
+                    {hasMenu && <Chevron open={isOpen} />}
                   </Link>
-
-                  <div
-                    className={`absolute left-0 right-0 top-full z-30 pt-3 transition-opacity duration-150 ${
-                      isOpen
-                        ? "visible opacity-100"
-                        : "invisible pointer-events-none opacity-0"
-                    }`}
-                  >
-                    {isOpen && cols.length > 0 && (
-                      <div className="max-h-[calc(100vh-140px)] overflow-y-auto rounded-2xl border border-line bg-[#f4f5fc] p-6 shadow-xl">
-                        <div
-                          className="grid"
-                          style={{
-                            gridTemplateColumns: `repeat(${cols.length}, minmax(0, 1fr))`,
-                          }}
-                        >
-                          {cols.map((col, ci) => (
-                            <div
-                              key={ci}
-                              className={`space-y-6 ${
-                                ci > 0 ? "border-l border-line pl-6" : ""
-                              } ${ci < cols.length - 1 ? "pr-6" : ""}`}
-                            >
-                              {col.map((g, gi) => (
-                                <div key={gi}>
-                                  {g.title && (
-                                    <h3
-                                      className={`text-sm font-bold uppercase tracking-wide text-navy ${
-                                        g.items.length ? "mb-3" : ""
-                                      }`}
-                                    >
-                                      <Link
-                                        href={g.href!}
-                                        onClick={() => setActive(null)}
-                                        className="hover:text-royal"
-                                      >
-                                        {g.title}
-                                      </Link>
-                                    </h3>
-                                  )}
-                                  <ul className="space-y-2.5">
-                                    {g.items.map((it) => (
-                                      <li key={it.label}>
-                                        <Link
-                                          href={it.href}
-                                          onClick={() => setActive(null)}
-                                          aria-current={
-                                            it.href === currentPath
-                                              ? "page"
-                                              : undefined
-                                          }
-                                          className="block text-[15px] font-medium text-royal transition-colors hover:text-navy aria-[current=page]:font-bold aria-[current=page]:underline"
-                                        >
-                                          {it.label}
-                                          {it.sub && (
-                                            <span className="block text-xs font-normal text-slate">
-                                              {it.sub}
-                                            </span>
-                                          )}
-                                        </Link>
-                                      </li>
-                                    ))}
-                                  </ul>
-                                </div>
-                              ))}
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                  </div>
                 </li>
               );
             })}
@@ -552,7 +503,7 @@ export default function Navbar({
             {extraLinks.map((l) => {
               const isCurrent = pathMatches(currentPath, l.href);
               return (
-                <li key={l.href}>
+                <li key={l.href} onMouseEnter={() => setActive(null)}>
                   <Link
                     href={l.href}
                     aria-current={
@@ -618,6 +569,78 @@ export default function Navbar({
               )}
             </button>
           </div>
+        </div>
+
+        {/* One full-width mega panel under the whole nav (not inside each li). */}
+        <div
+          className={`absolute left-0 right-0 top-full z-50 hidden pt-2 lg:block ${
+            desktopMenuOpen
+              ? "visible opacity-100"
+              : "invisible pointer-events-none opacity-0"
+          }`}
+          onMouseEnter={() => active && showDropdown(active)}
+          onMouseLeave={hideDropdown}
+        >
+          {desktopMenuOpen ? (
+            <div className="max-h-[min(70vh,calc(100vh-8rem))] overflow-x-hidden overflow-y-auto rounded-2xl border border-line bg-[#f4f5fc] p-6 shadow-xl">
+              <div
+                className="grid gap-0"
+                style={{
+                  gridTemplateColumns: `repeat(${activeCols.length}, minmax(0, 1fr))`,
+                }}
+              >
+                {activeCols.map((col, ci) => (
+                  <div
+                    key={ci}
+                    className={`min-w-0 space-y-6 ${
+                      ci > 0 ? "border-l border-line pl-6" : ""
+                    } ${ci < activeCols.length - 1 ? "pr-6" : ""}`}
+                  >
+                    {col.map((g, gi) => (
+                      <div key={gi}>
+                        {g.title && (
+                          <h3
+                            className={`text-sm font-bold uppercase tracking-wide text-navy ${
+                              g.items.length ? "mb-3" : ""
+                            }`}
+                          >
+                            <Link
+                              href={g.href!}
+                              onClick={() => setActive(null)}
+                              className="hover:text-royal"
+                            >
+                              {g.title}
+                            </Link>
+                          </h3>
+                        )}
+                        <ul className="space-y-2.5">
+                          {g.items.map((it) => (
+                            <li key={it.label}>
+                              <Link
+                                href={it.href}
+                                onClick={() => setActive(null)}
+                                aria-current={
+                                  it.href === currentPath ? "page" : undefined
+                                }
+                                className="block text-[15px] font-medium text-royal transition-colors hover:text-navy aria-[current=page]:font-bold aria-[current=page]:underline"
+                              >
+                                {it.label}
+                                {it.sub && (
+                                  <span className="block text-xs font-normal text-slate">
+                                    {it.sub}
+                                  </span>
+                                )}
+                              </Link>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : null}
         </div>
       </nav>
 

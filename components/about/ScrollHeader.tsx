@@ -65,13 +65,18 @@ export function ScrollHeader({ children }: { children: ReactNode }) {
     };
   }, [hidden]);
 
+  // Stay visible while a desktop mega-menu is open, or while the header is
+  // hovered/focused — otherwise hide-on-scroll clips or detaches the dropdown.
+  const stayOpen =
+    "has-[[data-desktop-nav-open]]:translate-y-0 has-[[data-desktop-nav-open]]:pointer-events-auto has-[:hover]:translate-y-0 has-[:hover]:pointer-events-auto has-[:focus-within]:translate-y-0 has-[:focus-within]:pointer-events-auto";
+
   return (
     <header
       data-site-header=""
       data-about-nav-hidden={hidden}
-      className={`sticky top-0 z-30 transition-transform duration-200 ease-out motion-reduce:transition-none ${
+      className={`sticky top-0 z-50 overflow-visible transition-transform duration-200 ease-out motion-reduce:transition-none ${
         hidden
-          ? "pointer-events-none -translate-y-full has-[:focus-visible]:pointer-events-auto has-[:focus-visible]:translate-y-0"
+          ? `pointer-events-none -translate-y-full ${stayOpen}`
           : "translate-y-0"
       }`}
     >
