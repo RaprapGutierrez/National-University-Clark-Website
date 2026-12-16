@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { Dots } from "@/components/Shapes";
 
@@ -10,6 +11,7 @@ export default function AcademicsBanner({
   crumbs,
   decor = true,
   showRule = true,
+  image,
 }: {
   title: string;
   subtitle?: string;
@@ -19,21 +21,54 @@ export default function AcademicsBanner({
   decor?: boolean;
   /** Short gold underline under the title. Default true. */
   showRule?: boolean;
+  /** Optional campus photo behind the navy gradient — fills empty hero bands. */
+  image?: { src: string; alt: string };
 }) {
+  const hasImage = Boolean(image?.src);
+
   return (
     <>
       <div className="relative" data-cms-design-lock="">
-        <section className="relative isolate overflow-hidden border-b-4 border-gold bg-navy text-white sm:border-b-[6px] lg:min-h-[280px]">
+        <section
+          className={`relative isolate overflow-hidden border-b-4 border-gold bg-navy text-white sm:border-b-[6px] ${
+            hasImage
+              ? "min-h-[14rem] sm:min-h-[16rem] lg:min-h-[20rem]"
+              : "lg:min-h-[280px]"
+          }`}
+        >
+          {hasImage && image ? (
+            <>
+              <Image
+                src={image.src}
+                alt={image.alt}
+                fill
+                priority
+                sizes="100vw"
+                className="pointer-events-none -z-20 object-cover object-center"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 -z-[15] bg-gradient-to-r from-navy via-navy/88 to-navy/55"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 -z-[15] bg-gradient-to-t from-navy/50 via-transparent to-navy/25"
+              />
+            </>
+          ) : null}
+
           <svg
             aria-hidden="true"
             viewBox="0 0 2400 600"
             preserveAspectRatio="xMaxYMid slice"
-            className="pointer-events-none absolute inset-0 -z-10 hidden h-full w-full select-none lg:block"
+            className={`pointer-events-none absolute inset-0 -z-10 hidden h-full w-full select-none lg:block ${
+              hasImage ? "opacity-80" : ""
+            }`}
           >
             <polygon
               points="1900,0 2400,0 2400,600 1640,600"
               className="fill-royal"
-              fillOpacity="0.33"
+              fillOpacity={hasImage ? "0.22" : "0.33"}
             />
             <polygon
               points="2400,0 1990,0 2400,360"
@@ -73,15 +108,23 @@ export default function AcademicsBanner({
                   className="fill-gold"
                 />
               </svg>
-              <span
-                aria-hidden="true"
-                className="pointer-events-none absolute -bottom-16 -left-16 -z-10 hidden h-56 w-56 rounded-full border-[24px] border-gold/10 sm:block"
-              />
-              <Dots className="absolute bottom-4 left-4 -z-10 hidden text-white/15 md:block" />
+              {!hasImage ? (
+                <>
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -bottom-16 -left-16 -z-10 hidden h-56 w-56 rounded-full border-[24px] border-gold/10 sm:block"
+                  />
+                  <Dots className="absolute bottom-4 left-4 -z-10 hidden text-white/15 md:block" />
+                </>
+              ) : null}
             </>
           )}
 
-          <div className="relative z-10 mx-auto max-w-6xl px-4 pt-7 pb-8 sm:px-5 sm:pt-10 sm:pb-12 lg:pt-14 lg:pb-14">
+          <div
+            className={`relative z-10 mx-auto flex max-w-6xl items-end px-4 pt-7 pb-8 sm:px-5 sm:pt-10 sm:pb-12 lg:pt-14 lg:pb-14 ${
+              hasImage ? "min-h-[14rem] sm:min-h-[16rem] lg:min-h-[20rem]" : ""
+            }`}
+          >
             <div className="lg:max-w-[55%] xl:max-w-3xl">
               {label && (
                 <p className="text-[11px] font-bold tracking-[0.18em] text-gold uppercase">

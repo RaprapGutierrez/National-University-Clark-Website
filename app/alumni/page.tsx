@@ -86,6 +86,10 @@ export default async function AlumniPage() {
         label="Nationalians"
         crumbs={crumbs}
         showRule={false}
+        image={{
+          src: "/nu-clark-building.jpg",
+          alt: "National University Clark campus building",
+        }}
       />
 
       <main className="overflow-x-clip pb-20">

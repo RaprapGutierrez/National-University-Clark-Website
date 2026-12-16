@@ -34,6 +34,10 @@ export default async function AcademicsPage() {
         label="NU Clark"
         crumbs={crumbs}
         showRule={false}
+        image={{
+          src: "/about/hero/classroom-01.jpg",
+          alt: "Students learning in an NU Clark classroom",
+        }}
       />
 
       <main className="relative overflow-x-clip bg-mist pb-16">
