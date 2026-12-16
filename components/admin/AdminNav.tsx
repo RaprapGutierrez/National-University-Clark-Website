@@ -221,15 +221,25 @@ function MobileDrawer({
             href="/admin"
             onClick={onClose}
             aria-label="NU Clark CMS home"
-            className="flex min-w-0 items-center gap-2"
+            className="flex min-w-0 items-center gap-2.5"
           >
-            <Image
-              src="/nu-clark-logo.png"
-              alt="NU Clark"
-              width={1122}
-              height={260}
-              className="h-7 w-auto brightness-0 invert"
-            />
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-white p-1">
+              <Image
+                src="/nu-logo.png"
+                alt=""
+                width={38}
+                height={46}
+                className="h-7 w-auto"
+              />
+            </span>
+            <span className="min-w-0 leading-tight">
+              <span className="block text-sm font-extrabold text-white">
+                NU Clark
+              </span>
+              <span className="block text-[10px] font-bold uppercase tracking-[0.16em] text-gold">
+                CMS
+              </span>
+            </span>
           </Link>
           <button
             ref={closeRef}

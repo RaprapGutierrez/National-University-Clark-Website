@@ -151,7 +151,7 @@ export function AdminSignOut() {
         disabled={leaving}
         onClick={() => setConfirming(true)}
         aria-haspopup="dialog"
-        className="rounded-full bg-navy px-3.5 py-2 text-[11px] font-extrabold uppercase tracking-wider text-white transition hover:bg-royal disabled:opacity-60 sm:text-xs"
+        className="rounded-md bg-navy px-3 py-1.5 text-[11px] font-extrabold uppercase tracking-wider text-white transition hover:bg-royal disabled:opacity-60 sm:text-xs"
       >
         Sign out
       </button>

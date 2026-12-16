@@ -22,6 +22,8 @@ function boundaryFor(el: Element): HTMLElement | null {
   let node: Element | null = el;
   while (node && node.tagName !== "BODY") {
     if (node.hasAttribute("data-site-header")) return null;
+    // Brand heroes keep their built-in layout; CMS design must not restyle them.
+    if (node.hasAttribute("data-cms-design-lock")) return null;
     if (/^(SECTION|ARTICLE|HEADER|LI)$/.test(node.tagName))
       return node as HTMLElement;
     node = node.parentElement;

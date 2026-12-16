@@ -46,6 +46,13 @@ body {
   color: var(--color-navy);
 }
 
+/* Home hero: keep copy at the top even if a saved CMS design sets a tall min-height. */
+.home-hero-panel {
+  display: block;
+  justify-content: flex-start;
+  align-items: stretch;
+}
+
 @keyframes fadeRise {
   from {
     opacity: 0;

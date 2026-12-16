@@ -59,6 +59,7 @@ export function DeskExtras() {
   const [activity, setActivity] = useState<ActivityItem[]>([]);
   const [health, setHealth] = useState<HealthPayload | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [loaded, setLoaded] = useState(false);
   const [, startTransition] = useTransition();
 
   useEffect(() => {
@@ -77,6 +78,8 @@ export function DeskExtras() {
         }
       } catch {
         setError("Could not load desk extras.");
+      } finally {
+        setLoaded(true);
       }
     });
   }, []);
@@ -114,6 +117,8 @@ export function DeskExtras() {
 
         {error ? (
           <p className="mt-4 text-sm text-slate">{error}</p>
+        ) : !loaded ? (
+          <p className="mt-4 text-sm text-slate">Loading activity…</p>
         ) : activity.length === 0 ? (
           <p className="mt-4 text-sm text-slate">
             No activity yet. Publish a story to see it here.
@@ -145,34 +150,42 @@ export function DeskExtras() {
           Go-live checklist
         </h2>
 
-        <ul className="mt-4 space-y-2">
-          {checklist.map((item) => (
-            <li
-              key={item.label}
-              className="flex items-start gap-3 rounded-lg bg-mist/70 px-3.5 py-2.5"
-            >
-              <span
-                className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-xs font-extrabold ${
-                  item.ok
-                    ? "bg-navy text-gold"
-                    : "bg-white text-slate ring-1 ring-line"
-                }`}
+        {!loaded ? (
+          <p className="mt-4 text-sm text-slate">Checking environment…</p>
+        ) : checklist.length === 0 ? (
+          <p className="mt-4 text-sm text-slate">
+            Health checks unavailable. Confirm Supabase env keys are set.
+          </p>
+        ) : (
+          <ul className="mt-4 space-y-2">
+            {checklist.map((item) => (
+              <li
+                key={item.label}
+                className="flex items-start gap-3 rounded-lg bg-mist/70 px-3.5 py-2.5"
               >
-                {item.ok ? "OK" : "!"}
-              </span>
-              <span>
-                <span className="block text-sm font-bold text-navy">
-                  {item.label}
+                <span
+                  className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-xs font-extrabold ${
+                    item.ok
+                      ? "bg-navy text-gold"
+                      : "bg-white text-slate ring-1 ring-line"
+                  }`}
+                >
+                  {item.ok ? "OK" : "!"}
                 </span>
-                {!item.ok && item.tip ? (
-                  <span className="mt-0.5 block text-xs text-slate">
-                    {item.tip}
+                <span>
+                  <span className="block text-sm font-bold text-navy">
+                    {item.label}
                   </span>
-                ) : null}
-              </span>
-            </li>
-          ))}
-        </ul>
+                  {!item.ok && item.tip ? (
+                    <span className="mt-0.5 block text-xs text-slate">
+                      {item.tip}
+                    </span>
+                  ) : null}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
 
         {health?.hints.publicOrigin ? (
           <p className="mt-3 text-xs font-semibold text-slate">

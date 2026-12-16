@@ -51,19 +51,26 @@ export function AdminShell({
       <aside className="sticky top-0 hidden h-screen w-[220px] shrink-0 flex-col bg-navy text-white lg:flex">
         <Link
           href="/admin"
-          className="flex shrink-0 flex-col gap-1 border-b border-white/10 px-4 py-4"
+          className="flex shrink-0 items-center gap-2.5 border-b border-white/10 px-3 py-3.5"
           aria-label="NU Clark CMS home"
         >
-          <Image
-            src="/nu-clark-logo.png"
-            alt="NU Clark"
-            width={1122}
-            height={260}
-            priority
-            className="h-8 w-auto brightness-0 invert"
-          />
-          <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-gold">
-            CMS
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-white p-1">
+            <Image
+              src="/nu-logo.png"
+              alt=""
+              width={38}
+              height={46}
+              priority
+              className="h-8 w-auto"
+            />
+          </span>
+          <span className="min-w-0 leading-tight">
+            <span className="block truncate text-sm font-extrabold tracking-tight text-white">
+              NU Clark
+            </span>
+            <span className="block text-[10px] font-bold uppercase tracking-[0.16em] text-gold">
+              CMS
+            </span>
           </span>
         </Link>
         <AdminSidebarNav isAdministrator={session.isAdministrator} />

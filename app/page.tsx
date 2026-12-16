@@ -60,13 +60,14 @@ export default async function Home() {
     <>
       {/* Hero: gold band shows under the slanted navy edge */}
       <div
-        className="relative -mb-6 bg-gold sm:-mb-8"
+        className="home-hero relative -mb-6 bg-gold sm:-mb-8"
         style={{
           clipPath: "polygon(0 0, 100% 0, 100% calc(100% - 40px), 0 100%)",
         }}
       >
         <header
-          className="relative isolate overflow-hidden bg-navy pb-10 text-white sm:pb-16 lg:pb-20"
+          data-cms-design-lock=""
+          className="home-hero-panel relative isolate overflow-hidden bg-navy pb-10 text-white sm:pb-16 lg:pb-20"
           style={{
             clipPath:
               "polygon(0 0, 100% 0, 100% calc(100% - 52px), 0 calc(100% - 12px))",
@@ -123,9 +124,9 @@ export default async function Home() {
           />
           <Dots className="absolute bottom-24 left-6 -z-10 hidden text-white/15 md:block" />
 
-          <div className="mx-auto max-w-6xl px-4 sm:px-5">
+          <div className="relative z-10 mx-auto max-w-6xl px-4 sm:px-5">
             <div className="grid items-center gap-8 pt-6 sm:pt-10 lg:grid-cols-2 lg:gap-12 lg:pt-12">
-              <Reveal>
+              <Reveal eager>
                 <p className="inline-block rounded-full bg-gold/15 px-4 py-1.5 text-xs font-bold uppercase tracking-[0.2em] text-gold">
                   {hero.badge}
                 </p>
@@ -158,7 +159,7 @@ export default async function Home() {
                 </div>
               </Reveal>
 
-              <Reveal delay={200}>
+              <Reveal eager delay={120}>
                 <HeroSlider slides={hero.slides} />
               </Reveal>
             </div>

@@ -52,22 +52,32 @@ export default async function AdminDashboardPage() {
       <AdminPageHeader
         kicker="Overview"
         title="Dashboard"
-        text={`Welcome${session?.email ? `, ${session.email}` : ""}. Write, upload, and publish — no technical steps required.`}
+        text={`Welcome${session?.email ? `, ${session.email}` : ""}. Write, upload, and publish when ready.`}
       />
 
       {/* At a Glance */}
       <section className="admin-fade mb-6">
-        <h2 className="mb-3 text-sm font-bold uppercase tracking-[0.14em] text-royal">
-          At a Glance
-        </h2>
+        <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
+          <h2 className="text-sm font-bold uppercase tracking-[0.14em] text-royal">
+            At a Glance
+          </h2>
+          <a
+            href="/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-sm font-bold text-royal hover:text-navy"
+          >
+            View live site →
+          </a>
+        </div>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {stats.map((stat) => (
             <Link
               key={stat.href}
               href={stat.href}
-              className="rounded-xl border border-line bg-white px-5 py-4 shadow-sm transition hover:border-royal/30 hover:shadow"
+              className="group rounded-xl border border-line bg-white px-5 py-4 shadow-sm transition hover:border-royal/30 hover:shadow"
             >
-              <p className="text-3xl font-extrabold tabular-nums text-navy">
+              <p className="text-3xl font-extrabold tabular-nums text-navy group-hover:text-royal">
                 {stat.value}
               </p>
               <p className="mt-1 text-sm font-semibold text-slate">{stat.label}</p>
@@ -81,12 +91,16 @@ export default async function AdminDashboardPage() {
         <h2 className="text-sm font-bold uppercase tracking-[0.14em] text-royal">
           Quick actions
         </h2>
-        <ul className="mt-3 flex flex-wrap gap-2">
-          {actions.map((action) => (
+        <ul className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {actions.map((action, i) => (
             <li key={action.href}>
               <Link
                 href={action.href}
-                className="inline-flex items-center rounded-md border border-navy/12 bg-mist/60 px-3.5 py-2 text-sm font-bold text-navy transition hover:border-navy/25 hover:bg-mist"
+                className={
+                  i === 0
+                    ? "flex h-full items-center justify-center rounded-md bg-gold px-3.5 py-2.5 text-sm font-extrabold text-navy transition hover:bg-[#ffd84a]"
+                    : "flex h-full items-center justify-center rounded-md border border-navy/12 bg-mist/60 px-3.5 py-2.5 text-sm font-bold text-navy transition hover:border-navy/25 hover:bg-mist"
+                }
               >
                 {action.label}
               </Link>
