@@ -339,6 +339,7 @@ export default function SiteDesignEditor({
   const frameRef = useRef<HTMLIFrameElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const [wrapWidth, setWrapWidth] = useState(0);
+  const [wrapHeight, setWrapHeight] = useState(0);
 
   const [dragId, setDragId] = useState<string | null>(null);
   const [overId, setOverId] = useState<string | null>(null);
@@ -387,7 +388,10 @@ export default function SiteDesignEditor({
   useEffect(() => {
     const el = wrapRef.current;
     if (!el) return;
-    const update = () => setWrapWidth(el.clientWidth);
+    const update = () => {
+      setWrapWidth(el.clientWidth);
+      setWrapHeight(el.clientHeight);
+    };
     update();
     const observer = new ResizeObserver(update);
     observer.observe(el);
@@ -992,7 +996,13 @@ export default function SiteDesignEditor({
     "Text";
 
   return (
-    <div className="space-y-4">
+    <div
+      className={
+        device === "desktop"
+          ? "space-y-4 xl:-mx-10 2xl:-mx-24"
+          : "space-y-4"
+      }
+    >
       <AdminPanel className="admin-fade">
         <AdminPanelTitle
           kicker="Website · Visual design"
@@ -1150,7 +1160,13 @@ export default function SiteDesignEditor({
         ) : null}
       </AdminPanel>
 
-      <section className="grid gap-4 xl:grid-cols-[220px_minmax(0,1fr)_320px]">
+      <section
+        className={`grid ${device === "desktop" ? "gap-3" : "gap-4"} ${
+          device === "desktop"
+            ? "xl:grid-cols-[176px_minmax(0,1fr)_288px]"
+            : "xl:grid-cols-[220px_minmax(0,1fr)_320px]"
+        }`}
+      >
         {/* ---------- left: sections ---------- */}
         <div className="order-2 space-y-3 xl:order-none">
           <div className="rounded-3xl border border-line bg-white p-3 shadow-sm">
@@ -1297,7 +1313,11 @@ export default function SiteDesignEditor({
         </div>
 
         {/* ---------- center: live preview ---------- */}
-        <div className="order-1 overflow-hidden rounded-3xl border border-line bg-white shadow-sm xl:order-none">
+        <div
+          className={`order-1 overflow-hidden rounded-3xl border border-line bg-white shadow-sm xl:order-none ${
+            device === "desktop" ? "flex flex-col" : ""
+          }`}
+        >
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-3 py-2">
             <div className="flex overflow-hidden rounded-full border border-line text-sm font-bold">
               {DEVICES.map((item) => (
@@ -1325,7 +1345,13 @@ export default function SiteDesignEditor({
             </span>
           </div>
 
-          <div className="bg-mist/50 p-3">
+          <div
+            className={
+              device === "desktop"
+                ? "flex flex-1 flex-col bg-mist/50 px-1.5 py-1.5"
+                : "bg-mist/50 p-3"
+            }
+          >
             <div className="mb-2 flex items-center gap-2 rounded-lg bg-white px-3 py-1.5 text-xs text-slate">
               <span aria-hidden className="flex gap-1">
                 <i className="size-2 rounded-full bg-red-300" />
@@ -1383,10 +1409,20 @@ export default function SiteDesignEditor({
               </div>
             ) : null}
 
-            <div ref={wrapRef} className="w-full">
+            <div
+              ref={wrapRef}
+              className={
+                device === "desktop"
+                  ? "w-full flex-1 min-h-[70vh]"
+                  : "w-full"
+              }
+            >
             <div
               className="relative mx-auto overflow-hidden rounded-xl border border-line bg-white"
-              style={{ height: "70vh", width: targetWidth * frameScale }}
+              style={{
+                height: device === "desktop" ? "100%" : "70vh",
+                width: targetWidth * frameScale,
+              }}
             >
               {!frameDoc && !blocked ? (
                 <div className="absolute inset-0 z-10 grid place-items-center bg-white/80 text-sm font-semibold text-slate">
@@ -1406,7 +1442,10 @@ export default function SiteDesignEditor({
                 title={`Design preview of ${pageTitle}`}
                 style={{
                   width: targetWidth,
-                  height: `calc(70vh / ${frameScale})`,
+                  height:
+                    device === "desktop" && wrapHeight > 0
+                      ? `${wrapHeight / frameScale}px`
+                      : `calc(70vh / ${frameScale})`,
                   transform: `scale(${frameScale})`,
                   transformOrigin: "top left",
                 }}
