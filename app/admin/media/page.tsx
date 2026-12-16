@@ -8,15 +8,13 @@ export const metadata: Metadata = {
 
 export default function AdminMediaPage() {
   return (
-    <div className="pb-10">
+    <AdminFrame>
       <AdminPageHeader
         kicker="Photos"
         title="Add campus photos"
         text="Upload a picture, copy the link if you need it, or attach photos while writing a story — whichever feels easier."
       />
-      <AdminFrame>
-        <MediaManager />
-      </AdminFrame>
-    </div>
+      <MediaManager />
+    </AdminFrame>
   );
 }

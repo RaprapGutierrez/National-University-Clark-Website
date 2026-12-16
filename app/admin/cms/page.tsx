@@ -8,15 +8,13 @@ export const metadata: Metadata = {
 
 export default function AdminCmsPage() {
   return (
-    <div className="pb-10">
+    <AdminFrame>
       <AdminPageHeader
         kicker="Stories"
         title="Tell the campus story"
         text="Write news, events, and research. Manage categories, then publish when ready."
       />
-      <AdminFrame>
-        <CmsDesk />
-      </AdminFrame>
-    </div>
+      <CmsDesk />
+    </AdminFrame>
   );
 }

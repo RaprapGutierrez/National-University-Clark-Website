@@ -17,7 +17,7 @@ export default async function AdminAccountPage({
   const recovery = params.recovery === "1";
 
   return (
-    <div className="pb-10">
+    <AdminFrame>
       <AdminPageHeader
         kicker="Account"
         title={recovery ? "Reset complete" : "Your sign-in"}
@@ -27,9 +27,7 @@ export default async function AdminAccountPage({
             : "Change your password anytime. If you forget it, use Forgot password on the sign-in page."
         }
       />
-      <AdminFrame>
-        <AccountManager email={session?.email ?? null} recovery={recovery} />
-      </AdminFrame>
-    </div>
+      <AccountManager email={session?.email ?? null} recovery={recovery} />
+    </AdminFrame>
   );
 }

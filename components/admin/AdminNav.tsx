@@ -7,25 +7,51 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
 const links = [
-  { href: "/admin", label: "Home", exact: true },
-  { href: "/admin/cms", label: "Stories" },
-  { href: "/admin/site", label: "Website" },
-  { href: "/admin/programs", label: "Programs" },
-  { href: "/admin/media", label: "Photos" },
-  { href: "/admin/comments", label: "Comments" },
-  { href: "/admin/account", label: "Account" },
-  { href: "/admin/users", label: "Staff", administrator: true },
-  { href: "/admin/settings", label: "Settings", administrator: true },
+  { href: "/admin", label: "Home", exact: true, icon: "M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5Z" },
+  { href: "/admin/cms", label: "Stories", icon: "M5 4h14v16H5V4Zm3 4h8M8 12h8M8 16h5" },
+  { href: "/admin/site", label: "Website", icon: "M4 5h16v14H4V5Zm0 4h16M9 9v10" },
+  { href: "/admin/programs", label: "Programs", icon: "M4 19V5h6l2 3h8v11H4Z" },
+  { href: "/admin/media", label: "Photos", icon: "M4 5h16v14H4V5Zm3 11 3.5-4.5L14 15l2-2.5L20 16M9 9.5a1.5 1.5 0 1 1 0-.01" },
+  { href: "/admin/comments", label: "Comments", icon: "M5 5h14v10H9l-4 4V5Z" },
+  { href: "/admin/account", label: "Account", icon: "M12 12a4 4 0 1 0-0.01 0ZM5 20a7 7 0 0 1 14 0" },
+  { href: "/admin/users", label: "Staff", administrator: true, icon: "M16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM3.5 20a5.5 5.5 0 0 1 9 0M11.5 20a5.5 5.5 0 0 1 9 0" },
+  { href: "/admin/settings", label: "Settings", administrator: true, icon: "M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Zm8.2 3.2-.9-1.6 1.1-1.8-1.8-1.8-1.8 1.1-1.6-.9L14.5 4h-2.5l-.7 2.1-1.6.9L8 6.9 6.2 8.7l1.1 1.8-.9 1.6L4 13.5v2.5l2.1.7.9 1.6-1.1 1.8 1.8 1.8 1.8-1.1 1.6.9.7 2.1h2.5l.7-2.1 1.6-.9 1.8 1.1 1.8-1.8-1.1-1.8.9-1.6 2.1-.7v-2.5l-2.1-.7Z" },
 ] as const;
 
 type NavLink = (typeof links)[number];
 
-/** These sit under their own heading at the bottom of the phone menu. */
 const ACCOUNT_LINKS = new Set<string>([
   "/admin/account",
   "/admin/users",
   "/admin/settings",
 ]);
+
+const PAGE_TITLES: Array<{ href: string; title: string; exact?: boolean }> = [
+  { href: "/admin", title: "Dashboard", exact: true },
+  { href: "/admin/cms", title: "Stories" },
+  { href: "/admin/site", title: "Website" },
+  { href: "/admin/menu", title: "Menu" },
+  { href: "/admin/programs", title: "Programs" },
+  { href: "/admin/media", title: "Photos" },
+  { href: "/admin/comments", title: "Comments" },
+  { href: "/admin/account", title: "Account" },
+  { href: "/admin/users", title: "Staff" },
+  { href: "/admin/settings", title: "Settings" },
+];
+
+export function adminPageTitle(pathname: string) {
+  for (const item of PAGE_TITLES) {
+    if (item.exact) {
+      if (pathname === item.href) return item.title;
+    } else if (
+      pathname === item.href ||
+      pathname.startsWith(`${item.href}/`)
+    ) {
+      return item.title;
+    }
+  }
+  return "Dashboard";
+}
 
 function isActive(pathname: string, l: NavLink) {
   const exact = "exact" in l && l.exact;
@@ -36,7 +62,7 @@ function isActive(pathname: string, l: NavLink) {
 
 function Icon({
   d,
-  size = 20,
+  size = 18,
   className = "",
 }: {
   d: string;
@@ -50,7 +76,7 @@ function Icon({
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="2.2"
+      strokeWidth="2"
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
@@ -61,8 +87,78 @@ function Icon({
   );
 }
 
-/** The phone menu: a full-screen panel, the same style as the website's menu. */
-function PhoneMenu({
+function NavList({
+  pathname,
+  mainLinks,
+  accountLinks,
+  onNavigate,
+  tone = "dark",
+}: {
+  pathname: string;
+  mainLinks: NavLink[];
+  accountLinks: NavLink[];
+  onNavigate?: () => void;
+  tone?: "dark" | "light";
+}) {
+  const dark = tone === "dark";
+
+  const item = (l: NavLink) => {
+    const active = isActive(pathname, l);
+    return (
+      <li key={l.href}>
+        <Link
+          href={l.href}
+          onClick={onNavigate}
+          aria-current={active ? "page" : undefined}
+          className={[
+            "flex items-center gap-3 border-l-[3px] px-3 py-2.5 text-sm transition",
+            active
+              ? dark
+                ? "border-gold bg-white/10 font-bold text-white"
+                : "border-gold bg-mist font-bold text-navy"
+              : dark
+                ? "border-transparent font-semibold text-white/75 hover:bg-white/5 hover:text-white"
+                : "border-transparent font-semibold text-navy/70 hover:bg-mist hover:text-navy",
+          ].join(" ")}
+        >
+          <Icon
+            d={l.icon}
+            className={
+              active
+                ? dark
+                  ? "text-gold"
+                  : "text-royal"
+                : dark
+                  ? "text-white/55"
+                  : "text-slate"
+            }
+          />
+          <span className="min-w-0 truncate">{l.label}</span>
+        </Link>
+      </li>
+    );
+  };
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      <ul className="space-y-0.5 py-2">{mainLinks.map(item)}</ul>
+      {accountLinks.length > 0 ? (
+        <div className="mt-auto border-t border-white/10 pt-3">
+          <p
+            className={`px-3 pb-2 text-[10px] font-bold uppercase tracking-[0.16em] ${
+              dark ? "text-gold/80" : "text-royal"
+            }`}
+          >
+            Account
+          </p>
+          <ul className="space-y-0.5 pb-2">{accountLinks.map(item)}</ul>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function MobileDrawer({
   id,
   open,
   pathname,
@@ -93,96 +189,116 @@ function PhoneMenu({
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
 
-  const item = (l: NavLink) => {
-    const active = isActive(pathname, l);
-    return (
-      <li key={l.href} className="border-b border-line">
-        <Link
-          href={l.href}
-          onClick={onClose}
-          aria-current={active ? "page" : undefined}
-          className={`flex items-center justify-between gap-3 py-4 text-[1.05rem] transition-colors active:bg-mist ${
-            active
-              ? "-mx-5 border-l-4 border-gold bg-mist px-4 font-extrabold text-navy"
-              : "font-semibold text-navy"
-          }`}
-        >
-          <span className="min-w-0">{l.label}</span>
-          <Icon d="M5 12h14M13 6l6 6-6 6" className="shrink-0 text-royal" />
-        </Link>
-      </li>
-    );
-  };
-
   return (
     <div
-      id={id}
-      role="dialog"
-      aria-modal="true"
-      aria-label="Publishing menu"
       className={[
-        "fixed inset-0 z-[70] flex flex-col bg-white md:hidden",
-        "transition-[opacity,visibility] duration-[280ms] ease-out motion-reduce:transition-none",
-        open ? "visible opacity-100" : "invisible opacity-0",
+        "fixed inset-0 z-[70] lg:hidden",
+        open ? "visible" : "invisible",
       ].join(" ")}
     >
-      <div className="flex shrink-0 items-center gap-2 border-b border-line px-4 py-3">
-        <Link
-          href="/admin"
-          onClick={onClose}
-          aria-label="NU Clark publishing home"
-          className="flex min-w-0 items-center gap-3"
-        >
-          <Image
-            src="/nu-clark-logo.png"
-            alt="NU Clark"
-            width={1122}
-            height={260}
-            className="h-8 w-auto"
+      <button
+        type="button"
+        aria-label="Close menu"
+        onClick={onClose}
+        className={[
+          "absolute inset-0 bg-navy/50 transition-opacity duration-200",
+          open ? "opacity-100" : "opacity-0",
+        ].join(" ")}
+      />
+      <div
+        id={id}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Admin menu"
+        className={[
+          "absolute inset-y-0 left-0 flex w-[min(18rem,88vw)] flex-col bg-navy text-white shadow-xl",
+          "transition-transform duration-200 ease-out motion-reduce:transition-none",
+          open ? "translate-x-0" : "-translate-x-full",
+        ].join(" ")}
+      >
+        <div className="flex shrink-0 items-center gap-2 border-b border-white/10 px-3 py-3">
+          <Link
+            href="/admin"
+            onClick={onClose}
+            aria-label="NU Clark CMS home"
+            className="flex min-w-0 items-center gap-2"
+          >
+            <Image
+              src="/nu-clark-logo.png"
+              alt="NU Clark"
+              width={1122}
+              height={260}
+              className="h-7 w-auto brightness-0 invert"
+            />
+          </Link>
+          <button
+            ref={closeRef}
+            type="button"
+            onClick={onClose}
+            aria-label="Close menu"
+            className="ml-auto flex h-9 w-9 items-center justify-center rounded-md text-white/80 transition hover:bg-white/10 hover:text-white"
+          >
+            <Icon d="M6 6l12 12M18 6L6 18" size={20} />
+          </button>
+        </div>
+
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-1">
+          <NavList
+            pathname={pathname}
+            mainLinks={mainLinks}
+            accountLinks={accountLinks}
+            onNavigate={onClose}
+            tone="dark"
           />
-          <span className="rounded-full bg-gold/25 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.14em] text-navy">
-            Easy publish
-          </span>
-        </Link>
-        <button
-          ref={closeRef}
-          type="button"
-          onClick={onClose}
-          aria-label="Close menu"
-          className="ml-auto flex h-10 w-10 items-center justify-center rounded-lg text-navy transition-colors active:bg-mist hover:bg-mist"
-        >
-          <Icon d="M6 6l12 12M18 6L6 18" size={22} />
-        </button>
-      </div>
+        </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5">
-        <ul className="py-1">{mainLinks.map(item)}</ul>
-
-        {accountLinks.length > 0 ? (
-          <>
-            <p className="pb-1 pt-8 text-[11px] font-bold uppercase tracking-[0.16em] text-royal">
-              Account and settings
-            </p>
-            <ul className="pb-6">{accountLinks.map(item)}</ul>
-          </>
+        {footer ? (
+          <div className="shrink-0 border-t border-white/10 bg-[#191f46] px-4 py-4">
+            {footer}
+          </div>
         ) : null}
       </div>
-
-      {footer ? (
-        <div className="shrink-0 border-t border-line bg-mist/50 px-5 py-4">
-          {footer}
-        </div>
-      ) : null}
     </div>
   );
 }
 
-export function AdminNav({
+function useFilteredLinks(isAdministrator: boolean) {
+  const shown = links.filter(
+    (l) => !("administrator" in l && l.administrator) || isAdministrator,
+  );
+  return {
+    mainLinks: shown.filter((l) => !ACCOUNT_LINKS.has(l.href)),
+    accountLinks: shown.filter((l) => ACCOUNT_LINKS.has(l.href)),
+  };
+}
+
+/** Vertical sidebar navigation (desktop). */
+export function AdminSidebarNav({
+  isAdministrator,
+}: {
+  isAdministrator: boolean;
+}) {
+  const pathname = usePathname() ?? "";
+  const { mainLinks, accountLinks } = useFilteredLinks(isAdministrator);
+
+  return (
+    <nav aria-label="Admin" className="flex min-h-0 flex-1 flex-col px-1">
+      <NavList
+        pathname={pathname}
+        mainLinks={[...mainLinks]}
+        accountLinks={[...accountLinks]}
+        tone="dark"
+      />
+    </nav>
+  );
+}
+
+/** Mobile menu button + left drawer. */
+export function AdminMobileNav({
   isAdministrator,
   footer,
 }: {
   isAdministrator: boolean;
-  /** Shown at the bottom of the phone menu (your email, Live site, Sign out). */
   footer?: ReactNode;
 }) {
   const pathname = usePathname() ?? "";
@@ -191,14 +307,8 @@ export function AdminNav({
   const menuId = useId();
   const buttonRef = useRef<HTMLButtonElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const { mainLinks, accountLinks } = useFilteredLinks(isAdministrator);
 
-  const shown = links.filter(
-    (l) => !("administrator" in l && l.administrator) || isAdministrator,
-  );
-  const mainLinks = shown.filter((l) => !ACCOUNT_LINKS.has(l.href));
-  const accountLinks = shown.filter((l) => ACCOUNT_LINKS.has(l.href));
-
-  // Close the phone menu when you go to another page
   useEffect(() => {
     setVisible(false);
     setMounted(false);
@@ -210,7 +320,6 @@ export function AdminNav({
     };
   }, []);
 
-  // The page behind does not scroll while the menu is open
   useEffect(() => {
     if (!mounted) return;
     const { overflow, touchAction } = document.body.style;
@@ -236,35 +345,11 @@ export function AdminNav({
     timer.current = setTimeout(() => {
       setMounted(false);
       buttonRef.current?.focus();
-    }, 280);
+    }, 200);
   }
 
   return (
-    <nav
-      aria-label="Content desk"
-      className="flex flex-1 items-center justify-end md:justify-center"
-    >
-      <ul className="hidden flex-wrap items-center justify-center gap-1 md:flex">
-        {shown.map((l) => {
-          const active = isActive(pathname, l);
-          return (
-            <li key={l.href}>
-              <Link
-                href={l.href}
-                aria-current={active ? "page" : undefined}
-                className={`block rounded-full px-3.5 py-2 text-sm transition ${
-                  active
-                    ? "bg-mist font-extrabold text-navy shadow-sm"
-                    : "font-semibold text-navy/65 hover:bg-mist/80 hover:text-navy"
-                }`}
-              >
-                {l.label}
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-
+    <>
       <button
         ref={buttonRef}
         type="button"
@@ -272,18 +357,18 @@ export function AdminNav({
         aria-expanded={visible}
         aria-controls={menuId}
         aria-label={visible ? "Close menu" : "Open menu"}
-        className="flex h-10 w-10 items-center justify-center rounded-lg text-navy transition-colors active:bg-mist hover:bg-mist md:hidden"
+        className="flex h-9 w-9 items-center justify-center rounded-md text-navy transition hover:bg-mist lg:hidden"
       >
         {visible ? (
-          <Icon d="M6 6l12 12M18 6L6 18" size={22} />
+          <Icon d="M6 6l12 12M18 6L6 18" size={20} />
         ) : (
-          <Icon d="M4 7h16M4 12h16M4 17h16" size={22} />
+          <Icon d="M4 7h16M4 12h16M4 17h16" size={20} />
         )}
       </button>
 
       {mounted &&
         createPortal(
-          <PhoneMenu
+          <MobileDrawer
             id={menuId}
             open={visible}
             pathname={pathname}
@@ -294,6 +379,16 @@ export function AdminNav({
           />,
           document.body,
         )}
-    </nav>
+    </>
+  );
+}
+
+/** Current section label for the top bar. */
+export function AdminTopTitle() {
+  const pathname = usePathname() ?? "";
+  return (
+    <h1 className="truncate text-base font-bold text-navy sm:text-lg">
+      {adminPageTitle(pathname)}
+    </h1>
   );
 }

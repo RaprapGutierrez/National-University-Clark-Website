@@ -8,15 +8,13 @@ export const metadata: Metadata = {
 
 export default function AdminCommentsPage() {
   return (
-    <div className="pb-10">
+    <AdminFrame>
       <AdminPageHeader
         kicker="Editor"
         title="Moderate comments"
         text="Review visitor comments on published stories before they appear on the site."
       />
-      <AdminFrame>
-        <CommentsManager />
-      </AdminFrame>
-    </div>
+      <CommentsManager />
+    </AdminFrame>
   );
 }

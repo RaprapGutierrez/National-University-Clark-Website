@@ -15,15 +15,13 @@ export default async function AdminSettingsPage() {
   }
 
   return (
-    <div className="pb-10">
+    <AdminFrame>
       <AdminPageHeader
         kicker="Administrator"
         title="Site settings"
         text="Control comment moderation and public contact hints for the whole campus site."
       />
-      <AdminFrame>
-        <SettingsManager />
-      </AdminFrame>
-    </div>
+      <SettingsManager />
+    </AdminFrame>
   );
 }

@@ -15,7 +15,7 @@ export default async function AdminUsersPage() {
   }
 
   return (
-    <div className="pb-10">
+    <AdminFrame>
       <AdminPageHeader
         kicker={session.isDeveloper ? "Developer" : "Administrator"}
         title="Staff access"
@@ -25,12 +25,10 @@ export default async function AdminUsersPage() {
             : "Invite Editors who can write, publish, and moderate content."
         }
       />
-      <AdminFrame>
-        <UsersManager
-          currentUserId={session.userId}
-          isDeveloper={session.isDeveloper}
-        />
-      </AdminFrame>
-    </div>
+      <UsersManager
+        currentUserId={session.userId}
+        isDeveloper={session.isDeveloper}
+      />
+    </AdminFrame>
   );
 }
