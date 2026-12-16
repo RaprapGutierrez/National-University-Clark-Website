@@ -22,7 +22,7 @@ export default function AcademicsBanner({
 }) {
   return (
     <>
-      <div className="relative">
+      <div className="relative" data-cms-design-lock="">
         <section className="relative isolate overflow-hidden border-b-4 border-gold bg-navy text-white sm:border-b-[6px] lg:min-h-[280px]">
           <svg
             aria-hidden="true"
@@ -81,14 +81,14 @@ export default function AcademicsBanner({
             </>
           )}
 
-          <div className="mx-auto max-w-6xl px-4 pb-8 pt-7 sm:px-5 sm:pb-12 sm:pt-10 lg:pb-14 lg:pt-14">
+          <div className="relative z-10 mx-auto max-w-6xl px-4 pt-7 pb-8 sm:px-5 sm:pt-10 sm:pb-12 lg:pt-14 lg:pb-14">
             <div className="lg:max-w-[55%] xl:max-w-3xl">
               {label && (
-                <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-gold">
+                <p className="text-[11px] font-bold tracking-[0.18em] text-gold uppercase">
                   {label}
                 </p>
               )}
-              <h1 className="mt-2 text-[1.85rem] font-extrabold leading-[1.12] tracking-tight sm:mt-3 sm:text-4xl lg:text-5xl">
+              <h1 className="mt-2 text-[1.85rem] leading-[1.12] font-extrabold tracking-tight text-white sm:mt-3 sm:text-4xl lg:text-5xl">
                 {title}
               </h1>
               {showRule ? (

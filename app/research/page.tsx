@@ -88,17 +88,38 @@ export default async function ResearchPage() {
         subtitle={office.subtitle}
         label="Research Office"
         crumbs={crumbs}
-        showRule={false}
+        showRule
       />
 
       <main className="overflow-x-clip pb-20">
+        <nav
+          aria-label="On this page"
+          className="border-b border-line bg-white"
+        >
+          <div className="mx-auto flex max-w-6xl flex-wrap gap-2 px-4 py-3 sm:px-5">
+            {[
+              { href: "#updates", label: "Updates" },
+              { href: "#researchers", label: "Researchers" },
+              { href: "#collaborate", label: "Collaborate" },
+            ].map((item) => (
+              <a
+                key={item.href}
+                href={item.href}
+                className="rounded-full bg-[#f3f0e6] px-3.5 py-1.5 text-xs font-bold tracking-[0.08em] text-navy uppercase transition hover:bg-navy hover:text-white"
+              >
+                {item.label}
+              </a>
+            ))}
+          </div>
+        </nav>
+
         {latest && (
           <FeaturedLead story={toTeaser(latest)} editKind="research" />
         )}
 
         <section
           id="updates"
-          className="scroll-mt-[var(--site-header-offset)] bg-white"
+          className="scroll-mt-[var(--site-header-offset)] bg-[#faf9f5]"
         >
           <div className="mx-auto max-w-6xl px-4 py-12 sm:px-5 sm:py-16">
             {researchUpdates.length === 0 ? (
@@ -119,23 +140,27 @@ export default async function ResearchPage() {
 
         <section
           id="researchers"
-          className="scroll-mt-[var(--site-header-offset)] border-y border-line bg-mist"
+          className="scroll-mt-[var(--site-header-offset)] bg-white"
         >
           <div className="mx-auto max-w-6xl px-4 py-12 sm:px-5 sm:py-16">
-            <div className="mb-8 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+            <div className="mb-8 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
               <div>
-                <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-royal">
+                <p className="text-[11px] font-bold tracking-[0.2em] text-royal uppercase">
                   Roster · {researchers.length}
                 </p>
-                <h2 className="mt-1 text-2xl font-extrabold tracking-tight text-navy sm:text-3xl">
+                <h2 className="mt-1 font-serif text-3xl tracking-tight text-navy sm:text-4xl">
                   Researchers
                 </h2>
+                <span
+                  aria-hidden="true"
+                  className="mt-3 block h-1 w-14 rounded-full bg-gold"
+                />
               </div>
               <a
                 href={RESEARCH_OFFICE_FACEBOOK_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-navy underline-offset-4 hover:underline"
+                className="inline-flex items-center gap-1.5 text-[11px] font-bold tracking-[0.14em] text-navy uppercase underline-offset-4 hover:underline"
               >
                 Research Office Facebook
                 <Icon name="external" className="size-3.5" />
@@ -151,10 +176,10 @@ export default async function ResearchPage() {
               <div className="space-y-10">
                 {groups.map((g) => (
                   <div key={g.key}>
-                    <h3 className="mb-4 text-[11px] font-bold uppercase tracking-[0.2em] text-royal">
+                    <h3 className="mb-4 text-[11px] font-bold tracking-[0.2em] text-royal uppercase">
                       {g.short} · {g.title}
                     </h3>
-                    <ul className="divide-y divide-line border-y border-line bg-white">
+                    <ul className="grid gap-3 sm:grid-cols-2">
                       {g.people.map((person) => {
                         const initials = person.name
                           .replace(/,.*$/, "")
@@ -170,10 +195,10 @@ export default async function ResearchPage() {
                           <li
                             key={person.slug}
                             id={person.slug}
-                            className="flex gap-4 px-4 py-4 sm:px-5"
+                            className="flex gap-4 rounded-2xl bg-[#f7f5ef] p-4 ring-1 ring-[#e4dfd2] sm:p-5"
                           >
                             {person.photo ? (
-                              <div className="relative h-14 w-14 shrink-0 overflow-hidden bg-navy sm:h-16 sm:w-16">
+                              <div className="relative size-14 shrink-0 overflow-hidden rounded-full bg-navy sm:size-16">
                                 <Image
                                   src={person.photo}
                                   alt={person.name}
@@ -185,13 +210,13 @@ export default async function ResearchPage() {
                             ) : (
                               <span
                                 aria-hidden="true"
-                                className="flex h-14 w-14 shrink-0 items-center justify-center bg-navy text-sm font-extrabold text-gold sm:h-16 sm:w-16"
+                                className="flex size-14 shrink-0 items-center justify-center rounded-full bg-navy font-serif text-sm font-bold text-gold sm:size-16"
                               >
                                 {initials}
                               </span>
                             )}
                             <div className="min-w-0">
-                              <p className="font-extrabold leading-snug text-navy">
+                              <p className="font-bold leading-snug text-navy">
                                 {person.name}
                               </p>
                               {person.title && (
@@ -217,7 +242,7 @@ export default async function ResearchPage() {
                                       href={l.href}
                                       target="_blank"
                                       rel="noopener noreferrer"
-                                      className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-[0.12em] text-royal underline-offset-4 hover:underline"
+                                      className="inline-flex items-center gap-1 text-[11px] font-bold tracking-[0.12em] text-royal uppercase underline-offset-4 hover:underline"
                                     >
                                       {l.label}
                                       <Icon
@@ -246,14 +271,14 @@ export default async function ResearchPage() {
         >
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute -right-16 top-0 h-56 w-56 rotate-45 bg-gold/90"
+            className="pointer-events-none absolute top-0 -right-16 h-56 w-56 rotate-45 bg-gold/90"
           />
           <div className="relative mx-auto grid max-w-6xl gap-8 px-4 py-12 sm:grid-cols-[1.2fr_0.8fr] sm:px-5 sm:py-16">
             <div>
-              <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-gold">
+              <p className="text-[11px] font-bold tracking-[0.2em] text-gold uppercase">
                 Collaborate
               </p>
-              <h2 className="mt-2 text-2xl font-extrabold sm:text-3xl">
+              <h2 className="mt-2 font-serif text-3xl tracking-tight sm:text-4xl">
                 {office.collaborateTitle}
               </h2>
               <p className="mt-3 max-w-lg text-white/80">

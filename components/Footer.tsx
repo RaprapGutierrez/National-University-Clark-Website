@@ -55,7 +55,7 @@ const linkStyle ="underline-offset-4 hover:underline focus-visible:outline-2 foc
 
 export default function Footer() {
   return (
-    <footer className="mt-16 bg-[#1b214a] text-white sm:mt-20">
+    <footer data-cms-design-lock="" className="mt-16 bg-[#1b214a] text-white sm:mt-20">
       <div className={`${frame} pt-10 pb-10 sm:pt-12 sm:pb-12`}>
         <div className="grid gap-x-8 gap-y-10 md:grid-cols-[11.75rem_minmax(0,1fr)] lg:grid-cols-[minmax(11.75rem,1.1fr)_minmax(0,2.2fr)] lg:gap-x-10">
           <div className="flex flex-col items-center gap-5 md:w-[11.75rem]">

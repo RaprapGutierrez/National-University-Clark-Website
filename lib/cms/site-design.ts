@@ -476,8 +476,11 @@ function typographyCss(
   selector: string,
   type: Typography | undefined,
   media?: Device,
+  /** Sitewide rules must not force ink color — that paints navy text onto navy heroes. */
+  opts: { includeColor?: boolean } = {},
 ): string {
   if (!type) return "";
+  const includeColor = opts.includeColor !== false;
   const rules: string[] = [];
   const family = fontStack(type.fontFamily);
   if (family) rules.push(`font-family:${family}`);
@@ -491,8 +494,9 @@ function typographyCss(
     if (type.align) rules.push(`text-align:${type.align}`);
     if (type.transform && type.transform !== "none")
       rules.push(`text-transform:${type.transform}`);
-    if (type.color) rules.push(`color:${type.color}`);
-    if (type.background) rules.push(`background-color:${type.background}`);
+    if (includeColor && type.color) rules.push(`color:${type.color}`);
+    if (includeColor && type.background)
+      rules.push(`background-color:${type.background}`);
     if (type.borderWidth && type.borderColor)
       rules.push(`border:${type.borderWidth}px solid ${type.borderColor}`);
     if (type.radius !== undefined)
@@ -691,7 +695,8 @@ export function siteDesignCss(design: SiteDesign, scope = "body"): string {
   for (const role of TYPOGRAPHY_ROLES) {
     const selector = scopedRoles(scope, role.selector);
     const type = design.typography[role.id];
-    pushRule(out, typographyCss(selector, type));
+    // Fonts/sizes sitewide are fine; colors stay section-scoped so navy heroes keep white type.
+    pushRule(out, typographyCss(selector, type, undefined, { includeColor: false }));
   }
 
   for (const [id, style] of Object.entries(design.sections)) {
@@ -800,6 +805,7 @@ export function siteDesignCss(design: SiteDesign, scope = "body"): string {
         scopedRoles(scope, role.selector),
         design.typography[role.id],
         device,
+        { includeColor: false },
       );
       if (css) out.push(`@media ${media}{${css}}`);
     }
@@ -808,6 +814,10 @@ export function siteDesignCss(design: SiteDesign, scope = "body"): string {
   out.push(`${scope} [data-cms-design-section]{scroll-margin-top:6rem}`);
   out.push(
     `${scope} [data-design-shape]{pointer-events:none;user-select:none}`,
+  );
+  // Locked brand heroes and navy surfaces keep page colors (white on navy).
+  out.push(
+    `${scope} [data-cms-design-lock] :is(h1,h2,h3,h4,h5,h6,p,a,button,span,li),${scope} .bg-navy :is(h1,h2,h3,h4,h5,h6,p){color:inherit!important}`,
   );
   return out.join("\n");
 }

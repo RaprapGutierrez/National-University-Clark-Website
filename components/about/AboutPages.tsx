@@ -301,19 +301,19 @@ export function AboutDetail({
     <div className={surface}>
       <AboutHeader page={page} />
       <div
-        className={`${frame} grid items-start gap-5 pt-2 pb-14 sm:pb-20 lg:grid-cols-[180px_minmax(0,1fr)] lg:gap-10 lg:pt-7 xl:grid-cols-[200px_minmax(0,1fr)] xl:gap-14`}
+        className={`${frame} grid items-start gap-6 pt-2 pb-14 sm:pb-20 lg:grid-cols-[190px_minmax(0,1fr)] lg:gap-12 lg:pt-7 xl:grid-cols-[210px_minmax(0,1fr)] xl:gap-16`}
       >
         <nav
           aria-label="About NU Clark"
-          className="lg:sticky lg:top-[var(--about-rail-top)] lg:border-r lg:border-[#d8d4c7] lg:pr-5"
+          className="lg:sticky lg:top-[var(--about-rail-top)]"
         >
           <Link
             href="/about"
-            className={`hidden pb-3 text-xs font-bold tracking-[.09em] uppercase hover:underline lg:inline-block ${focus}`}
+            className={`hidden pb-4 text-xs font-bold tracking-[.09em] text-[#535a70] uppercase hover:text-[#101f55] hover:underline lg:inline-block ${focus}`}
           >
             About NU Clark
           </Link>
-          <ul className="flex flex-wrap gap-x-4 border-b border-[#d8d4c7] lg:block lg:divide-y lg:divide-[#d8d4c7] lg:border-y">
+          <ul className="flex flex-wrap gap-x-1 gap-y-1 lg:flex-col lg:gap-1">
             {section.pages.map((entry) => {
               const current = entry.slug === page.slug;
               return (
@@ -321,13 +321,13 @@ export function AboutDetail({
                   <Link
                     href={`/about/${entry.slug}`}
                     aria-current={current ? "page" : undefined}
-                    className={`group -mb-px flex min-h-10 items-center justify-between border-b-2 py-2 text-sm whitespace-nowrap lg:mb-0 lg:border-b-0 lg:border-l-2 lg:pl-3 ${focus} ${current ? "border-gold font-bold text-[#101f55]" : "border-transparent font-medium text-[#535a70] hover:text-[#101f55] hover:underline"}`}
+                    className={`group flex min-h-10 items-center justify-between rounded-xl px-3 py-2 text-sm whitespace-nowrap transition-colors ${focus} ${current ? "bg-navy font-bold text-white shadow-sm" : "font-medium text-[#535a70] hover:bg-[#efe9db]/80 hover:text-[#101f55]"}`}
                   >
                     {entry.title}
                     {current && (
                       <AboutIcon
                         name="chevron-right"
-                        className="hidden size-3.5 lg:block"
+                        className="hidden size-3.5 text-gold lg:block"
                       />
                     )}
                   </Link>
@@ -338,17 +338,21 @@ export function AboutDetail({
         </nav>
 
         <main className="min-w-0">
-          <header className="mb-7 border-b border-[#d8d4c7] pb-4 sm:mb-8 sm:pb-5">
+          <header className="mb-8 sm:mb-10">
             <h1 className="max-w-[23ch] font-serif text-[clamp(2.625rem,6vw,4.625rem)] leading-[1.02] tracking-[-.04em] text-balance">
               {aboutPageTitle(page)}
             </h1>
+            <span
+              aria-hidden="true"
+              className="mt-4 block h-1 w-16 rounded-full bg-gold"
+            />
           </header>
-          <div className="space-y-10 sm:space-y-14">
+          <div className="space-y-12 sm:space-y-16">
             <View />
             {page.slug === "leadership" && <OrgChart />}
             <nav
               aria-label="Continue exploring About"
-              className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-[#d8d4c7] pt-4 text-sm font-semibold"
+              className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 pt-2 text-sm font-semibold"
             >
               <Link
                 href="/about"

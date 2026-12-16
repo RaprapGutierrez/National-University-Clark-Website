@@ -32,20 +32,24 @@ export default function PhotoBoard({
 
   return (
     <div>
-      <div className="mb-8 flex flex-col gap-4 border-b border-line pb-4 sm:flex-row sm:items-end sm:justify-between">
+      <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-royal">
+          <p className="text-[11px] font-bold tracking-[0.2em] text-royal uppercase">
             {kicker}
           </p>
-          <h2 className="mt-1 text-2xl font-extrabold tracking-tight text-navy sm:text-3xl">
+          <h2 className="mt-1 font-serif text-3xl tracking-tight text-navy sm:text-4xl">
             {heading}
           </h2>
+          <span
+            aria-hidden="true"
+            className="mt-3 block h-1 w-14 rounded-full bg-gold"
+          />
         </div>
         {tags.length > 2 && (
           <div
             role="tablist"
             aria-label="Filter"
-            className="flex gap-x-4 overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            className="flex gap-2 overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
             {tags.map((tag) => {
               const on = tag === active;
@@ -56,10 +60,10 @@ export default function PhotoBoard({
                   role="tab"
                   aria-selected={on}
                   onClick={() => setActive(tag)}
-                  className={`shrink-0 pb-1 text-xs font-bold uppercase tracking-[0.14em] transition ${
+                  className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold tracking-[0.12em] uppercase transition ${
                     on
-                      ? "border-b-2 border-gold text-navy"
-                      : "text-slate hover:text-navy"
+                      ? "bg-navy text-white"
+                      : "bg-[#efe9db]/80 text-slate hover:bg-[#e8e0cc] hover:text-navy"
                   }`}
                 >
                   {tag}
@@ -70,7 +74,7 @@ export default function PhotoBoard({
         )}
       </div>
 
-      <ul className="divide-y divide-line">
+      <ul className="grid gap-6 sm:gap-7">
         {filtered.map((post) => {
           const story = toTeaser(post);
           const open = openSlug === story.slug;
@@ -80,14 +84,14 @@ export default function PhotoBoard({
               key={story.slug}
               id={story.slug}
               data-cms-post={editKind ? `${editKind}:${story.slug}` : undefined}
-              className="scroll-mt-[var(--site-header-offset)] py-6 sm:py-8"
+              className="scroll-mt-[var(--site-header-offset)]"
             >
-              <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:gap-8">
+              <div className="flex flex-col gap-5 rounded-2xl bg-white p-3 ring-1 ring-[#e4dfd2] sm:flex-row sm:items-start sm:gap-6 sm:p-4">
                 <button
                   type="button"
                   aria-expanded={open}
                   onClick={() => setOpenSlug(open ? null : story.slug)}
-                  className="relative aspect-square w-full shrink-0 overflow-hidden bg-[#0f1a4a] text-left sm:w-44 lg:w-52"
+                  className="relative aspect-[4/3] w-full shrink-0 overflow-hidden rounded-xl bg-navy text-left sm:aspect-square sm:w-44 lg:w-52"
                 >
                   {story.image ? (
                     <Image
@@ -95,7 +99,7 @@ export default function PhotoBoard({
                       alt={story.image.alt}
                       fill
                       sizes="(min-width: 1024px) 16rem, (min-width: 640px) 12rem, 100vw"
-                      className="object-contain object-center"
+                      className="object-cover object-center transition-transform duration-500 hover:scale-[1.03] motion-reduce:transform-none"
                     />
                   ) : (
                     <span className="absolute inset-0 bg-royal/40" />

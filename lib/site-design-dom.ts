@@ -216,6 +216,9 @@ export function applySiteDesign(
     ${options.showBoundaries ? "[data-cms-design-section]{outline:1px dashed rgba(47,84,176,.45);outline-offset:3px}[data-cms-design-section]:hover{outline:2px solid rgba(47,84,176,.95);outline-offset:2px;cursor:pointer}" : ""}
     ${options.showBoundaries && options.selectedId ? `[data-cms-design-section="${options.selectedId}"]{outline:3px solid #f5c518!important;outline-offset:4px;background-color:rgba(245,197,24,.08)}` : ""}
     ${css}
+    /* After CMS rules: brand locks and navy bands keep intended light type. */
+    [data-cms-design-lock] :is(h1,h2,h3,h4,h5,h6,p,a,button,span,li),
+    .bg-navy :is(h1,h2,h3,h4,h5,h6,p){color:inherit!important}
   `;
   doc.head.append(style);
 
