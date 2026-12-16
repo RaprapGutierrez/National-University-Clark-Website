@@ -358,6 +358,13 @@ export default function SiteDesignEditor({
   const [workspaceWrapWidth, setWorkspaceWrapWidth] = useState(0);
   const [workspaceWrapHeight, setWorkspaceWrapHeight] = useState(0);
   const [elementSel, setElementSel] = useState<ElementSel | null>(null);
+  /** Layout box of the selected section inside the workspace iframe. */
+  const [cropRect, setCropRect] = useState<{
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+  } | null>(null);
 
   const [dragId, setDragId] = useState<string | null>(null);
   const [overId, setOverId] = useState<string | null>(null);
@@ -942,8 +949,11 @@ export default function SiteDesignEditor({
       if (id) {
         setSelectedId(id);
         setShapeId(null);
-        // Open the simple contextual panel for the section just picked.
+        setElementSel(null);
         setPanel("sections");
+        setCompare("draft");
+        // Clicking a section opens its focused editing workspace.
+        setWorkspaceOpen(true);
       }
     };
     const onKey = (event: KeyboardEvent) => {
@@ -1037,14 +1047,59 @@ export default function SiteDesignEditor({
     };
   }, [workspaceOpen, workspaceDoc, previewDesign, refs, selectedId, elementSel]);
 
+  // Measure the selected section so the workspace preview can show *only*
+  // that section, cropped from the live page (no other sections around it).
   useEffect(() => {
-    if (!workspaceOpen || !workspaceDoc || !selectedId) return;
+    if (!workspaceOpen || !workspaceDoc || !selectedId) {
+      setCropRect(null);
+      return;
+    }
     const escape = (id: string) =>
       workspaceDoc.defaultView?.CSS?.escape?.(id) ?? id.replace(/"/g, "");
-    workspaceDoc
-      .querySelector(`[data-cms-design-section="${escape(selectedId)}"]`)
-      ?.scrollIntoView({ block: "center" });
-  }, [workspaceOpen, workspaceDoc, selectedId]);
+    let observer: ResizeObserver | null = null;
+    let frame = 0;
+    const measure = () => {
+      const section = workspaceDoc.querySelector(
+        `[data-cms-design-section="${escape(selectedId)}"]`,
+      ) as HTMLElement | null;
+      if (!section) {
+        setCropRect(null);
+        return;
+      }
+      const win = workspaceDoc.defaultView;
+      const rect = section.getBoundingClientRect();
+      const next = {
+        x: rect.left + (win?.scrollX ?? 0),
+        y: rect.top + (win?.scrollY ?? 0),
+        w: rect.width,
+        h: rect.height,
+      };
+      setCropRect((prev) =>
+        prev &&
+        prev.x === next.x &&
+        prev.y === next.y &&
+        prev.w === next.w &&
+        prev.h === next.h
+          ? prev
+          : next,
+      );
+      if (!observer) {
+        observer = new ResizeObserver(() => {
+          cancelAnimationFrame(frame);
+          frame = requestAnimationFrame(measure);
+        });
+        observer.observe(section);
+      }
+    };
+    measure();
+    const win = workspaceDoc.defaultView;
+    win?.addEventListener("resize", measure);
+    return () => {
+      cancelAnimationFrame(frame);
+      observer?.disconnect();
+      win?.removeEventListener("resize", measure);
+    };
+  }, [workspaceOpen, workspaceDoc, selectedId, previewDesign, refs]);
 
   useEffect(() => {
     if (!workspaceOpen || !workspaceDoc) return;
@@ -1151,6 +1206,17 @@ export default function SiteDesignEditor({
     workspaceWrapWidth > 0
       ? Math.min(1, workspaceWrapWidth / targetWidth)
       : 1;
+  // Scale that fits the cropped section (width *and* height) in the workspace.
+  const cropScale =
+    cropRect && workspaceWrapWidth > 0
+      ? Math.min(
+          1,
+          workspaceWrapWidth / Math.max(1, cropRect.w),
+          workspaceWrapHeight > 0
+            ? workspaceWrapHeight / Math.max(1, cropRect.h)
+            : 1,
+        )
+      : workspaceScale;
 
   /* ---- custom section content modal ---- */
 
@@ -2450,17 +2516,17 @@ export default function SiteDesignEditor({
             </div>
           </div>
 
-          <div className="grid min-h-0 flex-1 lg:grid-cols-[minmax(0,1fr)_340px]">
+          <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,2fr)_minmax(0,3fr)] lg:grid-cols-[minmax(0,1fr)_340px] lg:grid-rows-1">
             {/* left: live section preview */}
             <div className="flex min-h-0 flex-col p-3">
               <p className="mb-2 text-sm font-semibold text-navy">
                 {elementSel
                   ? `Selected: ${elementSel.label} — change its look on the right. Click the section background to go back to section settings.`
-                  : "Click a heading, paragraph, button or photo inside the highlighted section to edit it."}
+                  : "Showing only the selected section. Click a heading, paragraph, button or photo inside it to edit it."}
               </p>
               <div
                 ref={workspaceWrapRef}
-                className="relative min-h-[45vh] flex-1 overflow-hidden rounded-xl border border-line bg-white"
+                className="relative flex min-h-[320px] flex-1 items-center justify-center overflow-hidden rounded-xl border border-line bg-white lg:min-h-0"
               >
                 {!workspaceDoc && !workspaceBlocked ? (
                   <div className="absolute inset-0 z-10 grid place-items-center bg-white/80 text-sm font-semibold text-slate">
@@ -2472,36 +2538,60 @@ export default function SiteDesignEditor({
                     This page cannot be shown in the editor.
                   </div>
                 ) : null}
-                <iframe
-                  key={`workspace-${scope}-${currentPath}-${reloadKey}`}
-                  ref={workspaceFrameRef}
-                  src={`${currentPath}?nu-edit=1`}
-                  title={`Section preview of ${pageTitle}`}
-                  style={{
-                    width: targetWidth,
-                    height:
-                      workspaceWrapHeight > 0
-                        ? `${workspaceWrapHeight / workspaceScale}px`
-                        : `calc(70vh / ${workspaceScale})`,
-                    transform: `scale(${workspaceScale})`,
-                    transformOrigin: "top left",
-                  }}
-                  className="mx-auto block max-w-none border-0 bg-white"
-                  onLoad={() => {
-                    let doc: Document | null = null;
-                    try {
-                      doc = workspaceFrameRef.current?.contentDocument ?? null;
-                    } catch {
-                      doc = null;
-                    }
-                    setWorkspaceDoc(doc);
-                    setWorkspaceBlocked(!doc);
-                  }}
-                />
+                <div
+                  className="relative shrink-0 overflow-hidden"
+                  style={
+                    cropRect
+                      ? {
+                          width: cropRect.w * cropScale,
+                          height: cropRect.h * cropScale,
+                        }
+                      : {
+                          width: targetWidth * workspaceScale,
+                          height:
+                            workspaceWrapHeight > 0
+                              ? workspaceWrapHeight
+                              : "70vh",
+                        }
+                  }
+                >
+                  <iframe
+                    key={`workspace-${scope}-${currentPath}-${reloadKey}`}
+                    ref={workspaceFrameRef}
+                    src={`${currentPath}?nu-edit=1`}
+                    title={`Section preview of ${pageTitle}`}
+                    style={{
+                      width: targetWidth,
+                      height: cropRect
+                        ? cropRect.y + cropRect.h
+                        : workspaceWrapHeight > 0
+                          ? `${workspaceWrapHeight / workspaceScale}px`
+                          : `calc(70vh / ${workspaceScale})`,
+                      transform: `scale(${cropRect ? cropScale : workspaceScale})`,
+                      transformOrigin: "top left",
+                      position: cropRect ? "absolute" : "relative",
+                      left: cropRect ? -cropRect.x * cropScale : undefined,
+                      top: cropRect ? -cropRect.y * cropScale : undefined,
+                    }}
+                    className="block max-w-none border-0 bg-white"
+                    onLoad={() => {
+                      let doc: Document | null = null;
+                      try {
+                        doc =
+                          workspaceFrameRef.current?.contentDocument ?? null;
+                      } catch {
+                        doc = null;
+                      }
+                      setWorkspaceDoc(doc);
+                      setWorkspaceBlocked(!doc);
+                    }}
+                  />
+                </div>
               </div>
               <p className="mt-2 text-center text-xs text-slate">
-                {DEVICE_LABEL[device]} preview ({targetWidth}px wide) — changes
-                appear here immediately.
+                Only the selected section is shown ({targetWidth}px wide{" "}
+                {DEVICE_LABEL[device].toLowerCase()} preview) — changes appear
+                here immediately.
               </p>
             </div>
 
