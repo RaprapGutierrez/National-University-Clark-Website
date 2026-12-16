@@ -26,15 +26,15 @@ export function AdminPageHeader({
   text?: string;
 }) {
   return (
-    <header className="admin-fade mb-6 border-b border-line pb-4">
-      <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-royal">
+    <header className="admin-fade mb-5">
+      <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate">
         {kicker}
       </p>
-      <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-navy sm:text-3xl">
+      <h1 className="mt-0.5 text-xl font-extrabold tracking-tight text-navy sm:text-2xl">
         {title}
       </h1>
       {text ? (
-        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate">
+        <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-slate">
           {text}
         </p>
       ) : null}
@@ -51,7 +51,7 @@ export function AdminPanel({
 }) {
   return (
     <section
-      className={`admin-fade rounded-xl border border-line bg-white p-5 shadow-sm sm:p-6 ${className}`}
+      className={`admin-fade rounded border border-[#c3c4c7] bg-white p-4 shadow-sm sm:p-5 ${className}`}
     >
       {children}
     </section>
@@ -68,17 +68,17 @@ export function AdminPanelTitle({
   text?: string;
 }) {
   return (
-    <div className="mb-5">
+    <div className="mb-4">
       {kicker ? (
-        <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-royal">
+        <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate">
           {kicker}
         </p>
       ) : null}
-      <h2 className="mt-1 text-xl font-extrabold tracking-tight text-navy sm:text-2xl">
+      <h2 className="mt-0.5 text-lg font-extrabold tracking-tight text-navy sm:text-xl">
         {title}
       </h2>
       {text ? (
-        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate">
+        <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-slate">
           {text}
         </p>
       ) : null}

@@ -111,25 +111,26 @@ function NavList({
           onClick={onNavigate}
           aria-current={active ? "page" : undefined}
           className={[
-            "flex items-center gap-3 border-l-[3px] px-3 py-2.5 text-sm transition",
+            "flex items-center gap-2.5 border-l-[3px] px-3 py-2 text-[13px] transition",
             active
               ? dark
-                ? "border-gold bg-white/10 font-bold text-white"
+                ? "border-gold bg-white/[0.08] font-bold text-white"
                 : "border-gold bg-mist font-bold text-navy"
               : dark
-                ? "border-transparent font-semibold text-white/75 hover:bg-white/5 hover:text-white"
-                : "border-transparent font-semibold text-navy/70 hover:bg-mist hover:text-navy",
+                ? "border-transparent font-medium text-[#c3c4c7] hover:bg-white/[0.06] hover:text-white"
+                : "border-transparent font-medium text-navy/70 hover:bg-mist hover:text-navy",
           ].join(" ")}
         >
           <Icon
             d={l.icon}
+            size={17}
             className={
               active
                 ? dark
                   ? "text-gold"
                   : "text-royal"
                 : dark
-                  ? "text-white/55"
+                  ? "text-[#8c8f94]"
                   : "text-slate"
             }
           />
@@ -143,15 +144,15 @@ function NavList({
     <div className="flex min-h-0 flex-1 flex-col">
       <ul className="space-y-0.5 py-2">{mainLinks.map(item)}</ul>
       {accountLinks.length > 0 ? (
-        <div className="mt-auto border-t border-white/10 pt-3">
+        <div className={`mt-auto border-t pt-2 ${dark ? "border-white/10" : "border-line"}`}>
           <p
-            className={`px-3 pb-2 text-[10px] font-bold uppercase tracking-[0.16em] ${
-              dark ? "text-gold/80" : "text-royal"
+            className={`px-3 pb-1.5 pt-1 text-[10px] font-bold uppercase tracking-[0.14em] ${
+              dark ? "text-[#8c8f94]" : "text-royal"
             }`}
           >
             Account
           </p>
-          <ul className="space-y-0.5 pb-2">{accountLinks.map(item)}</ul>
+          <ul className="space-y-0.5 pb-1">{accountLinks.map(item)}</ul>
         </div>
       ) : null}
     </div>
@@ -211,7 +212,7 @@ function MobileDrawer({
         aria-modal="true"
         aria-label="Admin menu"
         className={[
-          "absolute inset-y-0 left-0 flex w-[min(18rem,88vw)] flex-col bg-navy text-white shadow-xl",
+          "absolute inset-y-0 left-0 flex w-[min(18rem,88vw)] flex-col bg-[#1d2327] text-white shadow-xl",
           "transition-transform duration-200 ease-out motion-reduce:transition-none",
           open ? "translate-x-0" : "-translate-x-full",
         ].join(" ")}
@@ -223,15 +224,13 @@ function MobileDrawer({
             aria-label="NU Clark CMS home"
             className="flex min-w-0 items-center gap-2.5"
           >
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-white p-1">
-              <Image
-                src="/nu-logo.png"
-                alt=""
-                width={38}
-                height={46}
-                className="h-7 w-auto"
-              />
-            </span>
+            <Image
+              src="/nu-logo.png"
+              alt=""
+              width={38}
+              height={46}
+              className="h-8 w-auto shrink-0"
+            />
             <span className="min-w-0 leading-tight">
               <span className="block text-sm font-extrabold text-white">
                 NU Clark
@@ -397,7 +396,7 @@ export function AdminMobileNav({
 export function AdminTopTitle() {
   const pathname = usePathname() ?? "";
   return (
-    <h1 className="truncate text-base font-bold text-navy sm:text-lg">
+    <h1 className="truncate text-sm font-bold text-navy sm:text-[15px]">
       {adminPageTitle(pathname)}
     </h1>
   );

@@ -46,26 +46,24 @@ export function AdminShell({
   );
 
   return (
-    <div className="flex min-h-screen bg-mist text-navy">
+    <div className="flex min-h-screen bg-[#f0f0f1] text-navy">
       {/* Desktop sidebar */}
-      <aside className="sticky top-0 hidden h-screen w-[220px] shrink-0 flex-col bg-navy text-white lg:flex">
+      <aside className="sticky top-0 hidden h-screen w-[232px] shrink-0 flex-col bg-[#1d2327] text-white lg:flex">
         <Link
           href="/admin"
-          className="flex shrink-0 items-center gap-2.5 border-b border-white/10 px-3 py-3.5"
+          className="flex shrink-0 items-center gap-3 border-b border-white/10 px-3.5 py-3.5 transition hover:bg-white/5"
           aria-label="NU Clark CMS home"
         >
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-white p-1">
-            <Image
-              src="/nu-logo.png"
-              alt=""
-              width={38}
-              height={46}
-              priority
-              className="h-8 w-auto"
-            />
-          </span>
+          <Image
+            src="/nu-logo.png"
+            alt=""
+            width={38}
+            height={46}
+            priority
+            className="h-9 w-auto shrink-0 drop-shadow-sm"
+          />
           <span className="min-w-0 leading-tight">
-            <span className="block truncate text-sm font-extrabold tracking-tight text-white">
+            <span className="block truncate text-[15px] font-extrabold tracking-tight text-white">
               NU Clark
             </span>
             <span className="block text-[10px] font-bold uppercase tracking-[0.16em] text-gold">
@@ -74,23 +72,31 @@ export function AdminShell({
           </span>
         </Link>
         <AdminSidebarNav isAdministrator={session.isAdministrator} />
+        <div className="mt-auto border-t border-white/10 px-3.5 py-3">
+          <p className="truncate text-[11px] font-semibold text-white/55">
+            {session.email ?? "Staff"}
+          </p>
+          <p className="mt-0.5 text-[10px] font-bold uppercase tracking-[0.14em] text-gold/80">
+            {roleLabel}
+          </p>
+        </div>
       </aside>
 
       {/* Main column */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-40 flex h-14 items-center gap-3 border-b border-line bg-white px-3 sm:px-5">
+        <header className="sticky top-0 z-40 flex h-12 items-center gap-3 border-b border-[#c3c4c7] bg-white px-3 shadow-[0_1px_0_rgba(0,0,0,0.04)] sm:px-5">
           <AdminMobileNav
             isAdministrator={session.isAdministrator}
             footer={phoneFooter}
           />
           <AdminTopTitle />
 
-          <div className="ml-auto flex items-center gap-2 sm:gap-3">
-            <div className="hidden text-right sm:block">
-              <p className="max-w-[14rem] truncate text-sm font-bold text-navy">
+          <div className="ml-auto flex items-center gap-2 sm:gap-2.5">
+            <div className="hidden text-right md:block">
+              <p className="max-w-[14rem] truncate text-xs font-bold text-navy">
                 {session.email ?? "Staff"}
               </p>
-              <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-royal">
+              <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate">
                 {roleLabel}
               </p>
             </div>
@@ -98,9 +104,9 @@ export function AdminShell({
               href="/"
               target="_blank"
               rel="noopener noreferrer"
-              className="hidden rounded-md border border-navy/12 px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-navy transition hover:bg-mist md:inline-flex"
+              className="hidden rounded border border-[#c3c4c7] bg-white px-2.5 py-1 text-[11px] font-bold text-navy transition hover:border-navy/30 hover:bg-[#f6f7f7] sm:inline-flex"
             >
-              Live site
+              Live site ↗
             </a>
             <div className="hidden sm:block">
               <AdminSignOut />
@@ -108,7 +114,7 @@ export function AdminShell({
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6">{children}</main>
+        <main className="flex-1 p-4 sm:p-5 lg:p-6">{children}</main>
       </div>
     </div>
   );

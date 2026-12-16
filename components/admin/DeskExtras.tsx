@@ -109,26 +109,27 @@ export function DeskExtras() {
     : [];
 
   return (
-    <div className="mt-8 grid gap-4 lg:grid-cols-2">
-      <section className="rounded-xl border border-line bg-white p-5 shadow-sm">
-        <h2 className="text-sm font-bold uppercase tracking-[0.14em] text-royal">
+    <div className="mt-5 grid gap-4 lg:grid-cols-2">
+      <section className="rounded border border-[#c3c4c7] bg-white shadow-sm">
+        <h2 className="border-b border-[#dcdcde] bg-[#f6f7f7] px-3 py-2 text-[11px] font-bold uppercase tracking-[0.14em] text-slate">
           Recent activity
         </h2>
+        <div className="p-3">
 
         {error ? (
-          <p className="mt-4 text-sm text-slate">{error}</p>
+          <p className="text-sm text-slate">{error}</p>
         ) : !loaded ? (
-          <p className="mt-4 text-sm text-slate">Loading activity…</p>
+          <p className="text-sm text-slate">Loading activity…</p>
         ) : activity.length === 0 ? (
-          <p className="mt-4 text-sm text-slate">
+          <p className="text-sm text-slate">
             No activity yet. Publish a story to see it here.
           </p>
         ) : (
-          <ul className="mt-4 space-y-2">
+          <ul className="space-y-1.5">
             {activity.map((item) => (
               <li
                 key={item.id}
-                className="rounded-lg bg-mist/70 px-3.5 py-2.5 text-sm"
+                className="rounded border border-[#dcdcde] bg-[#f6f7f7] px-3 py-2 text-sm"
               >
                 <p className="font-bold text-navy">
                   {item.actor_name}{" "}
@@ -136,38 +137,40 @@ export function DeskExtras() {
                     {friendlyAction(item.action)}
                   </span>
                 </p>
-                <p className="mt-0.5 text-xs font-semibold text-royal">
+                <p className="mt-0.5 text-xs font-semibold text-slate">
                   {formatWhen(item.created_at)}
                 </p>
               </li>
             ))}
           </ul>
         )}
+        </div>
       </section>
 
-      <section className="rounded-xl border border-line bg-white p-5 shadow-sm">
-        <h2 className="text-sm font-bold uppercase tracking-[0.14em] text-royal">
+      <section className="rounded border border-[#c3c4c7] bg-white shadow-sm">
+        <h2 className="border-b border-[#dcdcde] bg-[#f6f7f7] px-3 py-2 text-[11px] font-bold uppercase tracking-[0.14em] text-slate">
           Go-live checklist
         </h2>
+        <div className="p-3">
 
         {!loaded ? (
-          <p className="mt-4 text-sm text-slate">Checking environment…</p>
+          <p className="text-sm text-slate">Checking environment…</p>
         ) : checklist.length === 0 ? (
-          <p className="mt-4 text-sm text-slate">
+          <p className="text-sm text-slate">
             Health checks unavailable. Confirm Supabase env keys are set.
           </p>
         ) : (
-          <ul className="mt-4 space-y-2">
+          <ul className="space-y-1.5">
             {checklist.map((item) => (
               <li
                 key={item.label}
-                className="flex items-start gap-3 rounded-lg bg-mist/70 px-3.5 py-2.5"
+                className="flex items-start gap-2.5 rounded border border-[#dcdcde] bg-[#f6f7f7] px-3 py-2"
               >
                 <span
-                  className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-xs font-extrabold ${
+                  className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded text-[10px] font-extrabold ${
                     item.ok
                       ? "bg-navy text-gold"
-                      : "bg-white text-slate ring-1 ring-line"
+                      : "bg-white text-slate ring-1 ring-[#c3c4c7]"
                   }`}
                 >
                   {item.ok ? "OK" : "!"}
@@ -188,18 +191,19 @@ export function DeskExtras() {
         )}
 
         {health?.hints.publicOrigin ? (
-          <p className="mt-3 text-xs font-semibold text-slate">
+          <p className="mt-2 text-xs font-semibold text-slate">
             Public origin hint: {health.hints.publicOrigin}
           </p>
         ) : null}
 
-        <div className="mt-4 flex flex-wrap gap-2">
+        <div className="mt-3 flex flex-wrap gap-2">
           <Link href="/admin/cms" className={secondaryBtnClass}>
             Open Stories
           </Link>
           <Link href="/admin/account" className={secondaryBtnClass}>
             Account
           </Link>
+        </div>
         </div>
       </section>
     </div>
