@@ -1,11 +1,14 @@
 "use client";
 
 import {
+  useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type CSSProperties,
   type ReactNode,
+  type RefObject,
 } from "react";
 import {
   orgCampusGroups,
@@ -22,31 +25,47 @@ import {
   type OrgUnit,
 } from "@/lib/org-chart";
 
-type Tone = OrgTone | "top";
+type Tone = OrgTone | "top" | "lead";
 
+/** NU navy family — one language instead of a rainbow of department colors. */
 const tones: Record<Tone, string> = {
-  top: "bg-[#dce9f8] text-[#0d2a4d]",
-  finance: "bg-[#3f6b28] text-white",
+  lead: "bg-navy text-white shadow-sm",
+  top: "bg-[#e8eef8] text-[#101f55] ring-1 ring-[#c5d0e6]",
+  finance: "bg-[#1f2f7a] text-white",
   corporate: "bg-[#2f54b0] text-white",
-  admin: "bg-[#5c6b8a] text-white",
-  hcm: "bg-[#4f3a8c] text-white",
+  admin: "bg-[#3d4f8a] text-white",
+  hcm: "bg-[#24477b] text-white",
   it: "bg-[#6c8ad6] text-white",
-  academic: "bg-[#4f9a3a] text-white",
-  strategy: "bg-[#a33a42] text-white",
-  ops: "bg-[#b05324] text-white",
-  services: "bg-[#5aa832] text-white",
-  administration: "bg-[#8a3a28] text-white",
+  academic: "bg-[#2a5a9e] text-white",
+  strategy: "bg-[#1a275e] text-white",
+  ops: "bg-[#2f54b0] text-white",
+  services: "bg-[#3d63b8] text-white",
+  administration: "bg-[#5c6b8a] text-white",
 };
 
+const headAccent: Record<OrgTone, string> = {
+  finance: "bg-gold",
+  corporate: "bg-[#f0d060]",
+  admin: "bg-[#c9d2e3]",
+  hcm: "bg-gold",
+  it: "bg-[#9eb4e8]",
+  academic: "bg-[#f0d060]",
+  strategy: "bg-gold",
+  ops: "bg-gold",
+  services: "bg-[#f0d060]",
+  administration: "bg-[#c9d2e3]",
+};
+
+const connector = "border-[#2f54b0]";
 const line = "bg-[#2f54b0]";
 const branch =
-  "relative pt-6 before:absolute before:top-0 before:right-0 before:left-0 before:border-t-2 before:border-[#2f54b0] first:before:left-[var(--anchor,50%)] last:before:right-[calc(100%_-_var(--anchor,50%))] after:absolute after:top-0 after:left-[var(--anchor,50%)] after:-ml-px after:h-6 after:border-l-2 after:border-[#2f54b0]";
+  "relative pt-5 before:absolute before:top-0 before:right-0 before:left-0 before:border-t-2 before:border-[#2f54b0] first:before:left-[var(--anchor,50%)] last:before:right-[calc(100%_-_var(--anchor,50%))] after:absolute after:top-0 after:left-[var(--anchor,50%)] after:-ml-px after:h-5 after:border-l-2 after:border-[#2f54b0]";
 const railItem =
-  "relative [&:not(:last-child)]:before:absolute [&:not(:last-child)]:before:inset-y-0 [&:not(:last-child)]:before:-left-3 [&:not(:last-child)]:before:border-l-2 [&:not(:last-child)]:before:border-[#2f54b0]";
+  "relative [&:not(:last-child)]:before:absolute [&:not(:last-child)]:before:inset-y-0 [&:not(:last-child)]:before:-left-2.5 [&:not(:last-child)]:before:border-l-2 [&:not(:last-child)]:before:border-[#2f54b0]";
 const railBox =
-  "before:absolute before:-top-3 before:-left-3 before:h-[calc(50%_+_0.75rem)] before:border-l-2 before:border-[#2f54b0] after:absolute after:top-1/2 after:-left-3 after:w-3 after:border-t-2 after:border-[#2f54b0]";
+  "before:absolute before:-top-2.5 before:-left-2.5 before:h-[calc(50%_+_0.625rem)] before:border-l-2 before:border-[#2f54b0] after:absolute after:top-1/2 after:-left-2.5 after:w-2.5 after:border-t-2 after:border-[#2f54b0]";
 const subBox =
-  "before:absolute before:-top-3 before:-left-3 before:h-[calc(50%_+_0.75rem)] before:w-3 before:border-b-2 before:border-l-2 before:border-[#2f54b0]";
+  "before:absolute before:-top-2.5 before:-left-2.5 before:h-[calc(50%_+_0.625rem)] before:w-2.5 before:border-b-2 before:border-l-2 before:border-[#2f54b0]";
 
 function Box({
   tone,
@@ -59,7 +78,7 @@ function Box({
 }) {
   return (
     <div
-      className={`relative flex min-h-11 items-center justify-center rounded-md px-2.5 py-2 text-center text-[0.68rem] leading-snug font-bold tracking-wide uppercase shadow-sm ${tones[tone]} ${className}`}
+      className={`relative flex min-h-10 items-center justify-center rounded-lg px-2.5 py-2 text-center text-[0.65rem] leading-snug font-semibold tracking-wide ${tones[tone]} ${className}`}
     >
       {children}
     </div>
@@ -68,11 +87,14 @@ function Box({
 
 function GroupHead({ group }: { group: OrgGroup }) {
   return (
-    <div className="flex h-14 flex-col overflow-hidden rounded-md border border-[#d5dceb] bg-white shadow-sm">
-      <h3 className="flex flex-1 items-center justify-center px-2 text-center text-[0.7rem] leading-tight font-bold text-[#1d2446] uppercase">
+    <div className="flex h-13 flex-col overflow-hidden rounded-lg bg-white ring-1 ring-[#d5dceb]">
+      <h3 className="flex flex-1 items-center justify-center px-2 text-center text-[0.68rem] leading-tight font-bold text-[#101f55]">
         {group.name}
       </h3>
-      <span aria-hidden="true" className={`h-1.5 ${tones[group.tone]}`} />
+      <span
+        aria-hidden="true"
+        className={`h-1 ${headAccent[group.tone]}`}
+      />
     </div>
   );
 }
@@ -80,7 +102,7 @@ function GroupHead({ group }: { group: OrgGroup }) {
 function SubUnits({ unit, tone }: { unit: OrgUnit; tone: Tone }) {
   if (!unit.under?.length) return null;
   return (
-    <ul aria-label={`Under ${unit.name}`} className="mt-3 ml-5 space-y-3">
+    <ul aria-label={`Under ${unit.name}`} className="mt-2.5 ml-4 space-y-2.5">
       {unit.under.map((name) => (
         <li key={name}>
           <Box tone={tone} className={subBox}>
@@ -94,9 +116,9 @@ function SubUnits({ unit, tone }: { unit: OrgUnit; tone: Tone }) {
 
 function Stack({ group }: { group: OrgGroup }) {
   return (
-    <div className="w-[7.5rem]">
+    <div className="w-[7.25rem]">
       <GroupHead group={group} />
-      <ul className="mt-3 ml-3 space-y-3">
+      <ul className="mt-2.5 ml-2.5 space-y-2.5">
         {group.units.map((unit) => (
           <li key={unit.name} className={railItem}>
             <Box tone={group.tone} className={railBox}>
@@ -114,21 +136,21 @@ function Split({ group }: { group: OrgGroup }) {
   const half = Math.ceil(group.units.length / 2);
   const withSubs = group.units.filter((unit) => unit.under?.length);
   return (
-    <div className="w-[16rem]">
+    <div className="w-[15.5rem]">
       <GroupHead group={group} />
-      <div className="relative mt-3">
+      <div className="relative mt-2.5">
         <span
           aria-hidden="true"
-          className={`absolute -top-3 bottom-7 left-1/2 -ml-px w-0.5 ${line}`}
+          className={`absolute -top-2.5 bottom-6 left-1/2 -ml-px w-0.5 ${line}`}
         />
         <ul
-          className="grid grid-flow-col grid-cols-2 gap-x-6 gap-y-3"
-          style={{ gridTemplateRows: `repeat(${half}, 3.5rem)` }}
+          className="grid grid-flow-col grid-cols-2 gap-x-5 gap-y-2.5"
+          style={{ gridTemplateRows: `repeat(${half}, 3.25rem)` }}
         >
           {group.units.map((unit, index) => (
             <li
               key={unit.name}
-              className={`relative after:absolute after:top-1/2 after:w-3 after:border-t-2 after:border-[#2f54b0] ${
+              className={`relative after:absolute after:top-1/2 after:w-2.5 after:border-t-2 after:border-[#2f54b0] ${
                 index < half ? "after:left-full" : "after:right-full"
               }`}
             >
@@ -140,7 +162,7 @@ function Split({ group }: { group: OrgGroup }) {
         </ul>
       </div>
       {withSubs.map((unit) => (
-        <div key={unit.name} className="w-[7.5rem]">
+        <div key={unit.name} className="w-[7.25rem]">
           <SubUnits unit={unit} tone={group.tone} />
         </div>
       ))}
@@ -158,14 +180,14 @@ function SideOffices({
   dashed?: boolean;
 }) {
   const arm = dashed
-    ? "w-8 border-t-2 border-dashed border-[#2f54b0]"
-    : `h-0.5 w-10 ${line}`;
+    ? `w-7 border-t-2 border-dashed ${connector}`
+    : `h-0.5 w-8 ${line}`;
   return (
     <div className="grid w-full grid-cols-[1fr_2px_1fr]">
-      <ul className="flex flex-col items-end gap-3 py-4">
+      <ul className="flex flex-col items-end gap-2.5 py-3">
         {left.map((name) => (
           <li key={name} className="flex items-center">
-            <Box tone="top" className="w-32">
+            <Box tone="top" className="w-30">
               {name}
             </Box>
             <span aria-hidden="true" className={arm} />
@@ -173,11 +195,11 @@ function SideOffices({
         ))}
       </ul>
       <span aria-hidden="true" className={line} />
-      <ul className="flex flex-col items-start gap-3 py-4">
+      <ul className="flex flex-col items-start gap-2.5 py-3">
         {right.map((name) => (
           <li key={name} className="flex items-center">
             <span aria-hidden="true" className={arm} />
-            <Box tone="top" className="w-32">
+            <Box tone="top" className="w-30">
               {name}
             </Box>
           </li>
@@ -191,8 +213,8 @@ function CampusOperations() {
   const [academicOps, academicServices, ...rest] = orgCampusGroups;
   const half = Math.ceil(orgCampusOffices.length / 2);
   return (
-    <div className="flex flex-col items-center pr-2">
-      <Box tone="top" className="min-h-14 w-48 text-xs">
+    <div className="flex flex-col items-center">
+      <Box tone="lead" className="min-h-12 w-44 text-xs">
         {orgCampusTitle}
       </Box>
       <SideOffices
@@ -200,23 +222,23 @@ function CampusOperations() {
         right={orgCampusOffices.slice(half)}
         dashed
       />
-      <span aria-hidden="true" className={`h-6 w-0.5 ${line}`} />
+      <span aria-hidden="true" className={`h-5 w-0.5 ${line}`} />
       <ul className="flex items-start justify-center">
         <li
-          className={`${branch} px-3`}
-          style={{ "--anchor": "4.25rem" } as CSSProperties}
+          className={`${branch} px-2.5`}
+          style={{ "--anchor": "4rem" } as CSSProperties}
         >
-          <div className="flex items-start gap-3">
-            <div className="relative after:absolute after:top-7 after:left-full after:h-[2.75rem] after:w-[8.5rem] after:border-t-2 after:border-r-2 after:border-[#2f54b0]">
+          <div className="flex items-start gap-2.5">
+            <div className="relative after:absolute after:top-6 after:left-full after:h-[2.5rem] after:w-[8rem] after:border-t-2 after:border-r-2 after:border-[#2f54b0]">
               <Stack group={academicOps} />
             </div>
-            <div className="mt-[4.5rem]">
+            <div className="mt-[4.25rem]">
               <Split group={academicServices} />
             </div>
           </div>
         </li>
         {rest.map((group) => (
-          <li key={group.name} className={`${branch} px-3`}>
+          <li key={group.name} className={`${branch} px-2.5`}>
             {group.units.length > 4 ? (
               <Split group={group} />
             ) : (
@@ -231,28 +253,30 @@ function CampusOperations() {
 
 function ChartBody() {
   return (
-    <div className="w-max min-w-full px-6 py-6 sm:px-8 sm:py-8">
+    <div className="inline-block px-8 py-7 sm:px-10 sm:py-8">
       <div className="flex flex-col items-center">
-        <Box tone="top" className="min-h-14 w-56 text-sm">
+        <Box tone="lead" className="min-h-12 w-52 text-sm tracking-normal">
           {orgPresident}
         </Box>
         <SideOffices
           left={orgPresidentOffices.left}
           right={orgPresidentOffices.right}
         />
-        <span aria-hidden="true" className={`h-6 w-0.5 ${line}`} />
+        <span aria-hidden="true" className={`h-5 w-0.5 ${line}`} />
       </div>
-      <ul className="flex items-start pb-2">
+      <ul className="flex items-start">
         {orgUniversityGroups.map((group) => (
-          <li key={group.name} className={`${branch} px-1.5`}>
+          <li key={group.name} className={`${branch} px-1`}>
             <Stack group={group} />
           </li>
         ))}
-        <li className={`${branch} ml-4 border-l-2 border-dashed border-[#2f54b0] px-6 pb-4`}>
+        <li
+          className={`${branch} ml-3 border-l-2 border-dashed border-[#2f54b0] px-5 pb-2`}
+        >
           <CampusOperations />
         </li>
       </ul>
-      <p className="mt-6 max-w-3xl text-xs text-[#535a70]">{orgChartNote}</p>
+      <p className="mt-5 max-w-3xl text-xs text-[#535a70]">{orgChartNote}</p>
     </div>
   );
 }
@@ -291,10 +315,48 @@ function IconClose() {
   );
 }
 
+function useFitScale(
+  frameRef: RefObject<HTMLDivElement | null>,
+  contentRef: RefObject<HTMLDivElement | null>,
+) {
+  const [fit, setFit] = useState({ scale: 1, height: 0 });
+
+  const measure = useCallback(() => {
+    const frame = frameRef.current;
+    const content = contentRef.current;
+    if (!frame || !content) return;
+    const available = frame.clientWidth;
+    const needed = content.scrollWidth;
+    const naturalHeight = content.offsetHeight;
+    if (needed <= 0 || available <= 0 || naturalHeight <= 0) return;
+    const scale = Math.min(1, available / needed);
+    setFit({ scale, height: Math.ceil(naturalHeight * scale) });
+  }, [frameRef, contentRef]);
+
+  useLayoutEffect(() => {
+    measure();
+    const frame = frameRef.current;
+    const content = contentRef.current;
+    if (!frame) return;
+    const ro = new ResizeObserver(() => measure());
+    ro.observe(frame);
+    if (content) ro.observe(content);
+    window.addEventListener("resize", measure);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, [frameRef, contentRef, measure]);
+
+  return fit;
+}
+
 export function OrgChart() {
   const [open, setOpen] = useState(false);
   const [zoom, setZoom] = useState(1);
-  const scrollerRef = useRef<HTMLDivElement>(null);
+  const frameRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const { scale: fit, height: fitHeight } = useFitScale(frameRef, contentRef);
 
   useEffect(() => {
     if (!open) return;
@@ -322,13 +384,6 @@ export function OrgChart() {
     };
   }, [open]);
 
-  // Start scrolled so the university trunk is in view; keep room on the right.
-  useEffect(() => {
-    const el = scrollerRef.current;
-    if (!el) return;
-    el.scrollLeft = 0;
-  }, []);
-
   return (
     <section aria-labelledby="org-chart-title" className="space-y-4">
       <header className="flex flex-wrap items-start justify-between gap-3">
@@ -354,24 +409,30 @@ export function OrgChart() {
         </button>
       </header>
 
-      <div className="relative">
+      <div
+        ref={frameRef}
+        role="region"
+        aria-label="Table of organization"
+        className="overflow-hidden rounded-2xl bg-white ring-1 ring-[#d8d4c7] focus-within:outline-2 focus-within:outline-offset-4 focus-within:outline-royal"
+        style={fitHeight ? { height: fitHeight } : undefined}
+      >
         <div
-          ref={scrollerRef}
-          role="region"
-          aria-label="Table of organization"
-          tabIndex={0}
-          className="overflow-x-auto overscroll-x-contain rounded-xl border border-[#d8d4c7] bg-white shadow-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-royal"
+          className="origin-top-left will-change-transform"
+          style={{
+            transform: `scale(${fit})`,
+            width: fit < 1 ? `${100 / fit}%` : "100%",
+          }}
         >
-          <ChartBody />
+          <div ref={contentRef} className="w-max max-w-none">
+            <ChartBody />
+          </div>
         </div>
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-y-0 right-0 w-10 rounded-r-xl bg-gradient-to-l from-white to-transparent"
-        />
-        <p className="mt-2 text-xs text-[#535a70]">
-          Scroll sideways to see the full chart, or open full screen for zoom.
-        </p>
       </div>
+
+      <p className="text-xs text-[#535a70]">
+        The full chart is scaled to fit this page. Open full screen to zoom and
+        pan.
+      </p>
 
       {open ? (
         <div
@@ -432,7 +493,7 @@ export function OrgChart() {
           <div className="flex-1 overflow-auto p-3 sm:p-6">
             <div className="mx-auto w-max min-w-full">
               <div
-                className="mx-auto w-max origin-top rounded-xl border border-[#d8d4c7] bg-white shadow-2xl transition-transform duration-200 ease-out"
+                className="mx-auto w-max origin-top rounded-2xl bg-white shadow-2xl transition-transform duration-200 ease-out"
                 style={{ transform: `scale(${zoom})` }}
               >
                 <ChartBody />

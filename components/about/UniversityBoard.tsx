@@ -5,7 +5,6 @@ import { AboutIcon } from "./AboutIcon";
 type Member = { name: string; role: string; portrait: string };
 
 function portraitSrc(src: string) {
-  // Prefer clean studio webps; fall back if a CMS override uses another path.
   return src.replace(/\.png$/i, ".webp");
 }
 
@@ -18,31 +17,26 @@ export function UniversityBoard({
   members: Member[];
   linkLabel: string;
 }) {
-  const top = members.slice(0, 4);
-  const bottom = members.slice(4);
-
   return (
-    <section aria-labelledby="university-board" className="space-y-6">
-      <h2
-        id="university-board"
-        className="border-b border-[#d8d4c7] pb-4 font-serif text-[1.85rem] leading-tight tracking-tight text-[#101f55]"
-      >
-        {heading}
-      </h2>
+    <section aria-labelledby="university-board" className="space-y-7">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <h2
+          id="university-board"
+          className="font-serif text-[1.85rem] leading-tight tracking-tight text-[#101f55]"
+        >
+          {heading}
+        </h2>
+        <span
+          aria-hidden="true"
+          className="h-px min-w-[4rem] flex-1 bg-gradient-to-r from-[#d8d4c7] to-transparent"
+        />
+      </div>
 
-      <ul className="mx-auto grid max-w-4xl grid-cols-2 gap-5 sm:grid-cols-4 sm:gap-6">
-        {top.map((m) => (
-          <BoardCard key={m.name} member={m} />
+      <ul className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 sm:gap-x-6 sm:gap-y-10 lg:grid-cols-4">
+        {members.map((member) => (
+          <BoardCard key={member.name} member={member} />
         ))}
       </ul>
-
-      {bottom.length > 0 ? (
-        <ul className="mx-auto grid max-w-3xl grid-cols-2 gap-5 sm:grid-cols-3 sm:gap-6">
-          {bottom.map((m) => (
-            <BoardCard key={m.name} member={m} />
-          ))}
-        </ul>
-      ) : null}
 
       <a
         href={universityOverview}
@@ -59,23 +53,27 @@ function BoardCard({ member }: { member: Member }) {
   const src = portraitSrc(member.portrait);
 
   return (
-    <li className="flex flex-col items-center text-center">
-      <div className="relative aspect-[4/5] w-full max-w-[9.5rem] overflow-hidden rounded-xl bg-[#e8eef8] shadow-sm ring-1 ring-[#d5dceb]">
+    <li className="flex h-full flex-col">
+      <div className="relative aspect-[3/4] w-full overflow-hidden rounded-2xl bg-navy shadow-[0_18px_40px_-24px_rgba(16,31,85,0.55)] ring-1 ring-[#101f55]/10">
         {src ? (
           <Image
             src={src}
             alt=""
             fill
             unoptimized={src.startsWith("http")}
-            sizes="(min-width: 640px) 152px, 46vw"
-            className="object-cover object-[center_18%]"
+            sizes="(min-width: 1024px) 220px, (min-width: 640px) 30vw, 46vw"
+            className="object-cover object-[center_12%] transition-transform duration-500 hover:scale-[1.03] motion-reduce:transform-none"
           />
         ) : null}
       </div>
-      <h3 className="mt-3 text-sm leading-snug font-bold text-[#101f55]">
-        {member.name}
-      </h3>
-      <p className="mt-1 text-xs leading-relaxed text-[#475264]">{member.role}</p>
+      <div className="mt-3 min-h-[4.25rem]">
+        <h3 className="text-[0.95rem] leading-snug font-bold text-[#101f55]">
+          {member.name}
+        </h3>
+        <p className="mt-1 text-xs leading-relaxed text-[#475264]">
+          {member.role}
+        </p>
+      </div>
     </li>
   );
 }
