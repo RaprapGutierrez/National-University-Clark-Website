@@ -5,14 +5,12 @@ import { hasSupabaseConfig } from "@/lib/supabase/env";
 import type { Json } from "@/lib/supabase/database.types";
 
 export type SiteSettings = {
-  commentsHeld: boolean;
   contactEmail: string;
   contactPhone: string;
   searchHint: string;
 };
 
 export const DEFAULT_SITE_SETTINGS: SiteSettings = {
-  commentsHeld: true,
   contactEmail: "",
   contactPhone: "",
   searchHint: "Search news, events, and research",
@@ -24,10 +22,6 @@ function asSettings(value: unknown): SiteSettings {
       ? (value as Record<string, unknown>)
       : {};
   return {
-    commentsHeld:
-      typeof raw.commentsHeld === "boolean"
-        ? raw.commentsHeld
-        : DEFAULT_SITE_SETTINGS.commentsHeld,
     contactEmail:
       typeof raw.contactEmail === "string"
         ? sanitizePlainText(raw.contactEmail, 120)
@@ -64,10 +58,6 @@ export async function saveSiteSettings(input: Partial<SiteSettings>) {
   const session = await requireAdministrator();
   const current = await readSiteSettings();
   const next: SiteSettings = {
-    commentsHeld:
-      typeof input.commentsHeld === "boolean"
-        ? input.commentsHeld
-        : current.commentsHeld,
     contactEmail:
       input.contactEmail !== undefined
         ? sanitizePlainText(String(input.contactEmail), 120)

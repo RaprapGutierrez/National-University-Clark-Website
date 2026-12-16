@@ -19,7 +19,7 @@ export default async function AdminSettingsPage() {
       <AdminPageHeader
         kicker="Administrator"
         title="Site settings"
-        text="Control comment moderation and public contact hints for the whole campus site."
+        text="Public contact details and search hints for the campus site."
       />
       <SettingsManager />
     </AdminFrame>

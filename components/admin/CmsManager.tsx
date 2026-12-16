@@ -734,7 +734,7 @@ export function CmsManager() {
                 Pick one card. News for updates, Event for dates and venues,
                 Page if you are updating an existing campus page.
               </CoachNote>
-              <div className="grid gap-4 sm:grid-cols-3">
+              <div className="grid gap-4 sm:grid-cols-2">
                 {KIND_OPTIONS.map((option) => {
                   const active = kind === option.id;
                   return (
@@ -751,13 +751,13 @@ export function CmsManager() {
                           : "border-line bg-white"
                       }`}
                     >
-                      <div className="relative h-28 overflow-hidden bg-mist">
+                      <div className="relative h-32 overflow-hidden bg-mist">
                         <Image
                           src={option.image}
                           alt=""
                           fill
                           className="object-cover transition duration-500 group-hover:scale-105"
-                          sizes="(max-width: 640px) 100vw, 33vw"
+                          sizes="(max-width: 640px) 100vw, 50vw"
                         />
                         <div className="absolute inset-0 bg-gradient-to-t from-navy/70 to-transparent" />
                         <p className="absolute bottom-3 left-4 text-sm font-extrabold text-white">

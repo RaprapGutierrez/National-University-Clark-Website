@@ -13,7 +13,6 @@ import {
 } from "@/components/admin/ui";
 
 const EMPTY: SiteSettings = {
-  commentsHeld: true,
   contactEmail: "",
   contactPhone: "",
   searchHint: "Search news, events, and research",
@@ -42,7 +41,7 @@ export function SettingsManager() {
       <AdminPanelTitle
         kicker="Administrator"
         title="Site settings"
-        text="Global options for comments and visitor-facing contact hints. Editors keep using Website for page copy."
+        text="Visitor-facing contact hints and search copy. Editors keep using Website for page content."
       />
 
       <form
@@ -67,23 +66,6 @@ export function SettingsManager() {
           });
         }}
       >
-        <label className={`${labelClass} sm:col-span-2`}>
-          <span className="flex items-center gap-3">
-            <input
-              type="checkbox"
-              checked={settings.commentsHeld}
-              onChange={(e) =>
-                setSettings((s) => ({ ...s, commentsHeld: e.target.checked }))
-              }
-              className="size-4 accent-navy"
-            />
-            Hold new visitor comments for Editor review
-          </span>
-          <span className="mt-1 block text-sm font-normal text-slate">
-            Recommended. Uncheck only if comments should appear immediately.
-          </span>
-        </label>
-
         <label className={labelClass}>
           Public contact email
           <input

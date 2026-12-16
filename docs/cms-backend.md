@@ -31,9 +31,9 @@ Staff entry point: **`/admin/login`** (bookmark it; it is intentionally not link
 |---|---|---|
 | `developer` | Developer | Platform role: invite Administrators, grant Developer, full desk |
 | `superadmin` | Administrator | Inherits Editor + manage Editors + site settings |
-| `admin` | Editor | Log in, create/edit/publish, media, categories, moderate comments |
+| `admin` | Editor | Log in, create/edit/publish, media, categories |
 
-Visitors can view content, search (`/search`), and post comments (held for moderation by default).
+Visitors can view content and search (`/search`).
 
 ## APIs
 
@@ -44,10 +44,8 @@ Visitors can view content, search (`/search`), and post comments (held for moder
 - `GET/POST /api/cms/categories`, `PATCH/DELETE /api/cms/categories/[id]`
 - `GET/POST /api/media`, `GET/PATCH/DELETE /api/media/[id]`
 - `GET/POST /api/admin/users`, `PUT /api/admin/users/[id]/roles`
-- `GET/PATCH /api/admin/comments`, `PATCH /api/admin/comments/[id]`
 - `GET/PUT /api/admin/settings` — Administrator site settings
 - `GET /api/search` — public search
-- `GET/POST /api/comments` — public comments (approved read + pending post)
 
 After deploying, run the SQL migration `supabase/migrations/20261210090000_uml_cms_flow.sql` in the Supabase SQL Editor.
 
@@ -91,7 +89,7 @@ Operational checklist:
 ## Staff features
 
 - Editor desk (UML): create/edit (save draft), SEO metadata, preview, publish + schedule, unpublish, delete (confirm), upload media + alt text, categories & tags, revision history + restore
-- Moderate visitor comments; Administrators manage Editors and site settings
+- Administrators manage Editors and site settings
 - Page text updates (text + optional image blocks on chosen campus pages)
 - Account password change + forgot-password email
 - Home desk: recent activity + production readiness checklist

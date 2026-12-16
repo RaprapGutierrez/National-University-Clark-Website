@@ -3,7 +3,6 @@
 import Image from "next/image";
 import { useState } from "react";
 import { Icon } from "@/components/Icon";
-import { CommentThread } from "@/components/comments/CommentThread";
 import type { StoryTeaserData } from "@/lib/story";
 
 /**
@@ -85,12 +84,6 @@ export default function FeaturedLead({
               </a>
             )}
           </div>
-          {open ? (
-            <CommentThread
-              slug={story.slug}
-              type={editKind === "research" ? "research" : "news"}
-            />
-          ) : null}
         </div>
       </div>
     </article>

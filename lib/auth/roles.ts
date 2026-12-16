@@ -24,5 +24,5 @@ export const ROLE_DESCRIPTIONS: Record<AppRole, string> = {
   superadmin:
     "Inherits Editor powers, plus manage Editors and site settings.",
   admin:
-    "Write, publish, manage photos and categories, and moderate comments.",
+    "Write, publish, and manage photos and categories.",
 };

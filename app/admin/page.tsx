@@ -40,7 +40,6 @@ export default async function AdminDashboardPage() {
     { count: drafts },
     { count: published },
     { count: media },
-    { count: pendingComments },
     { count: staff },
     { data: recent },
   ] = await Promise.all([
@@ -54,10 +53,6 @@ export default async function AdminDashboardPage() {
       .select("*", { count: "exact", head: true })
       .eq("status", "published"),
     supabase.from("media_assets").select("*", { count: "exact", head: true }),
-    supabase
-      .from("cms_comments")
-      .select("*", { count: "exact", head: true })
-      .eq("status", "pending"),
     supabase.from("user_roles").select("*", { count: "exact", head: true }),
     supabase
       .from("cms_entries")
@@ -78,13 +73,6 @@ export default async function AdminDashboardPage() {
       value: media ?? 0,
       href: "/admin/media",
       hint: "Media library",
-    },
-    {
-      label: "Comments",
-      value: pendingComments ?? 0,
-      href: "/admin/comments",
-      hint: pendingComments ? "Awaiting review" : "Inbox clear",
-      alert: (pendingComments ?? 0) > 0,
     },
     ...(session?.isAdministrator
       ? [
@@ -126,7 +114,6 @@ export default async function AdminDashboardPage() {
   const shortcuts = [
     { href: "/admin/cms", label: "Stories" },
     { href: "/admin/media", label: "Photos" },
-    { href: "/admin/comments", label: "Comments" },
     { href: "/admin/site", label: "Website editor" },
     { href: "/admin/programs", label: "Programs" },
     { href: "/admin/menu", label: "Menu" },
@@ -226,7 +213,7 @@ export default async function AdminDashboardPage() {
         <h2 className="mb-3 text-[11px] font-bold tracking-[0.14em] text-slate uppercase">
           At a glance
         </h2>
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {stats.map((stat) => (
             <Link
               key={stat.href + stat.label}
@@ -371,21 +358,6 @@ export default async function AdminDashboardPage() {
             </ul>
           </section>
 
-          {(pendingComments ?? 0) > 0 ? (
-            <Link
-              href="/admin/comments"
-              className="block rounded-2xl bg-gold/15 px-3 py-3 shadow-sm ring-1 ring-gold/40 transition hover:bg-gold/25"
-            >
-              <p className="text-[11px] font-bold tracking-[0.14em] text-navy uppercase">
-                Needs attention
-              </p>
-              <p className="mt-1 text-sm font-extrabold text-navy">
-                {pendingComments} comment
-                {(pendingComments ?? 0) === 1 ? "" : "s"} waiting
-              </p>
-              <p className="mt-0.5 text-xs text-slate">Open moderation →</p>
-            </Link>
-          ) : null}
         </aside>
       </div>
 

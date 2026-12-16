@@ -92,9 +92,9 @@ export function MediaManager() {
     <div className="space-y-8">
       <AdminPanel className="admin-fade">
         <AdminPanelTitle
-          kicker="Photos"
-          title="Upload a campus photo"
-          text="Three quick steps. Prefer attaching photos inside Stories? That works too."
+          kicker="Upload"
+          title="Add a photo"
+          text="Drop a file, or choose one. You can also attach photos while writing a story."
         />
 
         <GuideSteps
@@ -107,8 +107,7 @@ export function MediaManager() {
         />
 
         <CoachNote>
-          Tip: while writing a story, you can upload a photo in step 3 there —
-          no need to leave Stories.
+          Writing a story? Upload in step 3 there — no need to leave Stories.
         </CoachNote>
 
         <div
@@ -131,14 +130,14 @@ export function MediaManager() {
               }
             }
           }}
-          className={`rounded-3xl border-2 border-dashed px-5 py-10 text-center transition ${
+          className={`rounded-2xl border-2 border-dashed px-5 py-8 text-center transition ${
             dragOver ? "border-gold bg-gold/10" : "border-navy/15 bg-mist/50"
           }`}
         >
           <p className="text-base font-extrabold text-navy">
             Drop a photo here
           </p>
-          <p className="mt-1 text-sm text-slate">or click Choose file below</p>
+          <p className="mt-1 text-sm text-slate">or choose a file below</p>
           <input
             ref={fileRef}
             name="file"

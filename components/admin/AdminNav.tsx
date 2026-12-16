@@ -27,12 +27,6 @@ const links = [
     icon: "M4 5h16v14H4V5Zm3 11 3.5-4.5L14 15l2-2.5L20 16M9 9.5a1.5 1.5 0 1 1 0-.01",
   },
   {
-    href: "/admin/comments",
-    label: "Comments",
-    group: "content",
-    icon: "M5 5h14v10H9l-4 4V5Z",
-  },
-  {
     href: "/admin/site",
     label: "Website",
     group: "site",
@@ -88,7 +82,6 @@ const PAGE_TITLES: Array<{ href: string; title: string; exact?: boolean }> = [
   { href: "/admin/menu", title: "Menu" },
   { href: "/admin/programs", title: "Programs" },
   { href: "/admin/media", title: "Photos" },
-  { href: "/admin/comments", title: "Comments" },
   { href: "/admin/account", title: "Account" },
   { href: "/admin/users", title: "Staff" },
   { href: "/admin/settings", title: "Settings" },

@@ -253,9 +253,9 @@ export function ProgramsManager() {
     <div className="space-y-8">
       <AdminPanel className="admin-fade">
         <AdminPanelTitle
-          kicker="Academics"
-          title="Programs and strands"
-          text="Add a new strand or program, change an existing one, or hide one you no longer offer."
+          kicker="School"
+          title="Choose a school"
+          text="Pick a school, then add or edit its strands and programs below."
         />
         {error ? <AdminAlert>{error}</AdminAlert> : null}
         {info ? <AdminAlert tone="success">{info}</AdminAlert> : null}
@@ -286,11 +286,25 @@ export function ProgramsManager() {
             text="Click Edit to change the words, or add a new one."
           />
           {loading ? (
-            <p className="mt-6 text-sm text-slate">Loading…</p>
+            <div className="mt-5 space-y-3" aria-busy="true" aria-label="Loading programs">
+              {[0, 1, 2].map((i) => (
+                <div
+                  key={i}
+                  className="h-16 animate-pulse rounded-2xl bg-mist"
+                />
+              ))}
+            </div>
           ) : (
             <div className="mt-5 space-y-3">
               {list.length === 0 ? (
-                <p className="text-sm text-slate">No programs yet.</p>
+                <div className="rounded-2xl bg-mist/70 px-5 py-8 text-center">
+                  <p className="text-base font-extrabold text-navy">
+                    No programs yet
+                  </p>
+                  <p className="mt-1 text-sm text-slate">
+                    Add the first strand or program for this school.
+                  </p>
+                </div>
               ) : null}
               {list.map((p) => {
                 const visible = list.filter((x) => !x.hidden);
