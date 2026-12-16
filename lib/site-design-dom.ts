@@ -19,11 +19,12 @@ function norm(value: string) {
 }
 
 function boundaryFor(el: Element): HTMLElement | null {
+  // Locked heroes / header: never attach CMS section styles (width, min-height, layout).
+  // Check ancestors first — the lock often wraps an inner <section> that would otherwise win.
+  if (el.closest("[data-site-header], [data-cms-design-lock]")) return null;
+
   let node: Element | null = el;
   while (node && node.tagName !== "BODY") {
-    if (node.hasAttribute("data-site-header")) return null;
-    // Brand heroes keep their built-in layout; CMS design must not restyle them.
-    if (node.hasAttribute("data-cms-design-lock")) return null;
     if (/^(SECTION|ARTICLE|HEADER|LI)$/.test(node.tagName))
       return node as HTMLElement;
     node = node.parentElement;

@@ -60,6 +60,10 @@ export default async function StudentLifePage() {
         label="Campus"
         crumbs={crumbs}
         showRule
+        image={{
+          src: "/student-1.jpg",
+          alt: "NU Clark students together on campus",
+        }}
       />
 
       <main className="relative overflow-x-clip bg-[linear-gradient(180deg,#f7f5ef_0%,#faf9f5_40%,#faf9f5_100%)] pb-16">

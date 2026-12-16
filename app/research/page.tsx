@@ -89,6 +89,10 @@ export default async function ResearchPage() {
         label="Research Office"
         crumbs={crumbs}
         showRule
+        image={{
+          src: "/research/wuri-conference/wuri-conference-01.jpg",
+          alt: "NU Clark Research Office at a conference",
+        }}
       />
 
       <main className="overflow-x-clip pb-20">
