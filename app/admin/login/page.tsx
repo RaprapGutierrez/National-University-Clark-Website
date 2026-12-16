@@ -118,7 +118,7 @@ export default async function AdminLoginPage({
           className="pointer-events-none absolute -bottom-12 -left-10 h-40 w-40 rotate-45 rounded-[2rem] bg-royal/10"
         />
 
-        <div className="admin-fade relative z-10 w-full max-w-md rounded-3xl border border-line bg-white p-7 shadow-sm sm:p-9">
+        <div className="admin-fade relative z-10 w-full max-w-md rounded-3xl bg-white p-7 shadow-sm ring-1 ring-[#d5dceb] sm:p-9">
           <Image
             src="/nu-clark-logo.png"
             alt="NU Clark"

@@ -108,7 +108,12 @@ function ConfirmSignOut({
   );
 }
 
-export function AdminSignOut() {
+export function AdminSignOut({
+  tone = "light",
+}: {
+  /** light = navy button on pale chrome; dark = ghost button on navy sidebar */
+  tone?: "light" | "dark";
+}) {
   const router = useRouter();
   const [confirming, setConfirming] = useState(false);
   const [leaving, setLeaving] = useState(false);
@@ -151,7 +156,11 @@ export function AdminSignOut() {
         disabled={leaving}
         onClick={() => setConfirming(true)}
         aria-haspopup="dialog"
-        className="rounded border border-navy bg-navy px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-wider text-white transition hover:bg-royal disabled:opacity-60"
+        className={
+          tone === "dark"
+            ? "rounded-lg border border-white/25 bg-white/10 px-2.5 py-1.5 text-[11px] font-extrabold tracking-wider text-white uppercase transition hover:bg-white/20 disabled:opacity-60"
+            : "rounded-lg border border-navy bg-navy px-2.5 py-1.5 text-[11px] font-extrabold tracking-wider text-white uppercase transition hover:bg-royal disabled:opacity-60"
+        }
       >
         Sign out
       </button>

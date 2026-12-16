@@ -1,21 +1,21 @@
 import type { ReactNode } from "react";
 
 export const fieldClass =
-  "mt-2 w-full rounded-xl border border-line bg-white px-4 py-2.5 text-sm font-semibold text-navy outline-none transition placeholder:font-medium placeholder:text-slate/50 focus:border-royal focus:ring-4 focus:ring-royal/10";
+  "mt-2 w-full rounded-xl border border-[#d5dceb] bg-white px-4 py-2.5 text-sm font-semibold text-navy outline-none transition placeholder:font-medium placeholder:text-slate/50 focus:border-royal focus:ring-4 focus:ring-royal/10";
 
 export const labelClass =
   "block text-[11px] font-bold uppercase tracking-[0.16em] text-royal";
 
 export const primaryBtnClass =
-  "inline-flex items-center justify-center rounded-md bg-gold px-5 py-2.5 text-sm font-extrabold text-navy transition hover:bg-[#ffd84a] active:scale-[0.99] disabled:opacity-60";
+  "inline-flex items-center justify-center rounded-xl bg-gold px-5 py-2.5 text-sm font-extrabold text-navy transition hover:bg-[#ffd84a] active:scale-[0.99] disabled:opacity-60";
 
 export const secondaryBtnClass =
-  "inline-flex items-center justify-center rounded-md border border-navy/12 bg-white px-4 py-2 text-sm font-bold text-navy transition hover:border-navy/30 hover:bg-mist active:scale-[0.99] disabled:opacity-60";
+  "inline-flex items-center justify-center rounded-xl border border-[#d5dceb] bg-white px-4 py-2 text-sm font-bold text-navy transition hover:border-navy/25 hover:bg-mist active:scale-[0.99] disabled:opacity-60";
 
 export const dangerBtnClass =
-  "inline-flex items-center justify-center rounded-md px-3 py-1.5 text-sm font-bold text-red-700 transition hover:bg-red-50";
+  "inline-flex items-center justify-center rounded-xl px-3 py-1.5 text-sm font-bold text-red-700 transition hover:bg-red-50";
 
-/** Quiet page title for inner admin pages (WP-style). */
+/** Quiet page title for inner admin pages. */
 export function AdminPageHeader({
   kicker,
   title,
@@ -27,10 +27,10 @@ export function AdminPageHeader({
 }) {
   return (
     <header className="admin-fade mb-5">
-      <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate">
+      <p className="text-[11px] font-bold tracking-[0.14em] text-slate uppercase">
         {kicker}
       </p>
-      <h1 className="mt-0.5 text-xl font-extrabold tracking-tight text-navy sm:text-2xl">
+      <h1 className="mt-1 text-xl font-extrabold tracking-tight text-navy sm:text-2xl">
         {title}
       </h1>
       {text ? (
@@ -51,7 +51,7 @@ export function AdminPanel({
 }) {
   return (
     <section
-      className={`admin-fade rounded border border-[#c3c4c7] bg-white p-4 shadow-sm sm:p-5 ${className}`}
+      className={`admin-fade rounded-2xl bg-white p-4 shadow-sm ring-1 ring-[#d5dceb] sm:p-5 ${className}`}
     >
       {children}
     </section>
@@ -70,7 +70,7 @@ export function AdminPanelTitle({
   return (
     <div className="mb-4">
       {kicker ? (
-        <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate">
+        <p className="text-[11px] font-bold tracking-[0.14em] text-slate uppercase">
           {kicker}
         </p>
       ) : null}
@@ -186,7 +186,7 @@ export function GuideSteps({
 export function CoachNote({ children }: { children: ReactNode }) {
   return (
     <div className="mb-6 flex gap-3 rounded-2xl border border-gold/40 bg-gradient-to-br from-gold/15 via-white to-mist px-4 py-3.5">
-      <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-navy text-[11px] font-extrabold uppercase tracking-wider text-gold">
+      <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-navy text-[11px] font-extrabold tracking-wider text-gold uppercase">
         Tip
       </span>
       <p className="text-sm font-semibold leading-relaxed text-navy">

@@ -9,26 +9,35 @@ export function CmsDesk() {
 
   return (
     <>
-      <div className="mb-6 flex flex-wrap gap-2">
+      <div
+        role="tablist"
+        aria-label="Stories desk"
+        className="mb-6 inline-flex rounded-xl bg-white p-1 shadow-sm ring-1 ring-[#d5dceb]"
+      >
         {(
           [
             { id: "stories", label: "Write & publish" },
             { id: "categories", label: "Categories" },
           ] as const
-        ).map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            onClick={() => setTab(t.id)}
-            className={`rounded-full px-4 py-2 text-sm font-extrabold transition ${
-              tab === t.id
-                ? "bg-navy text-gold"
-                : "bg-white text-navy ring-1 ring-navy/10 hover:ring-navy/30"
-            }`}
-          >
-            {t.label}
-          </button>
-        ))}
+        ).map((t) => {
+          const active = tab === t.id;
+          return (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => setTab(t.id)}
+              className={`rounded-lg px-4 py-2 text-sm font-extrabold transition ${
+                active
+                  ? "bg-navy text-gold shadow-sm"
+                  : "text-navy/70 hover:bg-mist hover:text-navy"
+              }`}
+            >
+              {t.label}
+            </button>
+          );
+        })}
       </div>
       {tab === "stories" ? <CmsManager /> : <CategoriesManager />}
     </>

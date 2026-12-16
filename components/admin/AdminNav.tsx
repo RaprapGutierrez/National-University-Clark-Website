@@ -7,24 +7,79 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
 const links = [
-  { href: "/admin", label: "Home", exact: true, icon: "M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5Z" },
-  { href: "/admin/cms", label: "Stories", icon: "M5 4h14v16H5V4Zm3 4h8M8 12h8M8 16h5" },
-  { href: "/admin/site", label: "Website", icon: "M4 5h16v14H4V5Zm0 4h16M9 9v10" },
-  { href: "/admin/programs", label: "Programs", icon: "M4 19V5h6l2 3h8v11H4Z" },
-  { href: "/admin/media", label: "Photos", icon: "M4 5h16v14H4V5Zm3 11 3.5-4.5L14 15l2-2.5L20 16M9 9.5a1.5 1.5 0 1 1 0-.01" },
-  { href: "/admin/comments", label: "Comments", icon: "M5 5h14v10H9l-4 4V5Z" },
-  { href: "/admin/account", label: "Account", icon: "M12 12a4 4 0 1 0-0.01 0ZM5 20a7 7 0 0 1 14 0" },
-  { href: "/admin/users", label: "Staff", administrator: true, icon: "M16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM3.5 20a5.5 5.5 0 0 1 9 0M11.5 20a5.5 5.5 0 0 1 9 0" },
-  { href: "/admin/settings", label: "Settings", administrator: true, icon: "M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Zm8.2 3.2-.9-1.6 1.1-1.8-1.8-1.8-1.8 1.1-1.6-.9L14.5 4h-2.5l-.7 2.1-1.6.9L8 6.9 6.2 8.7l1.1 1.8-.9 1.6L4 13.5v2.5l2.1.7.9 1.6-1.1 1.8 1.8 1.8 1.8-1.1 1.6.9.7 2.1h2.5l.7-2.1 1.6-.9 1.8 1.1 1.8-1.8-1.1-1.8.9-1.6 2.1-.7v-2.5l-2.1-.7Z" },
+  {
+    href: "/admin",
+    label: "Home",
+    exact: true,
+    group: "content",
+    icon: "M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5Z",
+  },
+  {
+    href: "/admin/cms",
+    label: "Stories",
+    group: "content",
+    icon: "M5 4h14v16H5V4Zm3 4h8M8 12h8M8 16h5",
+  },
+  {
+    href: "/admin/media",
+    label: "Photos",
+    group: "content",
+    icon: "M4 5h16v14H4V5Zm3 11 3.5-4.5L14 15l2-2.5L20 16M9 9.5a1.5 1.5 0 1 1 0-.01",
+  },
+  {
+    href: "/admin/comments",
+    label: "Comments",
+    group: "content",
+    icon: "M5 5h14v10H9l-4 4V5Z",
+  },
+  {
+    href: "/admin/site",
+    label: "Website",
+    group: "site",
+    icon: "M4 5h16v14H4V5Zm0 4h16M9 9v10",
+  },
+  {
+    href: "/admin/programs",
+    label: "Programs",
+    group: "site",
+    icon: "M4 19V5h6l2 3h8v11H4Z",
+  },
+  {
+    href: "/admin/menu",
+    label: "Menu",
+    group: "site",
+    icon: "M4 7h16M4 12h10M4 17h14",
+  },
+  {
+    href: "/admin/account",
+    label: "Account",
+    group: "account",
+    icon: "M12 12a4 4 0 1 0-0.01 0ZM5 20a7 7 0 0 1 14 0",
+  },
+  {
+    href: "/admin/users",
+    label: "Staff",
+    group: "account",
+    administrator: true,
+    icon: "M16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM3.5 20a5.5 5.5 0 0 1 9 0M11.5 20a5.5 5.5 0 0 1 9 0",
+  },
+  {
+    href: "/admin/settings",
+    label: "Settings",
+    group: "account",
+    administrator: true,
+    icon: "M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Zm8.2 3.2-.9-1.6 1.1-1.8-1.8-1.8-1.8 1.1-1.6-.9L14.5 4h-2.5l-.7 2.1-1.6.9L8 6.9 6.2 8.7l1.1 1.8-.9 1.6L4 13.5v2.5l2.1.7.9 1.6-1.1 1.8 1.8 1.8 1.8-1.1 1.6.9.7 2.1h2.5l.7-2.1 1.6-.9 1.8 1.1 1.8-1.8-1.1-1.8.9-1.6 2.1-.7v-2.5l-2.1-.7Z",
+  },
 ] as const;
 
 type NavLink = (typeof links)[number];
+type NavGroup = "content" | "site" | "account";
 
-const ACCOUNT_LINKS = new Set<string>([
-  "/admin/account",
-  "/admin/users",
-  "/admin/settings",
-]);
+const GROUP_LABELS: Record<NavGroup, string> = {
+  content: "Content",
+  site: "Site",
+  account: "Account",
+};
 
 const PAGE_TITLES: Array<{ href: string; title: string; exact?: boolean }> = [
   { href: "/admin", title: "Dashboard", exact: true },
@@ -89,14 +144,12 @@ function Icon({
 
 function NavList({
   pathname,
-  mainLinks,
-  accountLinks,
+  groups,
   onNavigate,
   tone = "dark",
 }: {
   pathname: string;
-  mainLinks: NavLink[];
-  accountLinks: NavLink[];
+  groups: Array<{ id: NavGroup; items: NavLink[] }>;
   onNavigate?: () => void;
   tone?: "dark" | "light";
 }) {
@@ -111,14 +164,14 @@ function NavList({
           onClick={onNavigate}
           aria-current={active ? "page" : undefined}
           className={[
-            "flex items-center gap-2.5 border-l-[3px] px-3 py-2 text-[13px] transition",
+            "flex items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] transition",
             active
               ? dark
-                ? "border-gold bg-white/[0.08] font-bold text-white"
-                : "border-gold bg-mist font-bold text-navy"
+                ? "bg-white/[0.1] font-bold text-white shadow-[inset_3px_0_0_0_#f5c518]"
+                : "bg-mist font-bold text-navy shadow-[inset_3px_0_0_0_#f5c518]"
               : dark
-                ? "border-transparent font-medium text-[#c3c4c7] hover:bg-white/[0.06] hover:text-white"
-                : "border-transparent font-medium text-navy/70 hover:bg-mist hover:text-navy",
+                ? "font-medium text-[#c3c4c7] hover:bg-white/[0.06] hover:text-white"
+                : "font-medium text-navy/70 hover:bg-mist hover:text-navy",
           ].join(" ")}
         >
           <Icon
@@ -140,21 +193,29 @@ function NavList({
     );
   };
 
+  const labelTone = dark ? "text-[#8c8f94]" : "text-royal";
+
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <ul className="space-y-0.5 py-2">{mainLinks.map(item)}</ul>
-      {accountLinks.length > 0 ? (
-        <div className={`mt-auto border-t pt-2 ${dark ? "border-white/10" : "border-line"}`}>
+    <div className="flex min-h-0 flex-1 flex-col gap-4 py-2">
+      {groups.map((group, index) => (
+        <div
+          key={group.id}
+          className={
+            group.id === "account"
+              ? `mt-auto border-t pt-3 ${dark ? "border-white/10" : "border-line"}`
+              : index === 0
+                ? ""
+                : ""
+          }
+        >
           <p
-            className={`px-3 pb-1.5 pt-1 text-[10px] font-bold uppercase tracking-[0.14em] ${
-              dark ? "text-[#8c8f94]" : "text-royal"
-            }`}
+            className={`px-3 pb-1.5 text-[10px] font-bold tracking-[0.14em] uppercase ${labelTone}`}
           >
-            Account
+            {GROUP_LABELS[group.id]}
           </p>
-          <ul className="space-y-0.5 pb-1">{accountLinks.map(item)}</ul>
+          <ul className="space-y-0.5">{group.items.map(item)}</ul>
         </div>
-      ) : null}
+      ))}
     </div>
   );
 }
@@ -163,16 +224,14 @@ function MobileDrawer({
   id,
   open,
   pathname,
-  mainLinks,
-  accountLinks,
+  groups,
   footer,
   onClose,
 }: {
   id: string;
   open: boolean;
   pathname: string;
-  mainLinks: NavLink[];
-  accountLinks: NavLink[];
+  groups: Array<{ id: NavGroup; items: NavLink[] }>;
   footer?: ReactNode;
   onClose: () => void;
 }) {
@@ -217,7 +276,7 @@ function MobileDrawer({
           open ? "translate-x-0" : "-translate-x-full",
         ].join(" ")}
       >
-        <div className="flex shrink-0 items-center gap-2 border-b border-white/10 px-3 py-3">
+        <div className="flex shrink-0 items-center gap-2 border-b border-white/10 px-3 py-3.5">
           <Link
             href="/admin"
             onClick={onClose}
@@ -229,13 +288,13 @@ function MobileDrawer({
               alt=""
               width={38}
               height={46}
-              className="h-8 w-auto shrink-0"
+              className="h-8 w-auto shrink-0 drop-shadow-sm"
             />
             <span className="min-w-0 leading-tight">
               <span className="block text-sm font-extrabold text-white">
                 NU Clark
               </span>
-              <span className="block text-[10px] font-bold uppercase tracking-[0.16em] text-gold">
+              <span className="block text-[10px] font-bold tracking-[0.16em] text-gold uppercase">
                 CMS
               </span>
             </span>
@@ -245,17 +304,16 @@ function MobileDrawer({
             type="button"
             onClick={onClose}
             aria-label="Close menu"
-            className="ml-auto flex h-9 w-9 items-center justify-center rounded-md text-white/80 transition hover:bg-white/10 hover:text-white"
+            className="ml-auto flex h-9 w-9 items-center justify-center rounded-lg text-white/80 transition hover:bg-white/10 hover:text-white"
           >
             <Icon d="M6 6l12 12M18 6L6 18" size={20} />
           </button>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-1">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2">
           <NavList
             pathname={pathname}
-            mainLinks={mainLinks}
-            accountLinks={accountLinks}
+            groups={groups}
             onNavigate={onClose}
             tone="dark"
           />
@@ -271,14 +329,17 @@ function MobileDrawer({
   );
 }
 
-function useFilteredLinks(isAdministrator: boolean) {
+function useNavGroups(isAdministrator: boolean) {
   const shown = links.filter(
     (l) => !("administrator" in l && l.administrator) || isAdministrator,
   );
-  return {
-    mainLinks: shown.filter((l) => !ACCOUNT_LINKS.has(l.href)),
-    accountLinks: shown.filter((l) => ACCOUNT_LINKS.has(l.href)),
-  };
+  const order: NavGroup[] = ["content", "site", "account"];
+  return order
+    .map((id) => ({
+      id,
+      items: shown.filter((l) => l.group === id) as NavLink[],
+    }))
+    .filter((g) => g.items.length > 0);
 }
 
 /** Vertical sidebar navigation (desktop). */
@@ -288,16 +349,11 @@ export function AdminSidebarNav({
   isAdministrator: boolean;
 }) {
   const pathname = usePathname() ?? "";
-  const { mainLinks, accountLinks } = useFilteredLinks(isAdministrator);
+  const groups = useNavGroups(isAdministrator);
 
   return (
-    <nav aria-label="Admin" className="flex min-h-0 flex-1 flex-col px-1">
-      <NavList
-        pathname={pathname}
-        mainLinks={[...mainLinks]}
-        accountLinks={[...accountLinks]}
-        tone="dark"
-      />
+    <nav aria-label="Admin" className="flex min-h-0 flex-1 flex-col px-2">
+      <NavList pathname={pathname} groups={groups} tone="dark" />
     </nav>
   );
 }
@@ -316,7 +372,7 @@ export function AdminMobileNav({
   const menuId = useId();
   const buttonRef = useRef<HTMLButtonElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const { mainLinks, accountLinks } = useFilteredLinks(isAdministrator);
+  const groups = useNavGroups(isAdministrator);
 
   useEffect(() => {
     setVisible(false);
@@ -366,7 +422,7 @@ export function AdminMobileNav({
         aria-expanded={visible}
         aria-controls={menuId}
         aria-label={visible ? "Close menu" : "Open menu"}
-        className="flex h-9 w-9 items-center justify-center rounded-md text-navy transition hover:bg-mist lg:hidden"
+        className="flex h-9 w-9 items-center justify-center rounded-lg text-navy transition hover:bg-mist lg:hidden"
       >
         {visible ? (
           <Icon d="M6 6l12 12M18 6L6 18" size={20} />
@@ -381,8 +437,7 @@ export function AdminMobileNav({
             id={menuId}
             open={visible}
             pathname={pathname}
-            mainLinks={[...mainLinks]}
-            accountLinks={[...accountLinks]}
+            groups={groups}
             footer={footer}
             onClose={closeMenu}
           />,
