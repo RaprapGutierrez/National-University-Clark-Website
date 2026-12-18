@@ -889,7 +889,7 @@ export function siteDesignCss(design: SiteDesign, scope = "body"): string {
   );
   // Locked brand heroes and navy surfaces keep page colors (white on navy).
   out.push(
-    `${scope} [data-cms-design-lock] :is(h1,h2,h3,h4,h5,h6,p,a,button,span,li),${scope} .bg-navy :is(h1,h2,h3,h4,h5,h6,p){color:inherit!important}`,
+    `${scope} [data-cms-design-lock] :is(h1,h2,h3,h4,h5,h6,p,a,button,span,li):not([class*="text-gold"]):not([class*="text-navy"]):not([class*="text-royal"]):not([class*="text-slate"]),${scope} .bg-navy :is(h1,h2,h3,h4,h5,h6,p):not([class*="text-gold"]):not([class*="text-navy"]):not([class*="text-royal"]):not([class*="text-slate"]){color:inherit!important}`,
   );
   return out.join("\n");
 }
