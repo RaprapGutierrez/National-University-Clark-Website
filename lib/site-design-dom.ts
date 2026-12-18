@@ -29,7 +29,9 @@ function boundaryFor(el: Element): HTMLElement | null {
   // itself, never an inner <section>. Unsafe layout rules are neutralised for
   // it in applySiteDesign, so it stays editable without breaking.
   const lock = el.closest("[data-cms-design-lock]");
-  if (lock) return lock instanceof HTMLElement ? lock : null;
+  // Cast instead of instanceof: in the editor the page lives in an iframe,
+  // and its elements are not instances of the parent window's HTMLElement.
+  if (lock) return lock as HTMLElement;
 
   let node: Element | null = el;
   while (node && node.tagName !== "BODY") {
@@ -37,7 +39,7 @@ function boundaryFor(el: Element): HTMLElement | null {
       return node as HTMLElement;
     node = node.parentElement;
   }
-  return el instanceof HTMLElement ? el : null;
+  return el as HTMLElement;
 }
 
 function markSections(doc: Document, refs: SectionRef[]) {
