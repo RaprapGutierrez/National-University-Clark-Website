@@ -53,7 +53,14 @@ type ElementSel = {
   tag: string;
   index: number;
   role: TypographyRole | null;
-  kind: "heading" | "paragraph" | "button" | "link" | "image" | "caption" | "text";
+  kind:
+    | "heading"
+    | "paragraph"
+    | "button"
+    | "link"
+    | "image"
+    | "caption"
+    | "text";
   label: string;
 };
 type ScopeMode = "page" | "site";
@@ -150,7 +157,11 @@ const TYPOGRAPHY_PRESETS: TypographyPreset[] = [
       "section-headings": { fontFamily: "Montserrat", weight: 700 },
       subheadings: { fontFamily: "Montserrat", weight: 600 },
       paragraphs: { fontFamily: "Inter", weight: 400, lineHeight: 1.6 },
-      buttons: { fontFamily: "Montserrat", weight: 600, transform: "uppercase" },
+      buttons: {
+        fontFamily: "Montserrat",
+        weight: 600,
+        transform: "uppercase",
+      },
       "navigation-links": { fontFamily: "Inter", weight: 500 },
       captions: { fontFamily: "Inter", weight: 400 },
     },
@@ -190,32 +201,92 @@ const COLOR_PRESETS: {
   heading: string;
   text: string;
 }[] = [
-  { id: "official", label: "NU Clark Official", background: "#ffffff", heading: "#1f2f7a", text: "#5c6b8a" },
-  { id: "light", label: "Light", background: "#f8fafc", heading: "#1f2f7a", text: "#334155" },
-  { id: "dark", label: "Dark", background: "#111827", heading: "#ffffff", text: "#e5e7eb" },
-  { id: "neutral", label: "Neutral", background: "#f3f4f6", heading: "#374151", text: "#4b5563" },
+  {
+    id: "official",
+    label: "NU Clark Official",
+    background: "#ffffff",
+    heading: "#1f2f7a",
+    text: "#5c6b8a",
+  },
+  {
+    id: "light",
+    label: "Light",
+    background: "#f8fafc",
+    heading: "#1f2f7a",
+    text: "#334155",
+  },
+  {
+    id: "dark",
+    label: "Dark",
+    background: "#111827",
+    heading: "#ffffff",
+    text: "#e5e7eb",
+  },
+  {
+    id: "neutral",
+    label: "Neutral",
+    background: "#f3f4f6",
+    heading: "#374151",
+    text: "#4b5563",
+  },
 ];
 
 const BUTTON_PRESETS: { id: string; label: string; style: Typography }[] = [
   {
     id: "filled",
     label: "Filled",
-    style: { background: "#2f54b0", color: "#ffffff", borderWidth: 2, borderColor: "#2f54b0", radius: 8, paddingX: 22, paddingY: 10, weight: 600 },
+    style: {
+      background: "#2f54b0",
+      color: "#ffffff",
+      borderWidth: 2,
+      borderColor: "#2f54b0",
+      radius: 8,
+      paddingX: 22,
+      paddingY: 10,
+      weight: 600,
+    },
   },
   {
     id: "outline",
     label: "Outline",
-    style: { background: "#ffffff", color: "#2f54b0", borderWidth: 2, borderColor: "#2f54b0", radius: 8, paddingX: 20, paddingY: 9, weight: 600 },
+    style: {
+      background: "#ffffff",
+      color: "#2f54b0",
+      borderWidth: 2,
+      borderColor: "#2f54b0",
+      radius: 8,
+      paddingX: 20,
+      paddingY: 9,
+      weight: 600,
+    },
   },
   {
     id: "rounded",
     label: "Rounded",
-    style: { background: "#2f54b0", color: "#ffffff", borderWidth: 2, borderColor: "#2f54b0", radius: 60, paddingX: 24, paddingY: 11, weight: 600 },
+    style: {
+      background: "#2f54b0",
+      color: "#ffffff",
+      borderWidth: 2,
+      borderColor: "#2f54b0",
+      radius: 60,
+      paddingX: 24,
+      paddingY: 11,
+      weight: 600,
+    },
   },
   {
     id: "square",
     label: "Square",
-    style: { background: "#2f54b0", color: "#ffffff", borderWidth: 2, borderColor: "#2f54b0", radius: 0, paddingX: 22, paddingY: 10, weight: 600 },
+    style: {
+      background: "#2f54b0",
+      color: "#ffffff",
+      borderWidth: 2,
+      borderColor: "#2f54b0",
+      radius: 0,
+      paddingX: 22,
+      paddingY: 10,
+      weight: 600,
+    },
   },
 ];
 
@@ -226,12 +297,40 @@ const DESIGN_PRESETS: (TypographyPreset & { desc: string })[] = [
     label: "Professional",
     desc: "Montserrat headings, navy text",
     values: {
-      "main-headings": { fontFamily: "Montserrat", weight: 700, color: "#1f2f7a" },
-      "section-headings": { fontFamily: "Montserrat", weight: 700, color: "#1f2f7a" },
+      "main-headings": {
+        fontFamily: "Montserrat",
+        weight: 700,
+        color: "#1f2f7a",
+      },
+      "section-headings": {
+        fontFamily: "Montserrat",
+        weight: 700,
+        color: "#1f2f7a",
+      },
       subheadings: { fontFamily: "Montserrat", weight: 600, color: "#1f2f7a" },
-      paragraphs: { fontFamily: "Inter", weight: 400, lineHeight: 1.6, color: "#5c6b8a" },
-      buttons: { fontFamily: "Montserrat", weight: 600, transform: "uppercase", background: "#1f2f7a", color: "#ffffff", borderWidth: 2, borderColor: "#1f2f7a", radius: 8, paddingX: 20, paddingY: 10 },
-      "navigation-links": { fontFamily: "Inter", weight: 500, color: "#1f2f7a" },
+      paragraphs: {
+        fontFamily: "Inter",
+        weight: 400,
+        lineHeight: 1.6,
+        color: "#5c6b8a",
+      },
+      buttons: {
+        fontFamily: "Montserrat",
+        weight: 600,
+        transform: "uppercase",
+        background: "#1f2f7a",
+        color: "#ffffff",
+        borderWidth: 2,
+        borderColor: "#1f2f7a",
+        radius: 8,
+        paddingX: 20,
+        paddingY: 10,
+      },
+      "navigation-links": {
+        fontFamily: "Inter",
+        weight: 500,
+        color: "#1f2f7a",
+      },
       captions: { fontFamily: "Inter", weight: 400, color: "#5c6b8a" },
     },
   },
@@ -241,11 +340,34 @@ const DESIGN_PRESETS: (TypographyPreset & { desc: string })[] = [
     desc: "Poppins headings, gold buttons",
     values: {
       "main-headings": { fontFamily: "Poppins", weight: 700, color: "#1f2f7a" },
-      "section-headings": { fontFamily: "Poppins", weight: 600, color: "#1f2f7a" },
+      "section-headings": {
+        fontFamily: "Poppins",
+        weight: 600,
+        color: "#1f2f7a",
+      },
       subheadings: { fontFamily: "Inter", weight: 600, color: "#1f2f7a" },
-      paragraphs: { fontFamily: "Inter", weight: 400, lineHeight: 1.6, color: "#334155" },
-      buttons: { fontFamily: "Inter", weight: 700, background: "#f5c518", color: "#1f2f7a", borderWidth: 2, borderColor: "#f5c518", radius: 60, paddingX: 22, paddingY: 10 },
-      "navigation-links": { fontFamily: "Inter", weight: 600, color: "#1f2f7a" },
+      paragraphs: {
+        fontFamily: "Inter",
+        weight: 400,
+        lineHeight: 1.6,
+        color: "#334155",
+      },
+      buttons: {
+        fontFamily: "Inter",
+        weight: 700,
+        background: "#f5c518",
+        color: "#1f2f7a",
+        borderWidth: 2,
+        borderColor: "#f5c518",
+        radius: 60,
+        paddingX: 22,
+        paddingY: 10,
+      },
+      "navigation-links": {
+        fontFamily: "Inter",
+        weight: 600,
+        color: "#1f2f7a",
+      },
       captions: { fontFamily: "Inter", weight: 400, color: "#5c6b8a" },
     },
   },
@@ -255,11 +377,34 @@ const DESIGN_PRESETS: (TypographyPreset & { desc: string })[] = [
     desc: "Simple Inter, calm neutrals",
     values: {
       "main-headings": { fontFamily: "Inter", weight: 600, color: "#111827" },
-      "section-headings": { fontFamily: "Inter", weight: 600, color: "#111827" },
+      "section-headings": {
+        fontFamily: "Inter",
+        weight: 600,
+        color: "#111827",
+      },
       subheadings: { fontFamily: "Inter", weight: 500, color: "#111827" },
-      paragraphs: { fontFamily: "Inter", weight: 400, lineHeight: 1.7, color: "#374151" },
-      buttons: { fontFamily: "Inter", weight: 500, background: "#ffffff", color: "#111827", borderWidth: 2, borderColor: "#111827", radius: 8, paddingX: 20, paddingY: 9 },
-      "navigation-links": { fontFamily: "Inter", weight: 400, color: "#111827" },
+      paragraphs: {
+        fontFamily: "Inter",
+        weight: 400,
+        lineHeight: 1.7,
+        color: "#374151",
+      },
+      buttons: {
+        fontFamily: "Inter",
+        weight: 500,
+        background: "#ffffff",
+        color: "#111827",
+        borderWidth: 2,
+        borderColor: "#111827",
+        radius: 8,
+        paddingX: 20,
+        paddingY: 9,
+      },
+      "navigation-links": {
+        fontFamily: "Inter",
+        weight: 400,
+        color: "#111827",
+      },
       captions: { fontFamily: "Inter", weight: 400, color: "#6b7280" },
     },
   },
@@ -268,12 +413,41 @@ const DESIGN_PRESETS: (TypographyPreset & { desc: string })[] = [
     label: "Bold and Modern",
     desc: "Large Poppins headings, strong buttons",
     values: {
-      "main-headings": { fontFamily: "Poppins", weight: 800, color: "#1f2f7a", sizes: { desktop: 52 } },
-      "section-headings": { fontFamily: "Poppins", weight: 700, color: "#1f2f7a", sizes: { desktop: 36 } },
+      "main-headings": {
+        fontFamily: "Poppins",
+        weight: 800,
+        color: "#1f2f7a",
+        sizes: { desktop: 52 },
+      },
+      "section-headings": {
+        fontFamily: "Poppins",
+        weight: 700,
+        color: "#1f2f7a",
+        sizes: { desktop: 36 },
+      },
       subheadings: { fontFamily: "Poppins", weight: 600, color: "#1f2f7a" },
-      paragraphs: { fontFamily: "Inter", weight: 500, lineHeight: 1.6, color: "#334155" },
-      buttons: { fontFamily: "Poppins", weight: 700, background: "#2f54b0", color: "#ffffff", borderWidth: 2, borderColor: "#2f54b0", radius: 6, paddingX: 24, paddingY: 12 },
-      "navigation-links": { fontFamily: "Poppins", weight: 600, color: "#1f2f7a" },
+      paragraphs: {
+        fontFamily: "Inter",
+        weight: 500,
+        lineHeight: 1.6,
+        color: "#334155",
+      },
+      buttons: {
+        fontFamily: "Poppins",
+        weight: 700,
+        background: "#2f54b0",
+        color: "#ffffff",
+        borderWidth: 2,
+        borderColor: "#2f54b0",
+        radius: 6,
+        paddingX: 24,
+        paddingY: 12,
+      },
+      "navigation-links": {
+        fontFamily: "Poppins",
+        weight: 600,
+        color: "#1f2f7a",
+      },
       captions: { fontFamily: "Inter", weight: 400, color: "#5c6b8a" },
     },
   },
@@ -295,6 +469,70 @@ function styleIn(design: SiteDesign, id: string): SectionStyle {
   if (custom) return custom.style;
   if (!design.sections[id]) design.sections[id] = {};
   return design.sections[id];
+}
+
+type InspectorTab = "design" | "layout" | "text" | "shapes" | "device";
+type LayerItem = ElementSel & { text: string };
+
+const INSPECTOR_TABS: { id: InspectorTab; label: string; icon: string }[] = [
+  { id: "design", label: "Design", icon: "◐" },
+  { id: "layout", label: "Layout", icon: "▦" },
+  { id: "text", label: "Text", icon: "Aa" },
+  { id: "shapes", label: "Shapes", icon: "◇" },
+  { id: "device", label: "Devices", icon: "▤" },
+];
+
+const ZOOM_STEPS = [25, 50, 75, 100, 150, 200];
+
+const LAYER_ICON: Record<ElementSel["kind"], string> = {
+  heading: "H",
+  paragraph: "¶",
+  button: "▭",
+  link: "↗",
+  image: "▣",
+  caption: "c",
+  text: "T",
+};
+
+const ELEMENT_SELECTOR = "h1,h2,h3,h4,p,a,button,img,figcaption,small";
+
+/** Describes an element inside a section so it can be picked and styled. */
+function describeElement(el: HTMLElement, section: Element): ElementSel {
+  const tag = el.tagName.toLowerCase();
+  const index = Array.from(section.querySelectorAll(tag)).indexOf(el);
+  let role: TypographyRole | null = null;
+  let kind: ElementSel["kind"] = "text";
+  let label = "Text";
+  if (tag === "h1") {
+    role = "main-headings";
+    kind = "heading";
+    label = "Main heading";
+  } else if (tag === "h2") {
+    role = "section-headings";
+    kind = "heading";
+    label = "Heading";
+  } else if (tag === "h3" || tag === "h4") {
+    role = "subheadings";
+    kind = "heading";
+    label = "Subheading";
+  } else if (tag === "p") {
+    role = "paragraphs";
+    kind = "paragraph";
+    label = "Paragraph";
+  } else if (tag === "a" || tag === "button") {
+    const inNav = Boolean(el.closest("nav"));
+    role = inNav ? "navigation-links" : "buttons";
+    kind = inNav ? "link" : "button";
+    label = inNav ? "Navigation link" : "Button";
+  } else if (tag === "figcaption" || tag === "small") {
+    role = "captions";
+    kind = "caption";
+    label = "Caption";
+  } else if (tag === "img") {
+    kind = "image";
+    label = "Photo";
+  }
+  return { tag, index, role, kind, label };
 }
 
 export default function SiteDesignEditor({
@@ -366,6 +604,10 @@ export default function SiteDesignEditor({
     h: number;
   } | null>(null);
 
+  const [inspectorTab, setInspectorTab] = useState<InspectorTab>("design");
+  const [zoom, setZoom] = useState<"fit" | number>("fit");
+  const [layers, setLayers] = useState<LayerItem[]>([]);
+
   const [dragId, setDragId] = useState<string | null>(null);
   const [overId, setOverId] = useState<string | null>(null);
   const [pendingScope, setPendingScope] = useState<ScopeMode | null>(null);
@@ -391,10 +633,7 @@ export default function SiteDesignEditor({
 
   const dirty = JSON.stringify(design) !== savedJson;
 
-  const notify = useCallback<Notify>(
-    (toast) => onNotify?.(toast),
-    [onNotify],
-  );
+  const notify = useCallback<Notify>((toast) => onNotify?.(toast), [onNotify]);
 
   useEffect(() => {
     onDirtyChange?.(dirty);
@@ -453,9 +692,7 @@ export default function SiteDesignEditor({
         setDesign(nextDraft);
         setSavedJson(JSON.stringify(nextDraft));
         setPublished(nextPublished);
-        setSiteDraft(
-          json.siteDraft ? cleanSiteDesign(json.siteDraft) : null,
-        );
+        setSiteDraft(json.siteDraft ? cleanSiteDesign(json.siteDraft) : null);
         setSitePublished(
           json.sitePublished ? cleanSiteDesign(json.sitePublished) : null,
         );
@@ -571,7 +808,8 @@ export default function SiteDesignEditor({
       const target = event.target as HTMLElement | null;
       if (
         target &&
-        (/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) || target.isContentEditable)
+        (/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) ||
+          target.isContentEditable)
       )
         return;
       const key = event.key.toLowerCase();
@@ -731,19 +969,29 @@ export default function SiteDesignEditor({
   /** Shows a preset in the preview without applying it yet. */
   function previewPreset(preset: TypographyPreset) {
     setCompare("draft");
-    setPresetPreview({ label: preset.label, design: buildPresetDesign(preset) });
+    setPresetPreview({
+      label: preset.label,
+      design: buildPresetDesign(preset),
+    });
   }
 
   function applyColorPreset(preset: (typeof COLOR_PRESETS)[number]) {
     if (!selectedId) {
-      notify({ tone: "info", text: "Select a section first, then apply a color preset." });
+      notify({
+        tone: "info",
+        text: "Select a section first, then apply a color preset.",
+      });
       return;
     }
     const next = clone(design);
     const style = styleIn(next, selectedId);
     style.background = preset.background;
     const typography = { ...style.typography };
-    for (const role of ["main-headings", "section-headings", "subheadings"] as TypographyRole[]) {
+    for (const role of [
+      "main-headings",
+      "section-headings",
+      "subheadings",
+    ] as TypographyRole[]) {
       typography[role] = { ...typography[role], color: preset.heading };
     }
     for (const role of ["paragraphs", "captions"] as TypographyRole[]) {
@@ -755,7 +1003,10 @@ export default function SiteDesignEditor({
 
   function applyButtonPreset(preset: (typeof BUTTON_PRESETS)[number]) {
     if (!selectedId) {
-      notify({ tone: "info", text: "Select a section first, then choose a button style." });
+      notify({
+        tone: "info",
+        text: "Select a section first, then choose a button style.",
+      });
       return;
     }
     const next = clone(design);
@@ -781,7 +1032,11 @@ export default function SiteDesignEditor({
     } else if (type === "line") {
       shape.width = 320;
       shape.height = 6;
-    } else if (type === "wave" || type === "curved-divider" || type === "diagonal-divider") {
+    } else if (
+      type === "wave" ||
+      type === "curved-divider" ||
+      type === "diagonal-divider"
+    ) {
       shape.width = 320;
       shape.height = 70;
     } else if (type === "dots") {
@@ -910,8 +1165,7 @@ export default function SiteDesignEditor({
         { method: "DELETE" },
       );
       const json = await res.json().catch(() => ({}));
-      if (!res.ok)
-        throw new Error(json.error || "Could not reset the draft.");
+      if (!res.ok) throw new Error(json.error || "Could not reset the draft.");
       const restored = cleanSiteDesign(json.design ?? emptySiteDesign());
       setDesign(restored);
       setSavedJson(JSON.stringify(restored));
@@ -997,6 +1251,8 @@ export default function SiteDesignEditor({
     setElementSel(null);
     setWorkspaceDoc(null);
     setWorkspaceBlocked(false);
+    setInspectorTab("design");
+    setZoom("fit");
   }
 
   useEffect(() => {
@@ -1027,9 +1283,9 @@ export default function SiteDesignEditor({
       const section = workspaceDoc.querySelector(
         `[data-cms-design-section="${escape(selectedId)}"]`,
       );
-      const found = section?.querySelectorAll(elementSel.tag)?.[elementSel.index] as
-        | HTMLElement
-        | undefined;
+      const found = section?.querySelectorAll(elementSel.tag)?.[
+        elementSel.index
+      ] as HTMLElement | undefined;
       if (found) {
         marked = found;
         found.setAttribute("data-cms-design-element-selected", "");
@@ -1045,7 +1301,14 @@ export default function SiteDesignEditor({
       styleEl?.remove();
       cleanupApply();
     };
-  }, [workspaceOpen, workspaceDoc, previewDesign, refs, selectedId, elementSel]);
+  }, [
+    workspaceOpen,
+    workspaceDoc,
+    previewDesign,
+    refs,
+    selectedId,
+    elementSel,
+  ]);
 
   // Measure the selected section so the workspace preview can show *only*
   // that section, cropped from the live page (no other sections around it).
@@ -1125,44 +1388,14 @@ export default function SiteDesignEditor({
         setElementSel(null);
         return;
       }
-      const tag = el.tagName.toLowerCase();
-      const index = Array.from(section.querySelectorAll(tag)).indexOf(el);
-      let role: TypographyRole | null = null;
-      let kind: ElementSel["kind"] = "text";
-      let label = "Text";
-      if (tag === "h1") {
-        role = "main-headings";
-        kind = "heading";
-        label = "Main heading";
-      } else if (tag === "h2") {
-        role = "section-headings";
-        kind = "heading";
-        label = "Heading";
-      } else if (tag === "h3" || tag === "h4") {
-        role = "subheadings";
-        kind = "heading";
-        label = "Subheading";
-      } else if (tag === "p") {
-        role = "paragraphs";
-        kind = "paragraph";
-        label = "Paragraph";
-      } else if (tag === "a" || tag === "button") {
-        const inNav = Boolean(el.closest("nav"));
-        role = inNav ? "navigation-links" : "buttons";
-        kind = inNav ? "link" : "button";
-        label = inNav ? "Navigation link" : "Button";
-      } else if (tag === "figcaption" || tag === "small") {
-        role = "captions";
-        kind = "caption";
-        label = "Caption";
-      } else if (tag === "img") {
-        kind = "image";
-        label = "Photo";
-      }
-      setElementSel({ tag, index, role, kind, label });
-      if (role) {
-        setTypographyRole(role);
+      const sel = describeElement(el, section);
+      setElementSel(sel);
+      if (sel.role) {
+        setTypographyRole(sel.role);
         setSectionOverride(true);
+        setInspectorTab("text");
+      } else {
+        setInspectorTab("design");
       }
     };
     workspaceDoc.addEventListener("click", onClick, true);
@@ -1174,11 +1407,7 @@ export default function SiteDesignEditor({
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
       const target = event.target as HTMLElement | null;
-      if (
-        target &&
-        /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)
-      )
-        return;
+      if (target && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) return;
       if (elementSel) setElementSel(null);
       else closeWorkspace();
     };
@@ -1200,23 +1429,108 @@ export default function SiteDesignEditor({
   }, [workspaceOpen, workspaceDoc, elementSel]);
 
   const targetWidth = DEVICE_WIDTH[device];
-  const frameScale =
-    wrapWidth > 0 ? Math.min(1, wrapWidth / targetWidth) : 1;
+  const frameScale = wrapWidth > 0 ? Math.min(1, wrapWidth / targetWidth) : 1;
   const workspaceScale =
-    workspaceWrapWidth > 0
-      ? Math.min(1, workspaceWrapWidth / targetWidth)
-      : 1;
-  // Scale that fits the cropped section (width *and* height) in the workspace.
-  const cropScale =
-    cropRect && workspaceWrapWidth > 0
+    workspaceWrapWidth > 0 ? Math.min(1, workspaceWrapWidth / targetWidth) : 1;
+  // Only crop to the section when it really has a box (hidden = 0x0).
+  const crop = cropRect && cropRect.w >= 2 && cropRect.h >= 2 ? cropRect : null;
+  const sectionMissing = Boolean(workspaceDoc && selectedId && !crop);
+  // "Fit" scale for the cropped section; a fixed zoom overrides it.
+  const fitScale =
+    crop && workspaceWrapWidth > 0
       ? Math.min(
           1,
-          workspaceWrapWidth / Math.max(1, cropRect.w),
-          workspaceWrapHeight > 0
-            ? workspaceWrapHeight / Math.max(1, cropRect.h)
-            : 1,
+          Math.max(1, workspaceWrapWidth - 64) / crop.w,
+          workspaceWrapHeight > 64 ? (workspaceWrapHeight - 64) / crop.h : 1,
         )
       : workspaceScale;
+  const cropScale = zoom === "fit" ? Math.max(0.1, fitScale) : zoom / 100;
+
+  function zoomBy(direction: -1 | 1) {
+    const current = Math.round(cropScale * 100);
+    const next =
+      direction === 1
+        ? ZOOM_STEPS.find((step) => step > current)
+        : [...ZOOM_STEPS].reverse().find((step) => step < current);
+    if (next) setZoom(next);
+  }
+
+  function switchSection(id: string) {
+    setSelectedId(id);
+    setShapeId(null);
+    setElementSel(null);
+    setInspectorTab("design");
+  }
+
+  function stepSection(direction: -1 | 1) {
+    if (!selectedId) return;
+    const target = allIds[allIds.indexOf(selectedId) + direction];
+    if (target) switchSection(target);
+  }
+
+  function selectLayer(layer: LayerItem) {
+    setElementSel({
+      tag: layer.tag,
+      index: layer.index,
+      role: layer.role,
+      kind: layer.kind,
+      label: layer.label,
+    });
+    if (layer.role) {
+      setTypographyRole(layer.role);
+      setSectionOverride(true);
+      setInspectorTab("text");
+    } else {
+      setInspectorTab("design");
+    }
+  }
+
+  function openInspectorFor(id: PanelId) {
+    if (id === "typography") setInspectorTab("text");
+    else if (id === "layout" || id === "spacing") setInspectorTab("layout");
+    else if (id === "shapes") setInspectorTab("shapes");
+    else if (id === "responsive") setInspectorTab("device");
+    else setInspectorTab("design");
+  }
+
+  // List the headings, text, buttons and photos inside the selected section
+  // so they can be picked from the Layers list as well as on the canvas.
+  useEffect(() => {
+    if (!workspaceOpen || !workspaceDoc || !selectedId) {
+      setLayers([]);
+      return;
+    }
+    const escape = (id: string) =>
+      workspaceDoc.defaultView?.CSS?.escape?.(id) ?? id.replace(/"/g, "");
+    const scan = () => {
+      const section = workspaceDoc.querySelector(
+        `[data-cms-design-section="${escape(selectedId)}"]`,
+      );
+      if (!section) {
+        setLayers([]);
+        return;
+      }
+      const items: LayerItem[] = Array.from(
+        section.querySelectorAll(ELEMENT_SELECTOR),
+      )
+        .filter((el) => !el.closest("[data-design-shape]"))
+        .slice(0, 60)
+        .map((el) => ({
+          ...describeElement(el as HTMLElement, section),
+          text: (el.getAttribute("alt") || el.textContent || "")
+            .replace(/\s+/g, " ")
+            .trim()
+            .slice(0, 48),
+        }));
+      setLayers((prev) =>
+        JSON.stringify(prev) === JSON.stringify(items) ? prev : items,
+      );
+    };
+    scan();
+    // Run again once the page's own scripts have rendered.
+    const timer = window.setTimeout(scan, 500);
+    return () => window.clearTimeout(timer);
+  }, [workspaceOpen, workspaceDoc, selectedId, previewDesign, refs]);
 
   /* ---- custom section content modal ---- */
 
@@ -1253,9 +1567,7 @@ export default function SiteDesignEditor({
   return (
     <div
       className={
-        device === "desktop"
-          ? "space-y-4 xl:-mx-10 2xl:-mx-24"
-          : "space-y-4"
+        device === "desktop" ? "space-y-4 xl:-mx-10 2xl:-mx-24" : "space-y-4"
       }
     >
       <AdminPanel className="admin-fade">
@@ -1364,7 +1676,9 @@ export default function SiteDesignEditor({
             type="button"
             className={primaryBtnClass}
             onClick={() => setConfirmPublish(true)}
-            disabled={loading || saving || publishing || compare === "published"}
+            disabled={
+              loading || saving || publishing || compare === "published"
+            }
           >
             {publishing ? "Publishing…" : "Publish"}
           </button>
@@ -1373,9 +1687,7 @@ export default function SiteDesignEditor({
         <div className="mt-4 flex flex-wrap items-center gap-3 text-xs">
           <span
             className={`rounded-full px-3 py-1 font-bold ${
-              dirty
-                ? "bg-gold/20 text-navy"
-                : "bg-mist text-slate"
+              dirty ? "bg-gold/20 text-navy" : "bg-mist text-slate"
             }`}
           >
             {dirty
@@ -1452,8 +1764,7 @@ export default function SiteDesignEditor({
                   const custom = customHere.some(
                     (section) => section.id === id,
                   );
-                  const thumbLayout =
-                    styleOf(effective, id).layout ?? "full";
+                  const thumbLayout = styleOf(effective, id).layout ?? "full";
                   return (
                     <div
                       key={id}
@@ -1672,56 +1983,54 @@ export default function SiteDesignEditor({
             <div
               ref={wrapRef}
               className={
-                device === "desktop"
-                  ? "w-full flex-1 min-h-[70vh]"
-                  : "w-full"
+                device === "desktop" ? "w-full flex-1 min-h-[70vh]" : "w-full"
               }
             >
-            <div
-              className="relative mx-auto overflow-hidden rounded-xl border border-line bg-white"
-              style={{
-                height: device === "desktop" ? "100%" : "70vh",
-                width: targetWidth * frameScale,
-              }}
-            >
-              {!frameDoc && !blocked ? (
-                <div className="absolute inset-0 z-10 grid place-items-center bg-white/80 text-sm font-semibold text-slate">
-                  Loading the page…
-                </div>
-              ) : null}
-              {blocked ? (
-                <div className="absolute inset-0 z-10 grid place-items-center bg-white p-6 text-center text-sm text-red-700">
-                  This page cannot be shown in the editor. Ask the developer to
-                  allow the site to frame itself.
-                </div>
-              ) : null}
-              <iframe
-                key={`${scope}-${currentPath}-${reloadKey}`}
-                ref={frameRef}
-                src={`${currentPath}?nu-edit=1`}
-                title={`Design preview of ${pageTitle}`}
+              <div
+                className="relative mx-auto overflow-hidden rounded-xl border border-line bg-white"
                 style={{
-                  width: targetWidth,
-                  height:
-                    device === "desktop" && wrapHeight > 0
-                      ? `${wrapHeight / frameScale}px`
-                      : `calc(70vh / ${frameScale})`,
-                  transform: `scale(${frameScale})`,
-                  transformOrigin: "top left",
+                  height: device === "desktop" ? "100%" : "70vh",
+                  width: targetWidth * frameScale,
                 }}
-                className="max-w-none border-0 bg-white"
-                onLoad={() => {
-                  let doc: Document | null = null;
-                  try {
-                    doc = frameRef.current?.contentDocument ?? null;
-                  } catch {
-                    doc = null;
-                  }
-                  setFrameDoc(doc);
-                  setBlocked(!doc);
-                }}
-              />
-            </div>
+              >
+                {!frameDoc && !blocked ? (
+                  <div className="absolute inset-0 z-10 grid place-items-center bg-white/80 text-sm font-semibold text-slate">
+                    Loading the page…
+                  </div>
+                ) : null}
+                {blocked ? (
+                  <div className="absolute inset-0 z-10 grid place-items-center bg-white p-6 text-center text-sm text-red-700">
+                    This page cannot be shown in the editor. Ask the developer
+                    to allow the site to frame itself.
+                  </div>
+                ) : null}
+                <iframe
+                  key={`${scope}-${currentPath}-${reloadKey}`}
+                  ref={frameRef}
+                  src={`${currentPath}?nu-edit=1`}
+                  title={`Design preview of ${pageTitle}`}
+                  style={{
+                    width: targetWidth,
+                    height:
+                      device === "desktop" && wrapHeight > 0
+                        ? `${wrapHeight / frameScale}px`
+                        : `calc(70vh / ${frameScale})`,
+                    transform: `scale(${frameScale})`,
+                    transformOrigin: "top left",
+                  }}
+                  className="max-w-none border-0 bg-white"
+                  onLoad={() => {
+                    let doc: Document | null = null;
+                    try {
+                      doc = frameRef.current?.contentDocument ?? null;
+                    } catch {
+                      doc = null;
+                    }
+                    setFrameDoc(doc);
+                    setBlocked(!doc);
+                  }}
+                />
+              </div>
             </div>
             <p className="mt-2 text-center text-xs text-slate">
               {DEVICE_LABEL[device]} preview ({targetWidth}px wide) — the page
@@ -1749,7 +2058,10 @@ export default function SiteDesignEditor({
             ) : null}
           </div>
 
-          <div className="mt-3 flex flex-wrap gap-1.5" aria-label="Appearance options">
+          <div
+            className="mt-3 flex flex-wrap gap-1.5"
+            aria-label="Appearance options"
+          >
             {PANELS.map((item) => (
               <button
                 key={item.id}
@@ -1795,9 +2107,7 @@ export default function SiteDesignEditor({
                     hidden: !selectedStyle?.hidden,
                   })
                 }
-                onReset={() =>
-                  selectedId && setConfirmSectionReset(selectedId)
-                }
+                onReset={() => selectedId && setConfirmSectionReset(selectedId)}
                 onDelete={() =>
                   selectedId && setConfirmCustomDelete(selectedId)
                 }
@@ -1826,8 +2136,8 @@ export default function SiteDesignEditor({
                 <div className="rounded-2xl border border-line bg-mist/40 p-3">
                   <p className={labelClass}>Quick text styles</p>
                   <p className="text-xs text-slate">
-                    One click applies a matching set of fonts everywhere.
-                    You can still adjust anything afterwards.
+                    One click applies a matching set of fonts everywhere. You
+                    can still adjust anything afterwards.
                   </p>
                   <div className="mt-2 grid grid-cols-2 gap-2">
                     {TYPOGRAPHY_PRESETS.map((preset) => (
@@ -1850,10 +2160,10 @@ export default function SiteDesignEditor({
                     ))}
                   </div>
                   <p className="mt-2 text-[11px] text-slate">
-                    Tap a style to preview it first — nothing changes until
-                    you press “Use this look” above the preview. To change one
-                    section only, pick it in the preview and use “This
-                    section” below.
+                    Tap a style to preview it first — nothing changes until you
+                    press “Use this look” above the preview. To change one
+                    section only, pick it in the preview and use “This section”
+                    below.
                   </p>
                 </div>
 
@@ -1953,15 +2263,17 @@ export default function SiteDesignEditor({
                   <p className={labelClass}>
                     Text size:{" "}
                     {currentTypography.sizes?.desktop ??
-                      ({
-                        "main-headings": 44,
-                        "section-headings": 32,
-                        subheadings: 20,
-                        paragraphs: 16,
-                        buttons: 16,
-                        "navigation-links": 14,
-                        captions: 12,
-                      } as Record<TypographyRole, number>)[typographyRole]}
+                      (
+                        {
+                          "main-headings": 44,
+                          "section-headings": 32,
+                          subheadings: 20,
+                          paragraphs: 16,
+                          buttons: 16,
+                          "navigation-links": 14,
+                          captions: 12,
+                        } as Record<TypographyRole, number>
+                      )[typographyRole]}
                     px
                   </p>
                   <input
@@ -1970,15 +2282,17 @@ export default function SiteDesignEditor({
                     max={120}
                     value={
                       currentTypography.sizes?.desktop ??
-                      ({
-                        "main-headings": 44,
-                        "section-headings": 32,
-                        subheadings: 20,
-                        paragraphs: 16,
-                        buttons: 16,
-                        "navigation-links": 14,
-                        captions: 12,
-                      } as Record<TypographyRole, number>)[typographyRole]
+                      (
+                        {
+                          "main-headings": 44,
+                          "section-headings": 32,
+                          subheadings: 20,
+                          paragraphs: 16,
+                          buttons: 16,
+                          "navigation-links": 14,
+                          captions: 12,
+                        } as Record<TypographyRole, number>
+                      )[typographyRole]
                     }
                     onChange={(event) =>
                       updateTypography(typographyRole, {
@@ -1996,8 +2310,8 @@ export default function SiteDesignEditor({
                     <span>Large</span>
                   </div>
                   <p className="text-xs text-slate">
-                    On phones and tablets, sizes adjust automatically unless
-                    you set them under Advanced Settings.
+                    On phones and tablets, sizes adjust automatically unless you
+                    set them under Advanced Settings.
                   </p>
                 </div>
 
@@ -2035,9 +2349,7 @@ export default function SiteDesignEditor({
                   ]}
                   onChange={(value) =>
                     updateTypography(typographyRole, {
-                      align: value
-                        ? (value as Typography["align"])
-                        : undefined,
+                      align: value ? (value as Typography["align"]) : undefined,
                     })
                   }
                 />
@@ -2070,7 +2382,8 @@ export default function SiteDesignEditor({
                         currentTypography.transform !== "none"
                           ? currentTypography.transform
                           : undefined,
-                      backgroundColor: currentTypography.background || undefined,
+                      backgroundColor:
+                        currentTypography.background || undefined,
                       border:
                         currentTypography.borderWidth &&
                         currentTypography.borderColor
@@ -2083,7 +2396,9 @@ export default function SiteDesignEditor({
                           ? `${currentTypography.paddingY ?? 0}px ${currentTypography.paddingX ?? 0}px`
                           : undefined,
                       display:
-                        typographyRole === "buttons" ? "inline-block" : undefined,
+                        typographyRole === "buttons"
+                          ? "inline-block"
+                          : undefined,
                     }}
                   >
                     {typographyRole === "buttons"
@@ -2140,7 +2455,9 @@ export default function SiteDesignEditor({
                       max={20}
                       step={0.5}
                       onChange={(value) =>
-                        updateTypography(typographyRole, { letterSpacing: value })
+                        updateTypography(typographyRole, {
+                          letterSpacing: value,
+                        })
                       }
                     />
                     <SelectField
@@ -2191,7 +2508,9 @@ export default function SiteDesignEditor({
                           label="Button background color"
                           value={currentTypography.background ?? ""}
                           onChange={(value) =>
-                            updateTypography(typographyRole, { background: value })
+                            updateTypography(typographyRole, {
+                              background: value,
+                            })
                           }
                         />
                         <NumberField
@@ -2432,7 +2751,7 @@ export default function SiteDesignEditor({
         </div>
       </section>
 
-      {/* ---------- focused section workspace ---------- */}
+      {/* ---------- focused section workspace (Figma-style) ---------- */}
       {workspaceOpen ? (
         <div
           className="fixed inset-0 z-[90] flex flex-col bg-mist"
@@ -2440,17 +2759,18 @@ export default function SiteDesignEditor({
           aria-modal="true"
           aria-label={`Editing ${selectedId ? titleOf(selectedId) : "section"}`}
         >
-          <div className="flex flex-wrap items-center gap-2 border-b border-line bg-white px-4 py-3">
+          {/* top bar */}
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line bg-white px-3 py-2">
             <button
               type="button"
               className={secondaryBtnClass}
               onClick={closeWorkspace}
             >
-              ← Back to full website
+              ← Back to website
             </button>
             <div className="min-w-0">
-              <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-royal">
-                Section workspace
+              <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-royal">
+                Section editor · {pageTitle}
               </p>
               <p className="truncate text-sm font-extrabold text-navy">
                 {selectedId ? titleOf(selectedId) : "No section selected"}
@@ -2462,31 +2782,92 @@ export default function SiteDesignEditor({
                 ) : null}
               </p>
             </div>
-            <span
-              className={`rounded-full px-3 py-1 text-xs font-bold ${
-                dirty ? "bg-gold/20 text-navy" : "bg-mist text-slate"
-              }`}
-            >
-              {dirty ? "Unsaved changes" : "All changes saved"}
-            </span>
+
+            <div className="flex items-center gap-2 lg:mx-auto">
+              <div className="flex overflow-hidden rounded-full border border-line text-xs font-bold">
+                {DEVICES.map((item) => (
+                  <button
+                    key={item}
+                    type="button"
+                    onClick={() => setDevice(item)}
+                    aria-pressed={device === item}
+                    title={`${DEVICE_LABEL[item]} · ${DEVICE_WIDTH[item]}px`}
+                    className={`px-3 py-1.5 ${
+                      device === item
+                        ? "bg-navy text-white"
+                        : "bg-white text-navy hover:bg-mist"
+                    }`}
+                  >
+                    {DEVICE_LABEL[item]}
+                  </button>
+                ))}
+              </div>
+              <div className="flex items-center overflow-hidden rounded-full border border-line text-xs font-bold">
+                <button
+                  type="button"
+                  className="px-2.5 py-1.5 text-navy hover:bg-mist"
+                  onClick={() => zoomBy(-1)}
+                  aria-label="Zoom out"
+                >
+                  −
+                </button>
+                <select
+                  aria-label="Zoom"
+                  value={zoom === "fit" ? "fit" : String(zoom)}
+                  onChange={(event) =>
+                    setZoom(
+                      event.target.value === "fit"
+                        ? "fit"
+                        : Number(event.target.value),
+                    )
+                  }
+                  className="border-x border-line bg-white px-2 py-1.5 text-xs font-bold text-navy"
+                >
+                  <option value="fit">
+                    Fit ({Math.round(cropScale * 100)}%)
+                  </option>
+                  {ZOOM_STEPS.map((step) => (
+                    <option key={step} value={step}>
+                      {step}%
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  className="px-2.5 py-1.5 text-navy hover:bg-mist"
+                  onClick={() => zoomBy(1)}
+                  aria-label="Zoom in"
+                >
+                  +
+                </button>
+              </div>
+            </div>
+
             <div className="ml-auto flex flex-wrap items-center gap-2">
+              <span
+                className={`hidden rounded-full px-3 py-1 text-xs font-bold sm:inline ${
+                  dirty ? "bg-gold/20 text-navy" : "bg-mist text-slate"
+                }`}
+              >
+                {dirty ? "Unsaved changes" : "All changes saved"}
+              </span>
               <button
                 type="button"
                 className={secondaryBtnClass}
                 onClick={undo}
                 disabled={history.length === 0 || loading}
-                title="Undo the last change"
+                title="Undo (Ctrl+Z)"
               >
-                ↶ Undo
+                ↶
               </button>
               <button
                 type="button"
                 className={secondaryBtnClass}
                 onClick={redo}
                 disabled={future.length === 0 || loading}
-                title="Redo the last undone change"
+                title="Redo (Ctrl+Shift+Z)"
               >
-                ↷ Redo
+                ↷
               </button>
               <button
                 type="button"
@@ -2508,574 +2889,735 @@ export default function SiteDesignEditor({
                 type="button"
                 className={secondaryBtnClass}
                 onClick={closeWorkspace}
-                aria-label="Close workspace"
-                title="Close workspace (changes are kept in the editor)"
+                aria-label="Close section editor"
+                title="Close (changes stay in the editor)"
               >
-                ✕ Close
+                ✕
               </button>
             </div>
           </div>
 
-          <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,2fr)_minmax(0,3fr)] lg:grid-cols-[minmax(0,1fr)_340px] lg:grid-rows-1">
-            {/* left: live section preview */}
-            <div className="flex min-h-0 flex-col p-3">
-              <p className="mb-2 text-sm font-semibold text-navy">
-                {elementSel
-                  ? `Selected: ${elementSel.label} — change its look on the right. Click the section background to go back to section settings.`
-                  : "Showing only the selected section. Click a heading, paragraph, button or photo inside it to edit it."}
-              </p>
-              <div
-                ref={workspaceWrapRef}
-                className="relative flex min-h-[320px] flex-1 items-center justify-center overflow-hidden rounded-xl border border-line bg-white lg:min-h-0"
-              >
-                {!workspaceDoc && !workspaceBlocked ? (
-                  <div className="absolute inset-0 z-10 grid place-items-center bg-white/80 text-sm font-semibold text-slate">
-                    Loading the page…
-                  </div>
-                ) : null}
-                {workspaceBlocked ? (
-                  <div className="absolute inset-0 z-10 grid place-items-center bg-white p-6 text-center text-sm text-red-700">
-                    This page cannot be shown in the editor.
-                  </div>
-                ) : null}
-                <div
-                  className="relative shrink-0 overflow-hidden"
-                  style={
-                    cropRect
-                      ? {
-                          width: cropRect.w * cropScale,
-                          height: cropRect.h * cropScale,
-                        }
-                      : {
-                          width: targetWidth * workspaceScale,
-                          height:
-                            workspaceWrapHeight > 0
-                              ? workspaceWrapHeight
-                              : "70vh",
-                        }
-                  }
-                >
-                  <iframe
-                    key={`workspace-${scope}-${currentPath}-${reloadKey}`}
-                    ref={workspaceFrameRef}
-                    src={`${currentPath}?nu-edit=1`}
-                    title={`Section preview of ${pageTitle}`}
-                    style={{
-                      width: targetWidth,
-                      height: cropRect
-                        ? cropRect.y + cropRect.h
-                        : workspaceWrapHeight > 0
-                          ? `${workspaceWrapHeight / workspaceScale}px`
-                          : `calc(70vh / ${workspaceScale})`,
-                      transform: `scale(${cropRect ? cropScale : workspaceScale})`,
-                      transformOrigin: "top left",
-                      position: cropRect ? "absolute" : "relative",
-                      left: cropRect ? -cropRect.x * cropScale : undefined,
-                      top: cropRect ? -cropRect.y * cropScale : undefined,
-                    }}
-                    className="block max-w-none border-0 bg-white"
-                    onLoad={() => {
-                      let doc: Document | null = null;
-                      try {
-                        doc =
-                          workspaceFrameRef.current?.contentDocument ?? null;
-                      } catch {
-                        doc = null;
-                      }
-                      setWorkspaceDoc(doc);
-                      setWorkspaceBlocked(!doc);
-                    }}
-                  />
+          <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)_minmax(0,1fr)] lg:grid-cols-[230px_minmax(0,1fr)_340px] lg:grid-rows-1">
+            {/* left: sections + layers */}
+            <aside className="hidden min-h-0 flex-col border-r border-line bg-white lg:flex">
+              <div className="flex items-center justify-between border-b border-line px-3 py-2">
+                <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-royal">
+                  Sections
+                </p>
+                <div className="flex gap-1">
+                  <button
+                    type="button"
+                    onClick={() => stepSection(-1)}
+                    disabled={!selectedId || allIds.indexOf(selectedId) <= 0}
+                    aria-label="Previous section"
+                    className="rounded-md px-2 py-0.5 text-sm font-bold text-navy hover:bg-mist disabled:opacity-30"
+                  >
+                    ↑
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => stepSection(1)}
+                    disabled={
+                      !selectedId ||
+                      allIds.indexOf(selectedId) >= allIds.length - 1
+                    }
+                    aria-label="Next section"
+                    className="rounded-md px-2 py-0.5 text-sm font-bold text-navy hover:bg-mist disabled:opacity-30"
+                  >
+                    ↓
+                  </button>
                 </div>
               </div>
-              <p className="mt-2 text-center text-xs text-slate">
-                Only the selected section is shown ({targetWidth}px wide{" "}
-                {DEVICE_LABEL[device].toLowerCase()} preview) — changes appear
-                here immediately.
+              <ul className="max-h-[38%] shrink-0 space-y-0.5 overflow-y-auto p-2">
+                {allIds.map((id) => (
+                  <li key={id}>
+                    <button
+                      type="button"
+                      onClick={() => switchSection(id)}
+                      aria-current={id === selectedId ? "true" : undefined}
+                      className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs font-semibold ${
+                        id === selectedId
+                          ? "bg-navy text-white"
+                          : "text-navy hover:bg-mist"
+                      }`}
+                    >
+                      <span className="min-w-0 flex-1 truncate">
+                        {titleOf(id)}
+                      </span>
+                      {styleOf(effective, id).hidden ? (
+                        <span className="text-[10px] opacity-70">hidden</span>
+                      ) : null}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+
+              <div className="border-y border-line px-3 py-2">
+                <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-royal">
+                  Layers in this section
+                </p>
+              </div>
+              <ul className="min-h-0 flex-1 space-y-0.5 overflow-y-auto p-2">
+                {layers.length === 0 ? (
+                  <li className="px-2 py-1 text-xs text-slate">
+                    Nothing to pick yet.
+                  </li>
+                ) : (
+                  layers.map((layer) => {
+                    const active =
+                      elementSel?.tag === layer.tag &&
+                      elementSel.index === layer.index;
+                    return (
+                      <li key={`${layer.tag}-${layer.index}`}>
+                        <button
+                          type="button"
+                          onClick={() => selectLayer(layer)}
+                          aria-current={active ? "true" : undefined}
+                          className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs ${
+                            active
+                              ? "bg-royal/10 font-bold text-royal"
+                              : "font-medium text-navy hover:bg-mist"
+                          }`}
+                        >
+                          <span
+                            aria-hidden
+                            className="grid size-5 shrink-0 place-items-center rounded bg-mist text-[10px] font-extrabold text-royal"
+                          >
+                            {LAYER_ICON[layer.kind]}
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate">
+                              {layer.text || layer.label}
+                            </span>
+                            <span className="block text-[10px] font-normal text-slate">
+                              {layer.label}
+                            </span>
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })
+                )}
+              </ul>
+            </aside>
+
+            {/* centre: canvas showing only this section */}
+            <div className="relative min-h-0 overflow-hidden">
+              {!workspaceDoc && !workspaceBlocked ? (
+                <div className="absolute inset-0 z-20 grid place-items-center bg-mist/90 text-sm font-semibold text-slate">
+                  Loading the page…
+                </div>
+              ) : null}
+              {workspaceBlocked ? (
+                <div className="absolute inset-0 z-20 grid place-items-center bg-white p-6 text-center text-sm text-red-700">
+                  This page cannot be shown in the editor.
+                </div>
+              ) : null}
+              {sectionMissing ? (
+                <div className="absolute inset-x-0 top-3 z-20 mx-auto w-fit max-w-[92%] rounded-xl border border-gold bg-white px-4 py-2 text-center text-xs font-semibold text-navy shadow">
+                  {selectedStyle?.hidden ? (
+                    <>
+                      This section is hidden on the website.{" "}
+                      <button
+                        type="button"
+                        className="font-bold text-royal underline"
+                        onClick={() =>
+                          selectedId &&
+                          updateSectionStyle(selectedId, { hidden: false })
+                        }
+                      >
+                        Show it
+                      </button>
+                    </>
+                  ) : (
+                    "This section could not be found on the page preview, so the whole page is shown."
+                  )}
+                </div>
+              ) : null}
+
+              <div
+                ref={workspaceWrapRef}
+                className="absolute inset-0 overflow-auto"
+                style={{
+                  backgroundColor: "#e8ebf3",
+                  backgroundImage:
+                    "radial-gradient(#c3c9dc 1px, transparent 1px)",
+                  backgroundSize: "18px 18px",
+                }}
+              >
+                <div className="flex min-h-full min-w-full flex-col items-center justify-center gap-2 p-8">
+                  <p className="text-[11px] font-bold text-slate">
+                    {selectedId ? titleOf(selectedId) : "Page"}
+                    {crop
+                      ? ` · ${Math.round(crop.w)} × ${Math.round(crop.h)}`
+                      : ` · ${targetWidth}px`}
+                  </p>
+                  <div
+                    className="relative shrink-0 overflow-hidden bg-white shadow-[0_10px_40px_rgba(31,47,122,0.22)] ring-1 ring-black/10"
+                    style={
+                      crop
+                        ? {
+                            width: crop.w * cropScale,
+                            height: crop.h * cropScale,
+                          }
+                        : {
+                            width: targetWidth * workspaceScale,
+                            height:
+                              workspaceWrapHeight > 0
+                                ? Math.max(200, workspaceWrapHeight - 80)
+                                : "60vh",
+                          }
+                    }
+                  >
+                    <iframe
+                      key={`workspace-${scope}-${currentPath}-${reloadKey}`}
+                      ref={workspaceFrameRef}
+                      src={`${currentPath}?nu-edit=1`}
+                      title={`Section preview of ${pageTitle}`}
+                      style={{
+                        width: targetWidth,
+                        height: crop
+                          ? crop.y + crop.h
+                          : workspaceWrapHeight > 0
+                            ? `${Math.max(200, workspaceWrapHeight - 80) / workspaceScale}px`
+                            : `calc(60vh / ${workspaceScale})`,
+                        transform: `scale(${crop ? cropScale : workspaceScale})`,
+                        transformOrigin: "top left",
+                        position: crop ? "absolute" : "relative",
+                        left: crop ? -crop.x * cropScale : undefined,
+                        top: crop ? -crop.y * cropScale : undefined,
+                      }}
+                      className="block max-w-none border-0 bg-white"
+                      onLoad={() => {
+                        let doc: Document | null = null;
+                        try {
+                          doc =
+                            workspaceFrameRef.current?.contentDocument ?? null;
+                        } catch {
+                          doc = null;
+                        }
+                        setWorkspaceDoc(doc);
+                        setWorkspaceBlocked(!doc);
+                      }}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <p className="pointer-events-none absolute bottom-2 left-1/2 z-10 max-w-[92%] -translate-x-1/2 truncate rounded-full bg-white/90 px-3 py-1 text-[11px] font-semibold text-slate shadow">
+                {elementSel
+                  ? `${elementSel.label} selected · click the section background to go back`
+                  : "Click a heading, paragraph, button or photo to edit it · Esc to close"}
               </p>
             </div>
 
-            {/* right: design inspector */}
-            <aside className="min-h-0 overflow-y-auto border-t border-line bg-white p-4 lg:border-l lg:border-t-0">
-              {elementSel?.kind === "image" ? (
-                <div className="mb-3 rounded-2xl border border-line bg-mist/40 p-3">
-                  <p className="text-sm font-bold text-navy">Photo selected</p>
-                  <p className="mt-1 text-xs text-slate">
-                    Photos are replaced in Edit Content (words &amp; photos).
-                    Background photos for the whole section can be changed
-                    under Colors &amp; Background below.
-                  </p>
-                  <button
-                    type="button"
-                    className={`mt-2 w-full ${secondaryBtnClass}`}
-                    onClick={() =>
-                      selectedId && onEditSection(selectedId)
-                    }
-                  >
-                    Replace photo in Edit Content
-                  </button>
-                  <button
-                    type="button"
-                    className={`mt-2 w-full ${secondaryBtnClass}`}
-                    onClick={() => setElementSel(null)}
-                  >
-                    Back to section settings
-                  </button>
-                </div>
-              ) : null}
-
-              {elementSel && elementSel.kind !== "image" ? (
-                <div className="mb-3 flex items-center justify-between gap-2 rounded-2xl border border-line bg-mist/40 p-3">
-                  <p className="text-sm font-bold text-navy">
-                    Selected: {elementSel.label}
-                  </p>
-                  <button
-                    type="button"
-                    className="text-xs font-bold text-royal underline"
-                    onClick={() => setElementSel(null)}
-                  >
-                    Section settings
-                  </button>
-                </div>
-              ) : null}
-
-              {!elementSel ? (
-                <div className="mb-3">
-                  <SectionsPanel
-                    selectedId={selectedId}
-                    selectedTitle={selectedId ? titleOf(selectedId) : null}
-                    selectedCustom={Boolean(selectedCustom)}
-                    hidden={Boolean(selectedStyle?.hidden)}
-                    onEdit={() => {
-                      if (!selectedId) return;
-                      if (selectedCustom) openCustomEditor(selectedId);
-                      else onEditSection(selectedId);
-                    }}
-                    onDuplicate={() =>
-                      selectedId && duplicateSection(selectedId)
-                    }
-                    onToggleHidden={() =>
-                      selectedId &&
-                      updateSectionStyle(selectedId, {
-                        hidden: !selectedStyle?.hidden,
-                      })
-                    }
-                    onReset={() =>
-                      selectedId && setConfirmSectionReset(selectedId)
-                    }
-                    onDelete={() =>
-                      selectedId && setConfirmCustomDelete(selectedId)
-                    }
-                    layout={selectedStyle?.layout}
-                    background={selectedStyle?.background}
-                    onLayout={(layout) =>
-                      selectedId && updateSectionStyle(selectedId, { layout })
-                    }
-                    onSpacing={(top, bottom) =>
-                      selectedId &&
-                      updateSectionStyle(selectedId, {
-                        paddingTop: top,
-                        paddingBottom: bottom,
-                      })
-                    }
-                    onBackground={(color) =>
-                      selectedId &&
-                      updateSectionStyle(selectedId, { background: color })
-                    }
-                    onOpenPanel={(id) => {
-                      setPanel(id);
-                      closeWorkspace();
-                    }}
-                  />
-                </div>
-              ) : null}
-
-              <details open className="mb-3 rounded-2xl border border-line p-3">
-                <summary className="cursor-pointer text-sm font-extrabold text-navy">
-                  Layout
-                </summary>
-                <div className="mt-3">
-                  <LayoutPanel
-                    style={selectedStyle}
-                    onLayout={(layout) =>
-                      selectedId &&
-                      updateSectionStyle(selectedId, { layout })
-                    }
-                    onNumber={(key, value) =>
-                      selectedId &&
-                      updateSectionStyle(selectedId, {
-                        [key]: value,
-                      } as Partial<SectionStyle>)
-                    }
-                    onAlign={(key, value) =>
-                      selectedId &&
-                      updateSectionStyle(selectedId, {
-                        [key]: value,
-                      } as Partial<SectionStyle>)
-                    }
-                  />
-                </div>
-              </details>
-
-              <details
-                open={Boolean(elementSel?.role)}
-                className="mb-3 rounded-2xl border border-line p-3"
+            {/* right: inspector */}
+            <aside className="flex min-h-0 flex-col border-t border-line bg-white lg:border-l lg:border-t-0">
+              <div
+                role="tablist"
+                aria-label="Design tools"
+                className="grid shrink-0 grid-cols-5 border-b border-line"
               >
-                <summary className="cursor-pointer text-sm font-extrabold text-navy">
-                  Fonts &amp; Text
-                  {elementSel?.role
-                    ? ` — ${elementSel.label.toLowerCase()}`
-                    : ""}
-                </summary>
-                <div className="mt-3 space-y-4">
-                  <div className="flex overflow-hidden rounded-full border border-line text-[11px] font-bold">
-                    <button
-                      type="button"
-                      onClick={() => setSectionOverride(false)}
-                      aria-pressed={!sectionOverride}
-                      className={`flex-1 px-2 py-2 ${
-                        !sectionOverride
-                          ? "bg-navy text-white"
-                          : "bg-white text-navy"
-                      }`}
-                    >
-                      Whole design
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setSectionOverride(true)}
-                      disabled={!selectedId}
-                      aria-pressed={sectionOverride}
-                      className={`flex-1 px-2 py-2 disabled:opacity-50 ${
-                        sectionOverride
-                          ? "bg-navy text-white"
-                          : "bg-white text-navy"
-                      }`}
-                    >
-                      This section
-                    </button>
-                  </div>
-                  <SelectField
-                    label="Which text"
-                    value={typographyRole}
-                    options={TYPOGRAPHY_ROLES.map((role) => ({
-                      value: role.id,
-                      label: role.label,
-                    }))}
-                    onChange={(value) =>
-                      setTypographyRole(value as TypographyRole)
-                    }
-                  />
-                  <SelectField
-                    label="Font"
-                    value={currentTypography.fontFamily ?? ""}
-                    options={[
-                      { value: "", label: "Use the site font" },
-                      ...FONT_OPTIONS.map((font) => ({
-                        value: font,
-                        label: font,
-                      })),
-                    ]}
-                    onChange={(value) =>
-                      updateTypography(typographyRole, {
-                        fontFamily: value || undefined,
-                      })
-                    }
-                  />
-                  <div>
-                    <p className={labelClass}>
-                      Text size: {currentTypography.sizes?.desktop ?? 16}px
+                {INSPECTOR_TABS.map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={inspectorTab === tab.id}
+                    onClick={() => setInspectorTab(tab.id)}
+                    className={`flex flex-col items-center gap-0.5 border-b-2 px-1 py-2 text-[10px] font-bold ${
+                      inspectorTab === tab.id
+                        ? "border-gold bg-mist text-navy"
+                        : "border-transparent text-slate hover:bg-mist/60 hover:text-navy"
+                    }`}
+                  >
+                    <span aria-hidden className="text-sm leading-none">
+                      {tab.icon}
+                    </span>
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3">
+                {!selectedId ? (
+                  <p className="rounded-2xl border border-line bg-mist/40 p-3 text-sm text-slate">
+                    Pick a section on the left to start designing it.
+                  </p>
+                ) : null}
+
+                {elementSel ? (
+                  <div className="flex items-center justify-between gap-2 rounded-2xl border border-royal/30 bg-royal/5 p-3">
+                    <p className="text-sm font-bold text-navy">
+                      {elementSel.label}
+                      <span className="block text-[11px] font-normal text-slate">
+                        in {selectedId ? titleOf(selectedId) : "section"}
+                      </span>
                     </p>
-                    <input
-                      type="range"
-                      min={8}
-                      max={120}
-                      value={currentTypography.sizes?.desktop ?? 16}
-                      onChange={(event) =>
-                        updateTypography(typographyRole, {
-                          sizes: {
-                            ...currentTypography.sizes,
-                            desktop: Number(event.target.value),
-                          },
-                        })
-                      }
-                      className="mt-1 w-full accent-[#2f54b0]"
-                      aria-label="Text size"
-                    />
-                    <div className="flex justify-between text-[11px] text-slate">
-                      <span>Small</span>
-                      <span>Large</span>
-                    </div>
+                    <button
+                      type="button"
+                      className="text-xs font-bold text-royal underline"
+                      onClick={() => {
+                        setElementSel(null);
+                        setInspectorTab("design");
+                      }}
+                    >
+                      Whole section
+                    </button>
                   </div>
-                  <SelectField
-                    label="Bold or regular?"
-                    value={
-                      currentTypography.weight !== undefined
-                        ? String(currentTypography.weight)
-                        : ""
-                    }
-                    options={[
-                      { value: "", label: "As on the website now" },
-                      { value: "300", label: "Light" },
-                      { value: "400", label: "Regular" },
-                      { value: "500", label: "Medium" },
-                      { value: "600", label: "Semi-bold" },
-                      { value: "700", label: "Bold" },
-                      { value: "800", label: "Extra bold" },
-                    ]}
-                    onChange={(value) =>
-                      updateTypography(typographyRole, {
-                        weight: value ? Number(value) : undefined,
-                      })
-                    }
-                  />
-                  <SelectField
-                    label="Align text"
-                    value={currentTypography.align ?? ""}
-                    options={[
-                      { value: "", label: "Default" },
-                      { value: "left", label: "Left" },
-                      { value: "center", label: "Center" },
-                      { value: "right", label: "Right" },
-                      { value: "justify", label: "Justified" },
-                    ]}
-                    onChange={(value) =>
-                      updateTypography(typographyRole, {
-                        align: value
-                          ? (value as Typography["align"])
-                          : undefined,
-                      })
-                    }
-                  />
-                  <ColorField
-                    label="Text color"
-                    value={currentTypography.color ?? ""}
-                    onChange={(value) =>
-                      updateTypography(typographyRole, { color: value })
-                    }
-                  />
-                  {elementSel?.kind === "button" ||
-                  elementSel?.kind === "link" ? (
-                    <div>
-                      <p className={labelClass}>Button style (this section)</p>
-                      <div className="mt-2 grid grid-cols-2 gap-2">
-                        {BUTTON_PRESETS.map((preset) => (
+                ) : null}
+
+                {selectedId && inspectorTab === "design" ? (
+                  <>
+                    {elementSel?.kind === "image" ? (
+                      <PropertyBlock title="Photo">
+                        <p className="text-xs text-slate">
+                          Photos are replaced in Edit Content. The section’s own
+                          background photo is under Background below.
+                        </p>
+                        <button
+                          type="button"
+                          className={`w-full ${secondaryBtnClass}`}
+                          onClick={() => onEditSection(selectedId)}
+                        >
+                          Replace photo in Edit Content
+                        </button>
+                      </PropertyBlock>
+                    ) : null}
+
+                    {!elementSel ? (
+                      <SectionsPanel
+                        selectedId={selectedId}
+                        selectedTitle={titleOf(selectedId)}
+                        selectedCustom={Boolean(selectedCustom)}
+                        hidden={Boolean(selectedStyle?.hidden)}
+                        onEdit={() => {
+                          if (selectedCustom) openCustomEditor(selectedId);
+                          else onEditSection(selectedId);
+                        }}
+                        onDuplicate={() => duplicateSection(selectedId)}
+                        onToggleHidden={() =>
+                          updateSectionStyle(selectedId, {
+                            hidden: !selectedStyle?.hidden,
+                          })
+                        }
+                        onReset={() => setConfirmSectionReset(selectedId)}
+                        onDelete={() => setConfirmCustomDelete(selectedId)}
+                        layout={selectedStyle?.layout}
+                        background={selectedStyle?.background}
+                        onLayout={(layout) =>
+                          updateSectionStyle(selectedId, { layout })
+                        }
+                        onSpacing={(top, bottom) =>
+                          updateSectionStyle(selectedId, {
+                            paddingTop: top,
+                            paddingBottom: bottom,
+                          })
+                        }
+                        onBackground={(color) =>
+                          updateSectionStyle(selectedId, { background: color })
+                        }
+                        onOpenPanel={openInspectorFor}
+                      />
+                    ) : null}
+
+                    <PropertyBlock title="Background">
+                      <div className="grid grid-cols-2 gap-2">
+                        {COLOR_PRESETS.map((preset) => (
                           <button
                             key={preset.id}
                             type="button"
-                            onClick={() => applyButtonPreset(preset)}
-                            className={`${secondaryBtnClass} justify-center`}
+                            onClick={() => applyColorPreset(preset)}
+                            className={`${secondaryBtnClass} justify-center gap-2`}
                           >
+                            <span
+                              aria-hidden
+                              className="flex overflow-hidden rounded-full border border-line"
+                            >
+                              <span
+                                className="size-3.5"
+                                style={{ backgroundColor: preset.background }}
+                              />
+                              <span
+                                className="size-3.5"
+                                style={{ backgroundColor: preset.heading }}
+                              />
+                            </span>
                             {preset.label}
                           </button>
                         ))}
                       </div>
-                    </div>
-                  ) : null}
-                  <p className="text-xs text-slate">
-                    Line spacing, letter spacing and per-device sizes are in
-                    Fonts &amp; Text after closing the workspace.
-                  </p>
-                </div>
-              </details>
+                      <ColorField
+                        label="Background color"
+                        value={selectedStyle?.background ?? ""}
+                        onChange={(value) =>
+                          updateSectionStyle(selectedId, { background: value })
+                        }
+                      />
+                      <TextField
+                        label="Background image link"
+                        value={selectedStyle?.backgroundImage ?? ""}
+                        placeholder="/campus.jpg or https://…"
+                        onChange={(value) =>
+                          updateSectionStyle(selectedId, {
+                            backgroundImage: value || undefined,
+                          })
+                        }
+                      />
+                      <div className="grid max-h-40 grid-cols-4 gap-2 overflow-y-auto rounded-xl border border-line bg-white p-2">
+                        {media.length === 0 ? (
+                          <p className="col-span-full text-xs text-slate">
+                            No photos yet.
+                          </p>
+                        ) : (
+                          media.map((item) => (
+                            <button
+                              key={item.id}
+                              type="button"
+                              title={item.filename}
+                              onClick={() =>
+                                updateSectionStyle(selectedId, {
+                                  backgroundImage: item.url,
+                                })
+                              }
+                              className="overflow-hidden rounded-lg border-2 border-line hover:border-gold"
+                            >
+                              <Image
+                                src={item.url}
+                                alt={item.filename}
+                                width={80}
+                                height={60}
+                                unoptimized
+                                className="h-12 w-full object-cover"
+                              />
+                            </button>
+                          ))
+                        )}
+                      </div>
+                    </PropertyBlock>
 
-              <details className="mb-3 rounded-2xl border border-line p-3">
-                <summary className="cursor-pointer text-sm font-extrabold text-navy">
-                  Colors &amp; Background
-                </summary>
-                <div className="mt-3 space-y-4">
-                  <div className="grid grid-cols-2 gap-2">
-                    {COLOR_PRESETS.map((preset) => (
+                    <PropertyBlock title="Borders & corners">
+                      <ColorField
+                        label="Border color"
+                        value={selectedStyle?.borderColor ?? ""}
+                        onChange={(value) =>
+                          updateSectionStyle(selectedId, { borderColor: value })
+                        }
+                      />
+                      <div className="grid grid-cols-2 gap-2">
+                        <NumberField
+                          label="Border (px)"
+                          value={selectedStyle?.borderWidth}
+                          min={0}
+                          max={20}
+                          onChange={(value) =>
+                            updateSectionStyle(selectedId, {
+                              borderWidth: value,
+                            })
+                          }
+                        />
+                        <NumberField
+                          label="Corners (px)"
+                          value={selectedStyle?.radius}
+                          min={0}
+                          max={120}
+                          onChange={(value) =>
+                            updateSectionStyle(selectedId, { radius: value })
+                          }
+                        />
+                      </div>
+                    </PropertyBlock>
+                  </>
+                ) : null}
+
+                {selectedId && inspectorTab === "layout" ? (
+                  <>
+                    <PropertyBlock title="Layout">
+                      <LayoutPanel
+                        style={selectedStyle}
+                        onLayout={(layout) =>
+                          updateSectionStyle(selectedId, { layout })
+                        }
+                        onNumber={(key, value) =>
+                          updateSectionStyle(selectedId, {
+                            [key]: value,
+                          } as Partial<SectionStyle>)
+                        }
+                        onAlign={(key, value) =>
+                          updateSectionStyle(selectedId, {
+                            [key]: value,
+                          } as Partial<SectionStyle>)
+                        }
+                      />
+                    </PropertyBlock>
+                    <PropertyBlock title="Spacing">
+                      <SpacingPanel
+                        style={selectedStyle}
+                        onChange={(key, value) =>
+                          updateSectionStyle(selectedId, {
+                            [key]: value,
+                          } as Partial<SectionStyle>)
+                        }
+                        onPreset={(paddingTop, paddingBottom) =>
+                          updateSectionStyle(selectedId, {
+                            paddingTop,
+                            paddingBottom,
+                          })
+                        }
+                      />
+                    </PropertyBlock>
+                  </>
+                ) : null}
+
+                {selectedId && inspectorTab === "text" ? (
+                  <PropertyBlock
+                    title={
+                      elementSel?.role
+                        ? `Text · ${elementSel.label}`
+                        : "Fonts & text"
+                    }
+                  >
+                    {!elementSel ? (
+                      <p className="text-xs text-slate">
+                        Tip: click a heading, paragraph or button in the canvas
+                        (or pick it under Layers) to style it.
+                      </p>
+                    ) : null}
+                    <div className="flex overflow-hidden rounded-full border border-line text-[11px] font-bold">
                       <button
-                        key={preset.id}
                         type="button"
-                        onClick={() => applyColorPreset(preset)}
-                        className={`${secondaryBtnClass} justify-center gap-2`}
+                        onClick={() => setSectionOverride(true)}
+                        aria-pressed={sectionOverride}
+                        className={`flex-1 px-2 py-2 ${
+                          sectionOverride
+                            ? "bg-navy text-white"
+                            : "bg-white text-navy"
+                        }`}
                       >
-                        <span
-                          aria-hidden
-                          className="flex overflow-hidden rounded-full border border-line"
-                        >
-                          <span
-                            className="size-3.5"
-                            style={{ backgroundColor: preset.background }}
-                          />
-                          <span
-                            className="size-3.5"
-                            style={{ backgroundColor: preset.heading }}
-                          />
-                        </span>
-                        {preset.label}
+                        This section
                       </button>
-                    ))}
-                  </div>
-                  <ColorField
-                    label="Background color (custom)"
-                    value={selectedStyle?.background ?? ""}
-                    onChange={(value) =>
-                      selectedId &&
-                      updateSectionStyle(selectedId, { background: value })
-                    }
-                  />
-                  <TextField
-                    label="Background image link (optional)"
-                    value={selectedStyle?.backgroundImage ?? ""}
-                    placeholder="/campus.jpg or https://…"
-                    onChange={(value) =>
-                      selectedId &&
-                      updateSectionStyle(selectedId, {
-                        backgroundImage: value || undefined,
-                      })
-                    }
-                  />
-                  <div>
-                    <p className="text-xs text-slate">
-                      Or choose a photo from the media library:
-                    </p>
-                    <div className="mt-2 grid max-h-40 grid-cols-4 gap-2 overflow-y-auto rounded-xl border border-line p-2">
-                      {media.length === 0 ? (
-                        <p className="col-span-full text-xs text-slate">
-                          No photos yet.
-                        </p>
-                      ) : (
-                        media.map((item) => (
-                          <button
-                            key={item.id}
-                            type="button"
-                            title={item.filename}
-                            onClick={() =>
-                              selectedId &&
-                              updateSectionStyle(selectedId, {
-                                backgroundImage: item.url,
-                              })
-                            }
-                            className="overflow-hidden rounded-lg border-2 border-line hover:border-gold"
-                          >
-                            <Image
-                              src={item.url}
-                              alt={item.filename}
-                              width={80}
-                              height={60}
-                              unoptimized
-                              className="h-12 w-full object-cover"
-                            />
-                          </button>
-                        ))
-                      )}
+                      <button
+                        type="button"
+                        onClick={() => setSectionOverride(false)}
+                        aria-pressed={!sectionOverride}
+                        className={`flex-1 px-2 py-2 ${
+                          !sectionOverride
+                            ? "bg-navy text-white"
+                            : "bg-white text-navy"
+                        }`}
+                      >
+                        Whole design
+                      </button>
                     </div>
-                  </div>
-                </div>
-              </details>
+                    <SelectField
+                      label="Which text"
+                      value={typographyRole}
+                      options={TYPOGRAPHY_ROLES.map((role) => ({
+                        value: role.id,
+                        label: role.label,
+                      }))}
+                      onChange={(value) =>
+                        setTypographyRole(value as TypographyRole)
+                      }
+                    />
+                    <SelectField
+                      label="Font"
+                      value={currentTypography.fontFamily ?? ""}
+                      options={[
+                        { value: "", label: "Use the site font" },
+                        ...FONT_OPTIONS.map((font) => ({
+                          value: font,
+                          label: font,
+                        })),
+                      ]}
+                      onChange={(value) =>
+                        updateTypography(typographyRole, {
+                          fontFamily: value || undefined,
+                        })
+                      }
+                    />
+                    <div>
+                      <p className={labelClass}>
+                        Size ({DEVICE_LABEL[device].toLowerCase()}):{" "}
+                        {currentTypography.sizes?.[device] ??
+                          currentTypography.sizes?.desktop ??
+                          16}
+                        px
+                      </p>
+                      <input
+                        type="range"
+                        min={8}
+                        max={120}
+                        value={
+                          currentTypography.sizes?.[device] ??
+                          currentTypography.sizes?.desktop ??
+                          16
+                        }
+                        onChange={(event) =>
+                          updateTypography(typographyRole, {
+                            sizes: {
+                              ...currentTypography.sizes,
+                              [device]: Number(event.target.value),
+                            },
+                          })
+                        }
+                        className="mt-1 w-full accent-[#2f54b0]"
+                        aria-label="Text size"
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <SelectField
+                        label="Weight"
+                        value={
+                          currentTypography.weight !== undefined
+                            ? String(currentTypography.weight)
+                            : ""
+                        }
+                        options={[
+                          { value: "", label: "As now" },
+                          { value: "300", label: "Light" },
+                          { value: "400", label: "Regular" },
+                          { value: "500", label: "Medium" },
+                          { value: "600", label: "Semi-bold" },
+                          { value: "700", label: "Bold" },
+                          { value: "800", label: "Extra bold" },
+                        ]}
+                        onChange={(value) =>
+                          updateTypography(typographyRole, {
+                            weight: value ? Number(value) : undefined,
+                          })
+                        }
+                      />
+                      <SelectField
+                        label="Align"
+                        value={currentTypography.align ?? ""}
+                        options={[
+                          { value: "", label: "Default" },
+                          { value: "left", label: "Left" },
+                          { value: "center", label: "Center" },
+                          { value: "right", label: "Right" },
+                          { value: "justify", label: "Justify" },
+                        ]}
+                        onChange={(value) =>
+                          updateTypography(typographyRole, {
+                            align: value
+                              ? (value as Typography["align"])
+                              : undefined,
+                          })
+                        }
+                      />
+                      <NumberField
+                        label="Line height"
+                        value={currentTypography.lineHeight}
+                        min={0.8}
+                        max={3}
+                        step={0.1}
+                        onChange={(value) =>
+                          updateTypography(typographyRole, {
+                            lineHeight: value,
+                          })
+                        }
+                      />
+                      <NumberField
+                        label="Letter space"
+                        value={currentTypography.letterSpacing}
+                        min={-5}
+                        max={20}
+                        step={0.5}
+                        onChange={(value) =>
+                          updateTypography(typographyRole, {
+                            letterSpacing: value,
+                          })
+                        }
+                      />
+                    </div>
+                    <SelectField
+                      label="Letter case"
+                      value={currentTypography.transform ?? ""}
+                      options={[
+                        { value: "", label: "As written" },
+                        { value: "uppercase", label: "UPPERCASE" },
+                        { value: "lowercase", label: "lowercase" },
+                        { value: "capitalize", label: "Capitalize Each Word" },
+                      ]}
+                      onChange={(value) =>
+                        updateTypography(typographyRole, {
+                          transform: value
+                            ? (value as Typography["transform"])
+                            : undefined,
+                        })
+                      }
+                    />
+                    <ColorField
+                      label="Text color"
+                      value={currentTypography.color ?? ""}
+                      onChange={(value) =>
+                        updateTypography(typographyRole, { color: value })
+                      }
+                    />
+                    {typographyRole === "buttons" ||
+                    typographyRole === "navigation-links" ? (
+                      <div>
+                        <p className={labelClass}>
+                          Button style (this section)
+                        </p>
+                        <div className="mt-2 grid grid-cols-2 gap-2">
+                          {BUTTON_PRESETS.map((preset) => (
+                            <button
+                              key={preset.id}
+                              type="button"
+                              onClick={() => applyButtonPreset(preset)}
+                              className={`${secondaryBtnClass} justify-center`}
+                            >
+                              {preset.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    ) : null}
+                  </PropertyBlock>
+                ) : null}
 
-              <details className="mb-3 rounded-2xl border border-line p-3">
-                <summary className="cursor-pointer text-sm font-extrabold text-navy">
-                  Spacing
-                </summary>
-                <div className="mt-3">
-                  <SpacingPanel
-                    style={selectedStyle}
-                    onChange={(key, value) =>
-                      selectedId &&
-                      updateSectionStyle(selectedId, {
-                        [key]: value,
-                      } as Partial<SectionStyle>)
-                    }
-                    onPreset={(paddingTop, paddingBottom) =>
-                      selectedId &&
-                      updateSectionStyle(selectedId, {
-                        paddingTop,
-                        paddingBottom,
-                      })
-                    }
-                  />
-                </div>
-              </details>
+                {selectedId && inspectorTab === "shapes" ? (
+                  <PropertyBlock title="Decorative shapes">
+                    <ShapesPanel
+                      selectedId={selectedId}
+                      shapes={selectedStyle?.shapes ?? []}
+                      shape={selectedShape}
+                      shapeId={shapeId}
+                      onSelect={setShapeId}
+                      onAdd={addShape}
+                      onUpdate={updateShape}
+                      onDelete={(id) => setConfirmShapeDelete(id)}
+                    />
+                  </PropertyBlock>
+                ) : null}
 
-              <details className="mb-3 rounded-2xl border border-line p-3">
-                <summary className="cursor-pointer text-sm font-extrabold text-navy">
-                  Decorative Shapes
-                </summary>
-                <div className="mt-3">
-                  <ShapesPanel
-                    selectedId={selectedId}
-                    shapes={selectedStyle?.shapes ?? []}
-                    shape={selectedShape}
-                    shapeId={shapeId}
-                    onSelect={setShapeId}
-                    onAdd={addShape}
-                    onUpdate={updateShape}
-                    onDelete={(id) => setConfirmShapeDelete(id)}
-                  />
-                </div>
-              </details>
-
-              <details className="mb-3 rounded-2xl border border-line p-3">
-                <summary className="cursor-pointer text-sm font-extrabold text-navy">
-                  Borders &amp; Corners
-                </summary>
-                <div className="mt-3 space-y-4">
-                  <ColorField
-                    label="Border color"
-                    value={selectedStyle?.borderColor ?? ""}
-                    onChange={(value) =>
-                      selectedId &&
-                      updateSectionStyle(selectedId, { borderColor: value })
-                    }
-                  />
-                  <NumberField
-                    label="Border width (px)"
-                    value={selectedStyle?.borderWidth}
-                    min={0}
-                    max={20}
-                    onChange={(value) =>
-                      selectedId &&
-                      updateSectionStyle(selectedId, { borderWidth: value })
-                    }
-                  />
-                  <NumberField
-                    label="Rounded corners (px)"
-                    value={selectedStyle?.radius}
-                    min={0}
-                    max={120}
-                    help="Higher values make the corners rounder."
-                    onChange={(value) =>
-                      selectedId &&
-                      updateSectionStyle(selectedId, { radius: value })
-                    }
-                  />
-                </div>
-              </details>
-
-              <details className="mb-3 rounded-2xl border border-line p-3">
-                <summary className="cursor-pointer text-sm font-extrabold text-navy">
-                  Phone / Tablet Layout
-                </summary>
-                <div className="mt-3">
-                  <ResponsivePanel
-                    device={device}
-                    onDevice={setDevice}
-                    role={typographyRole}
-                    roleLabel={typographyRoleLabel}
-                    typography={currentTypography}
-                    override={sectionOverride}
-                    onOverride={setSectionOverride}
-                    onSize={(value) =>
-                      updateTypography(typographyRole, {
-                        sizes: { ...currentTypography.sizes, [device]: value },
-                      })
-                    }
-                    responsive={selectedStyle?.responsive?.[device]}
-                    onResponsive={updateResponsive}
-                    onClear={clearResponsive}
-                  />
-                </div>
-              </details>
-
-              <p className="text-xs text-slate">
-                Layout, spacing, background and borders apply to the whole
-                section. Fonts &amp; Text applies to the selected text — or
-                use “Whole design” to change every matching text.
-              </p>
+                {selectedId && inspectorTab === "device" ? (
+                  <PropertyBlock title="Phone / tablet layout">
+                    <ResponsivePanel
+                      device={device}
+                      onDevice={setDevice}
+                      role={typographyRole}
+                      roleLabel={typographyRoleLabel}
+                      typography={currentTypography}
+                      override={sectionOverride}
+                      onOverride={setSectionOverride}
+                      onSize={(value) =>
+                        updateTypography(typographyRole, {
+                          sizes: {
+                            ...currentTypography.sizes,
+                            [device]: value,
+                          },
+                        })
+                      }
+                      responsive={selectedStyle?.responsive?.[device]}
+                      onResponsive={updateResponsive}
+                      onClear={clearResponsive}
+                    />
+                  </PropertyBlock>
+                ) : null}
+              </div>
             </aside>
           </div>
         </div>
@@ -3130,7 +3672,9 @@ export default function SiteDesignEditor({
       <ConfirmDialog
         open={confirmSectionReset !== null}
         title="Reset Section Design"
-        itemName={confirmSectionReset ? titleOf(confirmSectionReset) : undefined}
+        itemName={
+          confirmSectionReset ? titleOf(confirmSectionReset) : undefined
+        }
         message="Remove the design changes for this section only? Its words and photos will not be touched."
         confirmLabel="Reset this section"
         cancelLabel="Cancel"
@@ -3280,7 +3824,11 @@ function NumberField({
             onChange(Math.min(max, Math.max(min, parsed)));
         }}
       />
-      {help ? <span className="mt-1 block text-xs font-normal text-slate">{help}</span> : null}
+      {help ? (
+        <span className="mt-1 block text-xs font-normal text-slate">
+          {help}
+        </span>
+      ) : null}
     </label>
   );
 }
@@ -3370,7 +3918,11 @@ function SelectField<T extends string>({
           </option>
         ))}
       </select>
-      {help ? <span className="mt-1 block text-xs font-normal text-slate">{help}</span> : null}
+      {help ? (
+        <span className="mt-1 block text-xs font-normal text-slate">
+          {help}
+        </span>
+      ) : null}
     </label>
   );
 }
@@ -3412,11 +3964,12 @@ function SectionsPanel({
   onBackground: (color: string) => void;
   onOpenPanel: (panel: PanelId) => void;
 }) {
-  const kind = selectedId && /hero/i.test(selectedId)
-    ? "hero"
-    : selectedId && /school|program|card|portal/i.test(selectedId)
-      ? "cards"
-      : null;
+  const kind =
+    selectedId && /hero/i.test(selectedId)
+      ? "hero"
+      : selectedId && /school|program|card|portal/i.test(selectedId)
+        ? "cards"
+        : null;
   const quickLayouts: { id: LayoutId; label: string }[] = [
     { id: "full", label: "Full width" },
     { id: "image-left", label: "Image left" },
@@ -3436,21 +3989,24 @@ function SectionsPanel({
       <p className="rounded-xl bg-mist px-3 py-2 text-sm font-bold text-navy">
         {selectedTitle}
       </p>
-      <button type="button" className={`w-full ${secondaryBtnClass}`} onClick={onEdit}>
+      <button
+        type="button"
+        className={`w-full ${secondaryBtnClass}`}
+        onClick={onEdit}
+      >
         ✎ Edit content (words &amp; photos)
       </button>
 
       {kind === "hero" ? (
         <p className="text-xs leading-relaxed text-slate">
-          This is the top banner. Edit content changes the heading,
-          description, buttons and photo. The quick looks below change how
-          it appears.
+          This is the top banner. Edit content changes the heading, description,
+          buttons and photo. The quick looks below change how it appears.
         </p>
       ) : null}
       {kind === "cards" ? (
         <p className="text-xs leading-relaxed text-slate">
-          These are cards. Edit content changes the card words and photos.
-          The quick looks below change columns and spacing.
+          These are cards. Edit content changes the card words and photos. The
+          quick looks below change columns and spacing.
         </p>
       ) : null}
 
@@ -3584,7 +4140,11 @@ function SectionsPanel({
         ↺ Remove this section’s design changes
       </button>
       {selectedCustom ? (
-        <button type="button" className={`w-full ${dangerBtnClass}`} onClick={onDelete}>
+        <button
+          type="button"
+          className={`w-full ${dangerBtnClass}`}
+          onClick={onDelete}
+        >
           Delete this added section
         </button>
       ) : null}
@@ -3605,11 +4165,16 @@ function LayoutPanel({
   style?: SectionStyle;
   onLayout: (layout: LayoutId) => void;
   onNumber: (key: SectionNumberKey, value: number) => void;
-  onAlign: (key: "contentAlign" | "verticalAlign", value: "start" | "center" | "end") => void;
+  onAlign: (
+    key: "contentAlign" | "verticalAlign",
+    value: "start" | "center" | "end",
+  ) => void;
 }) {
   if (!style) {
     return (
-      <AdminAlert tone="info">Select a section to change its layout.</AdminAlert>
+      <AdminAlert tone="info">
+        Select a section to change its layout.
+      </AdminAlert>
     );
   }
   return (
@@ -3730,7 +4295,9 @@ function ShapesPanel({
 }) {
   if (!selectedId) {
     return (
-      <AdminAlert tone="info">Select a section before adding a shape.</AdminAlert>
+      <AdminAlert tone="info">
+        Select a section before adding a shape.
+      </AdminAlert>
     );
   }
   const shapePreview = (type: ShapeType) => {
@@ -3743,7 +4310,10 @@ function ShapesPanel({
       case "triangle":
         return { ...base, clipPath: "polygon(50% 0,100% 100%,0 100%)" };
       case "polygon":
-        return { ...base, clipPath: "polygon(50% 0,100% 38%,82% 100%,18% 100%,0 38%)" };
+        return {
+          ...base,
+          clipPath: "polygon(50% 0,100% 38%,82% 100%,18% 100%,0 38%)",
+        };
       case "blob":
         return { ...base, borderRadius: "55% 45% 62% 38% / 45% 55% 40% 60%" };
       case "wave":
@@ -3969,7 +4539,9 @@ function SpacingPanel({
 }) {
   if (!style) {
     return (
-      <AdminAlert tone="info">Select a section to change its spacing.</AdminAlert>
+      <AdminAlert tone="info">
+        Select a section to change its spacing.
+      </AdminAlert>
     );
   }
   return (
@@ -4099,9 +4671,9 @@ function ResponsivePanel({
         </div>
         <p className="text-xs text-slate">
           The preview is drawn at a real {DEVICE_LABEL[device].toLowerCase()}{" "}
-          width ({DEVICE_WIDTH[device]}px), so columns, fonts and the menu
-          adapt just like on a real device. Most sections adjust
-          automatically — you only need the settings below for special cases.
+          width ({DEVICE_WIDTH[device]}px), so columns, fonts and the menu adapt
+          just like on a real device. Most sections adjust automatically — you
+          only need the settings below for special cases.
         </p>
         <div className="flex overflow-hidden rounded-full border border-line text-[11px] font-bold">
           <button
@@ -4133,12 +4705,14 @@ function ResponsivePanel({
           onChange={onSize}
         />
         <p className="text-xs text-slate">
-          Text style: {roleLabel}. Choose another text style in the Fonts
-          &amp; Text tool to change its size.
+          Text style: {roleLabel}. Choose another text style in the Fonts &amp;
+          Text tool to change its size.
         </p>
       </PropertyBlock>
 
-      <PropertyBlock title={`Section layout on ${DEVICE_LABEL[device].toLowerCase()}`}>
+      <PropertyBlock
+        title={`Section layout on ${DEVICE_LABEL[device].toLowerCase()}`}
+      >
         <SelectField
           label="Layout on this device"
           help="Most sections adjust automatically on phones and tablets. Choose a layout here only if you want this device to look different."
@@ -4151,7 +4725,9 @@ function ResponsivePanel({
             })),
           ]}
           onChange={(value) =>
-            onResponsive({ layout: (value || undefined) as LayoutId | undefined })
+            onResponsive({
+              layout: (value || undefined) as LayoutId | undefined,
+            })
           }
         />
         <NumberField
