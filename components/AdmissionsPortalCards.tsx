@@ -47,44 +47,46 @@ export default async function AdmissionsPortalCards() {
   });
 
   return (
-    <div className="relative z-10 mt-0 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">
-      {cards.map((card, i) => (
-        <Reveal key={card.title} delay={i * 100} className="h-full">
-          <article className="flex h-full flex-col rounded-2xl border border-line bg-white p-5 shadow-sm sm:p-6">
-            <div className="flex items-start gap-3">
-              <Image
-                src={card.icon.src}
-                alt={card.icon.alt}
-                width={48}
-                height={48}
-                sizes="48px"
-                loading="lazy"
-                className="size-12 shrink-0 rounded-[12px]"
-              />
-              <div className="min-w-0 pt-0.5">
-                <h3 className="text-lg font-extrabold leading-snug text-navy">
-                  {card.title}
-                </h3>
-                <p className="mt-0.5 text-sm text-slate">{card.subtitle}</p>
+    <div data-cms-design-static="home-portals" className="relative z-10 mt-0">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">
+        {cards.map((card, i) => (
+          <Reveal key={card.title} delay={i * 100} className="h-full">
+            <article className="flex h-full flex-col rounded-2xl border border-line bg-white p-5 shadow-sm sm:p-6">
+              <div className="flex items-start gap-3">
+                <Image
+                  src={card.icon.src}
+                  alt={card.icon.alt}
+                  width={48}
+                  height={48}
+                  sizes="48px"
+                  loading="lazy"
+                  className="size-12 shrink-0 rounded-[12px]"
+                />
+                <div className="min-w-0 pt-0.5">
+                  <h3 className="text-lg font-extrabold leading-snug text-navy">
+                    {card.title}
+                  </h3>
+                  <p className="mt-0.5 text-sm text-slate">{card.subtitle}</p>
+                </div>
               </div>
-            </div>
 
-            <p className="mt-4 flex-1 text-sm leading-relaxed text-slate">
-              {card.body}
-            </p>
+              <p className="mt-4 flex-1 text-sm leading-relaxed text-slate">
+                {card.body}
+              </p>
 
-            <div className="mt-5 flex flex-wrap gap-2">
-              {card.actions.map((action) => (
-                <ActionButton key={action.label} action={action} />
-              ))}
-            </div>
+              <div className="mt-5 flex flex-wrap gap-2">
+                {card.actions.map((action) => (
+                  <ActionButton key={action.label} action={action} />
+                ))}
+              </div>
 
-            <p className="mt-4 text-xs italic leading-snug text-slate/70">
-              *{card.note}
-            </p>
-          </article>
-        </Reveal>
-      ))}
+              <p className="mt-4 text-xs italic leading-snug text-slate/70">
+                *{card.note}
+              </p>
+            </article>
+          </Reveal>
+        ))}
+      </div>
     </div>
   );
 }

@@ -194,7 +194,10 @@ function record(value: unknown): Record<string, unknown> {
 function stringValue(value: unknown, max = 200): string {
   if (typeof value !== "string") return "";
   // eslint-disable-next-line no-control-regex
-  return value.replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, max);
+  return value
+    .replace(/[\u0000-\u001f\u007f]/g, " ")
+    .trim()
+    .slice(0, max);
 }
 
 function idValue(value: unknown, fallback: string): string {
@@ -202,7 +205,12 @@ function idValue(value: unknown, fallback: string): string {
   return /^[a-zA-Z0-9_-]+$/.test(v) ? v : fallback;
 }
 
-function numberValue(value: unknown, min: number, max: number, fallback: number): number {
+function numberValue(
+  value: unknown,
+  min: number,
+  max: number,
+  fallback: number,
+): number {
   const n = typeof value === "number" ? value : Number(value);
   if (!Number.isFinite(n)) return fallback;
   return Math.min(max, Math.max(min, Math.round(n * 100) / 100));
@@ -254,7 +262,11 @@ function cleanTypography(value: unknown): Typography {
   if (raw.letterSpacing !== undefined)
     out.letterSpacing = numberValue(raw.letterSpacing, -5, 20, 0);
   if (raw.align !== undefined)
-    out.align = oneOf(raw.align, ["left", "center", "right", "justify"] as const, "left");
+    out.align = oneOf(
+      raw.align,
+      ["left", "center", "right", "justify"] as const,
+      "left",
+    );
   if (raw.transform !== undefined)
     out.transform = oneOf(
       raw.transform,
@@ -307,7 +319,11 @@ function cleanSectionStyle(value: unknown): SectionStyle {
   if (raw.hidden !== undefined) out.hidden = raw.hidden === true;
   if (raw.order !== undefined) out.order = numberValue(raw.order, 0, 500, 0);
   if (raw.layout !== undefined)
-    out.layout = oneOf(raw.layout, LAYOUTS.map((l) => l.id), "full");
+    out.layout = oneOf(
+      raw.layout,
+      LAYOUTS.map((l) => l.id),
+      "full",
+    );
   const numbers: [keyof SectionStyle, number, number, number][] = [
     ["width", 10, 100, 100],
     ["maxWidth", 320, 1600, 1200],
@@ -400,7 +416,10 @@ function cleanSectionStyle(value: unknown): SectionStyle {
   return out;
 }
 
-function cleanCustomSection(value: unknown, index: number): CustomSection | null {
+function cleanCustomSection(
+  value: unknown,
+  index: number,
+): CustomSection | null {
   const raw = record(value);
   const title = stringValue(raw.title, 120);
   const text = stringValue(raw.text, 1600);
@@ -477,7 +496,7 @@ function typographyCss(
   type: Typography | undefined,
   media?: Device,
   /** Sitewide rules must not force ink color — that paints navy text onto navy heroes. */
-  opts: { includeColor?: boolean } = {},
+  opts: { includeColor?: boolean; important?: boolean } = {},
 ): string {
   if (!type) return "";
   const includeColor = opts.includeColor !== false;
@@ -488,23 +507,22 @@ function typographyCss(
   if (size !== undefined) rules.push(`font-size:${size}px`);
   if (media === undefined) {
     if (type.weight !== undefined) rules.push(`font-weight:${type.weight}`);
-    if (type.lineHeight !== undefined) rules.push(`line-height:${type.lineHeight}`);
+    if (type.lineHeight !== undefined)
+      rules.push(`line-height:${type.lineHeight}`);
     if (type.letterSpacing !== undefined)
       rules.push(`letter-spacing:${type.letterSpacing}px`);
     if (type.align) rules.push(`text-align:${type.align}`);
     if (type.transform && type.transform !== "none")
       rules.push(`text-transform:${type.transform}`);
-    if (includeColor && type.color) rules.push(`color:${type.color}`);
+    if (includeColor && type.color)
+      rules.push(`color:${type.color}${opts.important ? "!important" : ""}`);
     if (includeColor && type.background)
       rules.push(`background-color:${type.background}`);
     if (type.borderWidth && type.borderColor)
       rules.push(`border:${type.borderWidth}px solid ${type.borderColor}`);
-    if (type.radius !== undefined)
-      rules.push(`border-radius:${type.radius}px`);
+    if (type.radius !== undefined) rules.push(`border-radius:${type.radius}px`);
     if (type.paddingX !== undefined || type.paddingY !== undefined)
-      rules.push(
-        `padding:${type.paddingY ?? 0}px ${type.paddingX ?? 0}px`,
-      );
+      rules.push(`padding:${type.paddingY ?? 0}px ${type.paddingX ?? 0}px`);
   }
   return rules.length > 0 ? `${selector}{${rules.join(";")}}` : "";
 }
@@ -543,7 +561,10 @@ function layoutCss(layout: LayoutId | undefined): string {
  * three/four-column and card grids become two columns on tablet and one
  * column on mobile; two-column/split/image layouts stack on mobile.
  */
-function defaultDeviceLayoutCss(layout: LayoutId | undefined, device: Device): string {
+function defaultDeviceLayoutCss(
+  layout: LayoutId | undefined,
+  device: Device,
+): string {
   if (!layout || device === "desktop") return "";
   const cols = (n: number) =>
     `display:grid;grid-template-columns:repeat(${n},minmax(0,1fr))`;
@@ -603,28 +624,55 @@ function shapeCss(shape: Shape): string {
       if (!shape.radius) rules.push("border-radius:24px");
       break;
     case "triangle":
-      rules.push("background:transparent", `border-left:${shape.width / 2}px solid transparent`, `border-right:${shape.width / 2}px solid transparent`, `border-bottom:${shape.height}px solid ${shape.color}`);
+      rules.push(
+        "background:transparent",
+        `border-left:${shape.width / 2}px solid transparent`,
+        `border-right:${shape.width / 2}px solid transparent`,
+        `border-bottom:${shape.height}px solid ${shape.color}`,
+      );
       break;
     case "polygon":
-      rules.push(`background:${shape.color}`, "clip-path:polygon(50% 0,100% 38%,82% 100%,18% 100%,0 38%)");
+      rules.push(
+        `background:${shape.color}`,
+        "clip-path:polygon(50% 0,100% 38%,82% 100%,18% 100%,0 38%)",
+      );
       break;
     case "blob":
-      rules.push(`background:${shape.color}`, "border-radius:55% 45% 62% 38% / 45% 55% 40% 60%");
+      rules.push(
+        `background:${shape.color}`,
+        "border-radius:55% 45% 62% 38% / 45% 55% 40% 60%",
+      );
       break;
     case "wave":
-      rules.push(`background:${shape.color}`, "border-radius:50% 50% 0 0 / 30% 30% 0 0");
+      rules.push(
+        `background:${shape.color}`,
+        "border-radius:50% 50% 0 0 / 30% 30% 0 0",
+      );
       break;
     case "curved-divider":
-      rules.push(`background:${shape.color}`, "border-radius:0 0 100% 100% / 0 0 60% 60%");
+      rules.push(
+        `background:${shape.color}`,
+        "border-radius:0 0 100% 100% / 0 0 60% 60%",
+      );
       break;
     case "diagonal-divider":
-      rules.push(`background:${shape.color}`, "clip-path:polygon(0 0,100% 0,100% 35%,0 100%)");
+      rules.push(
+        `background:${shape.color}`,
+        "clip-path:polygon(0 0,100% 0,100% 35%,0 100%)",
+      );
       break;
     case "line":
-      rules.push(`background:${shape.color}`, `height:${Math.max(1, shape.height)}px`);
+      rules.push(
+        `background:${shape.color}`,
+        `height:${Math.max(1, shape.height)}px`,
+      );
       break;
     case "dots":
-      rules.push("background:transparent", `background-image:radial-gradient(${shape.color} 30%,transparent 31%)`, "background-size:18px 18px");
+      rules.push(
+        "background:transparent",
+        `background-image:radial-gradient(${shape.color} 30%,transparent 31%)`,
+        "background-size:18px 18px",
+      );
       break;
     case "background":
     case "rectangle":
@@ -645,7 +693,8 @@ function sectionRules(
   if (style.width !== undefined) rules.push(`width:${style.width}%`);
   if (style.maxWidth !== undefined) rules.push(`max-width:${style.maxWidth}px`);
   if (style.height !== undefined) rules.push(`height:${style.height}px`);
-  if (style.minHeight !== undefined) rules.push(`min-height:${style.minHeight}px`);
+  if (style.minHeight !== undefined)
+    rules.push(`min-height:${style.minHeight}px`);
   const padding: [string, number | undefined][] = [
     ["padding-top", style.paddingTop],
     ["padding-bottom", style.paddingBottom],
@@ -655,7 +704,8 @@ function sectionRules(
   for (const [key, value] of padding) {
     if (value !== undefined) rules.push(`${key}:${value}px`);
   }
-  if (style.columnGap !== undefined) rules.push(`column-gap:${style.columnGap}px`);
+  if (style.columnGap !== undefined)
+    rules.push(`column-gap:${style.columnGap}px`);
   if (style.rowGap !== undefined) rules.push(`row-gap:${style.rowGap}px`);
   if (style.contentAlign) rules.push(`justify-content:${style.contentAlign}`);
   if (style.verticalAlign) rules.push(`align-items:${style.verticalAlign}`);
@@ -696,7 +746,10 @@ export function siteDesignCss(design: SiteDesign, scope = "body"): string {
     const selector = scopedRoles(scope, role.selector);
     const type = design.typography[role.id];
     // Fonts/sizes sitewide are fine; colors stay section-scoped so navy heroes keep white type.
-    pushRule(out, typographyCss(selector, type, undefined, { includeColor: false }));
+    pushRule(
+      out,
+      typographyCss(selector, type, undefined, { includeColor: false }),
+    );
   }
 
   for (const [id, style] of Object.entries(design.sections)) {
@@ -719,7 +772,10 @@ export function siteDesignCss(design: SiteDesign, scope = "body"): string {
         const rules = sectionRules(responsive, false);
         if (rules.length > 0)
           out.push(`@media ${media}{${selector}{${rules.join(";")}}}`);
-        if (responsive.layout === "image-right" || responsive.layout === "split") {
+        if (
+          responsive.layout === "image-right" ||
+          responsive.layout === "split"
+        ) {
           out.push(`@media ${media}{${selector} [data-design-media]{order:2}}`);
           out.push(`@media ${media}{${selector} [data-design-copy]{order:1}}`);
         }
@@ -737,7 +793,12 @@ export function siteDesignCss(design: SiteDesign, scope = "body"): string {
     for (const role of TYPOGRAPHY_ROLES) {
       pushRule(
         out,
-        typographyCss(scopedRoles(selector, role.selector), style.typography?.[role.id]),
+        typographyCss(
+          scopedRoles(selector, role.selector),
+          style.typography?.[role.id],
+          undefined,
+          { important: true },
+        ),
       );
     }
 
@@ -757,13 +818,22 @@ export function siteDesignCss(design: SiteDesign, scope = "body"): string {
       layout: section.style.layout ?? "centered",
     });
     if (section.image)
-      rules.push(`background-image:url("${section.image}")`, "background-size:cover", "background-position:center");
+      rules.push(
+        `background-image:url("${section.image}")`,
+        "background-size:cover",
+        "background-position:center",
+      );
     out.push(`${selector}{${rules.join(";")}}`);
 
     for (const role of TYPOGRAPHY_ROLES) {
       pushRule(
         out,
-        typographyCss(scopedRoles(selector, role.selector), section.style.typography?.[role.id]),
+        typographyCss(
+          scopedRoles(selector, role.selector),
+          section.style.typography?.[role.id],
+          undefined,
+          { important: true },
+        ),
       );
       for (const device of DEVICES) {
         const media = deviceMedia(device);
@@ -793,7 +863,9 @@ export function siteDesignCss(design: SiteDesign, scope = "body"): string {
     }
 
     for (const shape of section.style.shapes ?? []) {
-      out.push(`${selector} [data-design-shape="${shape.id}"]{${shapeCss(shape)}}`);
+      out.push(
+        `${selector} [data-design-shape="${shape.id}"]{${shapeCss(shape)}}`,
+      );
     }
   }
 
@@ -831,7 +903,8 @@ export function fontStylesheetUrl(design: SiteDesign): string | null {
   };
   for (const type of Object.values(design.typography)) add(type?.fontFamily);
   for (const style of Object.values(design.sections)) {
-    for (const type of Object.values(style.typography ?? {})) add(type?.fontFamily);
+    for (const type of Object.values(style.typography ?? {}))
+      add(type?.fontFamily);
   }
   for (const section of design.customSections) {
     for (const type of Object.values(section.style.typography ?? {}))
@@ -845,7 +918,10 @@ export function fontStylesheetUrl(design: SiteDesign): string | null {
 }
 
 /** Merge site-wide design with one page's design (page wins). */
-export function mergeSiteDesign(site: SiteDesign, page: SiteDesign): SiteDesign {
+export function mergeSiteDesign(
+  site: SiteDesign,
+  page: SiteDesign,
+): SiteDesign {
   const typography: Partial<Record<TypographyRole, Typography>> = {
     ...site.typography,
   };

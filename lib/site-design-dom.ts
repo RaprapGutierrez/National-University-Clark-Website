@@ -1,6 +1,10 @@
 "use client";
 
-import { fontStylesheetUrl, siteDesignCss, type SiteDesign } from "@/lib/cms/site-design";
+import {
+  fontStylesheetUrl,
+  siteDesignCss,
+  type SiteDesign,
+} from "@/lib/cms/site-design";
 import { imagePath, type SectionRef } from "@/lib/cms/site-design-refs";
 
 /**
@@ -19,9 +23,13 @@ function norm(value: string) {
 }
 
 function boundaryFor(el: Element): HTMLElement | null {
-  // Locked heroes / header: never attach CMS section styles (width, min-height, layout).
-  // Check ancestors first — the lock often wraps an inner <section> that would otherwise win.
-  if (el.closest("[data-site-header], [data-cms-design-lock]")) return null;
+  // The site header is never a design section.
+  if (el.closest("[data-site-header]")) return null;
+  // A locked hero (e.g. the home banner) IS a section, but only the lock root
+  // itself, never an inner <section>. Unsafe layout rules are neutralised for
+  // it in applySiteDesign, so it stays editable without breaking.
+  const lock = el.closest("[data-cms-design-lock]");
+  if (lock) return lock instanceof HTMLElement ? lock : null;
 
   let node: Element | null = el;
   while (node && node.tagName !== "BODY") {
@@ -34,6 +42,13 @@ function boundaryFor(el: Element): HTMLElement | null {
 
 function markSections(doc: Document, refs: SectionRef[]) {
   const marked = new Set<string>();
+  // Parts with no text of their own (cards, footer) mark themselves in the markup.
+  doc.querySelectorAll("[data-cms-design-static]").forEach((el) => {
+    const id = el.getAttribute("data-cms-design-static");
+    if (!id || el.hasAttribute("data-cms-design-section")) return;
+    el.setAttribute("data-cms-design-section", id);
+    marked.add(id);
+  });
   const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT);
   const texts: { node: Text; value: string }[] = [];
   let node: Node | null;
@@ -57,7 +72,11 @@ function markSections(doc: Document, refs: SectionRef[]) {
     if (!found && ref.images.length > 0) {
       const image = Array.from(doc.querySelectorAll("img")).find((img) =>
         ref.images.includes(
-          imagePath(img.getAttribute("data-cms-orig-src") ?? img.getAttribute("src") ?? ""),
+          imagePath(
+            img.getAttribute("data-cms-orig-src") ??
+              img.getAttribute("src") ??
+              "",
+          ),
         ),
       );
       if (image) found = boundaryFor(image);
@@ -69,7 +88,11 @@ function markSections(doc: Document, refs: SectionRef[]) {
   }
 }
 
-function addCustomSections(doc: Document, design: SiteDesign, refs: SectionRef[]) {
+function addCustomSections(
+  doc: Document,
+  design: SiteDesign,
+  refs: SectionRef[],
+) {
   const main = doc.querySelector("main");
   if (!main || design.customSections.length === 0) return;
   const here = doc.location.pathname.replace(/\/+$/, "") || "/";
@@ -88,7 +111,8 @@ function addCustomSections(doc: Document, design: SiteDesign, refs: SectionRef[]
     copy.setAttribute("data-design-copy", "");
     copy.className = "mx-auto max-w-3xl text-center";
     const title = doc.createElement("h2");
-    title.className = "font-serif text-3xl font-extrabold text-navy sm:text-4xl";
+    title.className =
+      "font-serif text-3xl font-extrabold text-navy sm:text-4xl";
     title.textContent = section.title;
     const text = doc.createElement("p");
     text.className = "mt-4 text-base leading-relaxed text-slate";
@@ -110,7 +134,8 @@ function addCustomSections(doc: Document, design: SiteDesign, refs: SectionRef[]
     const anchor = section.after
       ? doc.querySelector(`[data-cms-design-section="${section.after}"]`)
       : null;
-    if (anchor?.parentElement) anchor.parentElement.insertBefore(el, anchor.nextSibling);
+    if (anchor?.parentElement)
+      anchor.parentElement.insertBefore(el, anchor.nextSibling);
     else main.append(el);
   }
   void refs;
@@ -122,7 +147,8 @@ function addShapes(doc: Document, design: SiteDesign) {
   const styled: [string, SiteDesign["sections"][string]][] = [
     ...Object.entries(design.sections),
     ...design.customSections.map(
-      (section) => [section.id, section.style] as [string, SiteDesign["sections"][string]],
+      (section) =>
+        [section.id, section.style] as [string, SiteDesign["sections"][string]],
     ),
   ];
   for (const [id, style] of styled) {
@@ -184,7 +210,9 @@ function reorderSections(doc: Document, design: SiteDesign) {
     const id = el.getAttribute("data-cms-design-section") ?? "";
     const orderIndex = rank.get(id);
     const original = Number(el.getAttribute("data-design-orig-index") ?? 0);
-    return orderIndex !== undefined ? orderIndex : design.order.length + original;
+    return orderIndex !== undefined
+      ? orderIndex
+      : design.order.length + original;
   });
 }
 
@@ -210,13 +238,15 @@ export function applySiteDesign(
   style.setAttribute("data-cms-design-style", "");
   style.textContent = `
     [data-cms-design-section]{position:relative;overflow-x:clip}
-    [data-cms-design-section] > :not([data-design-shape]){position:relative;z-index:1}
+    [data-cms-design-section] > :not([data-design-shape]):not([aria-hidden="true"]){position:relative;z-index:1}
     [data-design-shape]{position:absolute;pointer-events:none;user-select:none}
     [data-cms-design-custom]{background:#fff;border-radius:1.5rem}
     [data-cms-design-custom] h2{margin-top:0}
     ${options.showBoundaries ? "[data-cms-design-section]{outline:1px dashed rgba(47,84,176,.45);outline-offset:3px}[data-cms-design-section]:hover{outline:2px solid rgba(47,84,176,.95);outline-offset:2px;cursor:pointer}" : ""}
     ${options.showBoundaries && options.selectedId ? `[data-cms-design-section="${options.selectedId}"]{outline:3px solid #f5c518!important;outline-offset:4px;background-color:rgba(245,197,24,.08)}` : ""}
     ${css}
+    /* Locked heroes keep their own layout; colour, background, spacing and hiding still apply. */
+    [data-cms-design-section][data-cms-design-lock]{display:block!important;width:auto!important;max-width:none!important;height:auto!important}
     /* After CMS rules: brand locks and navy bands keep intended light type. */
     [data-cms-design-lock] :is(h1,h2,h3,h4,h5,h6,p,a,button,span,li),
     .bg-navy :is(h1,h2,h3,h4,h5,h6,p){color:inherit!important}
@@ -276,12 +306,16 @@ export function applySiteDesign(
 }
 
 export function cleanupSiteDesign(doc: Document) {
-  doc.querySelectorAll("[data-cms-design-hover-label]").forEach((el) => el.remove());
+  doc
+    .querySelectorAll("[data-cms-design-hover-label]")
+    .forEach((el) => el.remove());
   restoreSectionOrder(doc);
-  doc.querySelectorAll("[data-cms-design-style], [data-cms-design-font]").forEach((el) => el.remove());
+  doc
+    .querySelectorAll("[data-cms-design-style], [data-cms-design-font]")
+    .forEach((el) => el.remove());
   doc.querySelectorAll("[data-cms-design-custom]").forEach((el) => el.remove());
   doc.querySelectorAll("[data-design-shape]").forEach((el) => el.remove());
-  doc.querySelectorAll("[data-cms-design-section]").forEach((el) =>
-    el.removeAttribute("data-cms-design-section"),
-  );
+  doc
+    .querySelectorAll("[data-cms-design-section]")
+    .forEach((el) => el.removeAttribute("data-cms-design-section"));
 }

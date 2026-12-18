@@ -1493,6 +1493,35 @@ export default function SiteDesignEditor({
     else setInspectorTab("design");
   }
 
+  // Show ONLY the selected section: everything else on the page is hidden and
+  // the page cannot be scrolled, so no other section can be seen or reached.
+  const cropOk = Boolean(crop);
+  useEffect(() => {
+    if (!workspaceOpen || !workspaceDoc || !selectedId || !cropOk) return;
+    const escape = (id: string) =>
+      workspaceDoc.defaultView?.CSS?.escape?.(id) ?? id.replace(/"/g, "");
+    const target = `[data-cms-design-section="${escape(selectedId)}"]`;
+    const style = workspaceDoc.createElement("style");
+    style.setAttribute("data-cms-workspace-isolate", "");
+    style.textContent =
+      `html,body{overflow:hidden!important;scrollbar-width:none}` +
+      `body *{visibility:hidden!important}` +
+      `${target},${target} *,[data-cms-design-hover-label]{visibility:visible!important}`;
+    workspaceDoc.head.append(style);
+    const win = workspaceDoc.defaultView;
+    const stop = (event: Event) => event.preventDefault();
+    const reset = () => win?.scrollTo(0, 0);
+    workspaceDoc.addEventListener("wheel", stop, { passive: false });
+    workspaceDoc.addEventListener("touchmove", stop, { passive: false });
+    win?.addEventListener("scroll", reset);
+    return () => {
+      style.remove();
+      workspaceDoc.removeEventListener("wheel", stop);
+      workspaceDoc.removeEventListener("touchmove", stop);
+      win?.removeEventListener("scroll", reset);
+    };
+  }, [workspaceOpen, workspaceDoc, selectedId, cropOk]);
+
   // List the headings, text, buttons and photos inside the selected section
   // so they can be picked from the Layers list as well as on the canvas.
   useEffect(() => {

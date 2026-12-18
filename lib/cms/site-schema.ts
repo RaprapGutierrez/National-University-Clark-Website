@@ -174,6 +174,15 @@ const homeSections: SiteSection[] = [
     } satisfies HomeHero,
   },
   {
+    id: "home-portals",
+    page: "Home page",
+    title: "NU Quest, NUIS & NU Bills cards",
+    help: "Design only. The words and buttons of these three cards are edited in the Admissions portal cards section.",
+    path: "/",
+    fields: [],
+    defaults: {},
+  },
+  {
     id: "home-schools",
     page: "Home page",
     title: "Find your school (heading)",
@@ -280,8 +289,22 @@ const homeSections: SiteSection[] = [
   },
 ];
 
+/** Parts of the layout that have no words to edit, only a design. */
+const layoutSections: SiteSection[] = [
+  {
+    id: "site-footer",
+    page: "Home page",
+    title: "Footer",
+    help: "Design only. The footer links and badges are fixed. Use Every page to restyle it everywhere.",
+    path: "/",
+    fields: [],
+    defaults: {},
+  },
+];
+
 export const SITE_SECTIONS: SiteSection[] = [
   ...homeSections,
+  ...layoutSections,
   ...admissionsSections,
   ...studentLifeSections,
   ...aboutSections,
