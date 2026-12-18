@@ -250,8 +250,9 @@ export function applySiteDesign(
     /* Locked heroes keep their own layout; colour, background, spacing and hiding still apply. */
     [data-cms-design-section][data-cms-design-lock]{display:block!important;width:auto!important;max-width:none!important;height:auto!important}
     /* After CMS rules: brand locks and navy bands keep intended light type. */
-    [data-cms-design-lock] :is(h1,h2,h3,h4,h5,h6,p,a,button,span,li),
-    .bg-navy :is(h1,h2,h3,h4,h5,h6,p){color:inherit!important}
+    /* Elements that set their own brand colour (gold accents, navy button text) are left alone. */
+    [data-cms-design-lock] :is(h1,h2,h3,h4,h5,h6,p,a,button,span,li):not([class*="text-gold"]):not([class*="text-navy"]):not([class*="text-royal"]):not([class*="text-slate"]),
+    .bg-navy :is(h1,h2,h3,h4,h5,h6,p):not([class*="text-gold"]):not([class*="text-navy"]):not([class*="text-royal"]):not([class*="text-slate"]){color:inherit!important}
   `;
   doc.head.append(style);
 
