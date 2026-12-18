@@ -48,10 +48,13 @@ function AboutHeader({
   return (
     <>
       {children && (
-        <div className="relative overflow-hidden bg-navy pb-16 text-white sm:pb-20">
+        <div
+          data-cms-design-lock=""
+          className="relative overflow-hidden border-b-4 border-gold bg-navy text-white sm:border-b-[6px]"
+        >
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_18%_12%,rgba(245,197,24,0.16),transparent_42%),radial-gradient(ellipse_at_88%_18%,rgba(108,138,214,0.28),transparent_48%)]"
+            className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_18%_12%,rgba(245,197,24,0.14),transparent_40%),radial-gradient(ellipse_at_92%_8%,rgba(108,138,214,0.22),transparent_46%)]"
           />
           <div className={`relative ${heroFrame}`}>{children}</div>
         </div>
@@ -60,7 +63,7 @@ function AboutHeader({
         aria-label="Breadcrumb"
         className="bg-transparent text-sm text-[#535a70]"
       >
-        <ol className={`${frame} flex flex-wrap items-center gap-2.5 py-5`}>
+        <ol className={`${frame} flex flex-wrap items-center gap-2.5 py-4 sm:py-5`}>
           <li>
             <Link href="/" className={`hover:underline ${focus}`}>
               Home
@@ -110,19 +113,19 @@ export async function AboutOverview({ section }: { section: Section }) {
   return (
     <div className={surface}>
       <AboutHeader>
-        <div className="grid items-center gap-10 pt-8 sm:pt-12 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:gap-14 lg:pt-14">
-          <div>
-            <p className="mb-3 text-xs font-bold tracking-[0.18em] text-gold uppercase">
+        <div className="grid items-end gap-8 pt-7 pb-8 sm:gap-10 sm:pt-9 sm:pb-10 lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] lg:gap-12 lg:pt-10 lg:pb-11">
+          <div className="pb-1 lg:pb-3">
+            <p className="mb-2.5 text-[11px] font-bold tracking-[0.2em] text-gold uppercase">
               National University
             </p>
-            <h1 className="max-w-[11ch] font-serif text-[clamp(2.75rem,7vw,4.75rem)] leading-[0.98] tracking-[-0.03em]">
+            <h1 className="max-w-[12ch] font-serif text-[clamp(2.5rem,6.5vw,4.25rem)] leading-[0.98] tracking-[-0.03em]">
               About{" "}
               <span className="whitespace-nowrap text-gold">NU Clark</span>
             </h1>
-            <p className="mt-5 max-w-xl text-base leading-relaxed text-white/88 sm:mt-6 sm:text-lg">
+            <p className="mt-4 max-w-lg text-base leading-relaxed text-white/88 sm:mt-5 sm:text-[1.05rem]">
               {content.intro}
             </p>
-            <div className="mt-7 flex flex-wrap items-center gap-3 sm:mt-8">
+            <div className="mt-6 flex flex-wrap items-center gap-3 sm:mt-7">
               <Link
                 href="/about/campus-tour"
                 className="inline-flex min-h-11 items-center gap-2.5 rounded-full bg-gold px-6 py-3 font-bold text-navy transition-colors hover:bg-[#ffda51] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold"
@@ -131,7 +134,7 @@ export async function AboutOverview({ section }: { section: Section }) {
               </Link>
               <a
                 href="#about-contents"
-                className="inline-flex min-h-11 items-center rounded-full border border-white/35 bg-white/5 px-5 py-2.5 font-bold backdrop-blur-sm transition-colors hover:bg-white/12 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold"
+                className="inline-flex min-h-11 items-center rounded-full border border-white/30 px-5 py-2.5 font-bold transition-colors hover:border-white/55 hover:bg-white/8 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold"
               >
                 {content.exploreLabel}
               </a>
@@ -141,12 +144,12 @@ export async function AboutOverview({ section }: { section: Section }) {
         </div>
       </AboutHeader>
       <main
-        className={`${frame} space-y-16 pt-2 pb-16 sm:space-y-20 sm:pb-24`}
+        className={`${frame} space-y-14 pt-1 pb-16 sm:space-y-16 sm:pb-24`}
       >
         <section aria-labelledby="about-contents">
           <h2
             id="about-contents"
-            className="mb-8 max-w-2xl scroll-mt-6 font-serif text-3xl leading-tight tracking-tight sm:mb-10 sm:text-4xl"
+            className="mb-7 max-w-2xl scroll-mt-6 font-serif text-3xl leading-tight tracking-tight sm:mb-9 sm:text-4xl"
             tabIndex={-1}
           >
             {content.contentsHeading}
@@ -158,19 +161,19 @@ export async function AboutOverview({ section }: { section: Section }) {
                 href="/about/our-story"
                 className={`group block ${focus}`}
               >
-                <div className="relative aspect-[5/4] overflow-hidden rounded-[1.5rem] bg-[#ded7c7] sm:aspect-[4/3]">
+                <div className="relative aspect-[5/4] overflow-hidden bg-[#ded7c7] sm:aspect-[4/3]">
                   <Image
                     {...founderPortrait}
                     fill
                     sizes="(min-width: 1232px) 560px, (min-width: 1024px) 48vw, 100vw"
-                    className="object-cover object-[center_12%] transition-transform duration-700 ease-out group-hover:scale-[1.04] motion-reduce:transform-none"
+                    className="object-cover object-[center_12%] transition-transform duration-700 ease-out group-hover:scale-[1.03] motion-reduce:transform-none"
                   />
                   <div
                     aria-hidden="true"
-                    className="absolute inset-0 bg-gradient-to-t from-[#0d1740]/75 via-[#0d1740]/15 to-transparent"
+                    className="absolute inset-0 bg-gradient-to-t from-[#0d1740]/80 via-[#0d1740]/20 to-transparent"
                   />
-                  <div className="absolute inset-x-0 bottom-0 p-5 sm:p-7">
-                    <h3 className="font-serif text-3xl leading-tight text-white sm:text-4xl">
+                  <div className="absolute inset-x-0 bottom-0 p-5 sm:p-6">
+                    <h3 className="font-serif text-3xl leading-tight text-white sm:text-[2.15rem]">
                       {story.title}
                     </h3>
                     <p className="mt-2 max-w-md text-sm leading-relaxed text-white/85 sm:text-base">
@@ -187,21 +190,21 @@ export async function AboutOverview({ section }: { section: Section }) {
               </Link>
             )}
 
-            <ul className="divide-y divide-[#e4dfd2] lg:pt-1">
+            <ul className="divide-y divide-[#e4dfd2] border-y border-[#e4dfd2] lg:pt-0">
               {links.map((page) => (
                 <li key={page.slug}>
                   <Link
                     href={`/about/${page.slug}`}
-                    className={`group grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-4 rounded-2xl px-3 py-5 transition-colors hover:bg-[#efe9db]/70 sm:gap-5 sm:px-4 sm:py-6 ${focus}`}
+                    className={`group grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-4 px-1 py-5 transition-colors hover:bg-[#efe9db]/55 sm:gap-5 sm:px-2 sm:py-5 ${focus}`}
                   >
-                    <span className="mt-0.5 grid size-11 place-items-center rounded-full bg-navy/90 text-gold transition-transform duration-300 group-hover:scale-105 motion-reduce:transform-none">
+                    <span className="mt-0.5 grid size-10 place-items-center bg-navy text-gold transition-transform duration-300 group-hover:scale-105 motion-reduce:transform-none">
                       <AboutIcon
                         name={details[page.slug as keyof typeof details].icon}
-                        className="size-[1.125rem]"
+                        className="size-[1.05rem]"
                       />
                     </span>
                     <div>
-                      <h3 className="font-serif text-2xl leading-tight tracking-tight">
+                      <h3 className="font-serif text-[1.35rem] leading-tight tracking-tight sm:text-2xl">
                         {page.title}
                       </h3>
                       <p className="mt-1.5 max-w-md text-sm leading-relaxed text-[#535a70]">

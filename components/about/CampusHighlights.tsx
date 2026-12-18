@@ -146,7 +146,7 @@ export function CampusHighlights() {
         <legend className="sr-only">Choose a campus photo</legend>
         <div
           role="presentation"
-          className="mb-4 flex flex-wrap gap-x-5 gap-y-1 border-b border-white/15"
+          className="mb-3 flex flex-wrap gap-x-5 gap-y-1 border-b border-white/12"
         >
           {views.map(({ name, icon }, i) => (
             <label key={name} className="relative cursor-pointer">
@@ -158,7 +158,7 @@ export function CampusHighlights() {
                 onChange={() => choose(i)}
                 className="peer sr-only"
               />
-              <span className="inline-flex min-h-11 items-center gap-2 border-b-2 border-transparent px-0.5 text-sm font-semibold text-white/65 transition-colors hover:text-white peer-checked:border-gold peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-gold">
+              <span className="inline-flex min-h-10 items-center gap-2 border-b-2 border-transparent px-0.5 pb-2.5 text-sm font-semibold text-white/65 transition-colors hover:text-white peer-checked:border-gold peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-gold">
                 <AboutIcon
                   name={icon}
                   className="hidden size-3.5 shrink-0 min-[380px]:block"
@@ -175,7 +175,7 @@ export function CampusHighlights() {
           role="group"
           aria-roledescription="carousel"
           aria-label={`${view.name} photos`}
-          className="relative aspect-[5/4] overflow-hidden rounded-[1.35rem] bg-[#101f44] shadow-[0_28px_60px_-28px_rgba(0,0,0,0.55)] ring-1 ring-white/15 sm:aspect-[4/3]"
+          className="relative aspect-[16/11] overflow-hidden bg-[#101f44] ring-1 ring-white/10 sm:aspect-[3/2]"
           onMouseEnter={() => setPaused(true)}
           onMouseLeave={() => setPaused(false)}
           onFocus={(event) => {
@@ -258,7 +258,7 @@ export function CampusHighlights() {
             </div>
           )}
         </div>
-        <figcaption className="mt-3.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-sm text-white/85">
+        <figcaption className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-sm text-white/80">
           <span aria-live="polite" className="max-w-[34ch] leading-snug">
             {view.caption}
           </span>
