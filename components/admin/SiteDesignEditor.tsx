@@ -1909,7 +1909,7 @@ export default function SiteDesignEditor({
 
         {/* ---------- center: live preview ---------- */}
         <div
-          className={`order-1 overflow-hidden rounded-3xl border border-line bg-white shadow-sm xl:order-none ${
+          className={`order-1 self-start overflow-hidden rounded-3xl border border-line bg-white shadow-sm xl:sticky xl:top-3 xl:order-none ${
             device === "desktop" ? "flex flex-col" : ""
           }`}
         >
@@ -2012,7 +2012,9 @@ export default function SiteDesignEditor({
             <div
               ref={wrapRef}
               className={
-                device === "desktop" ? "w-full flex-1 min-h-[70vh]" : "w-full"
+                device === "desktop"
+                  ? "h-[min(78vh,780px)] min-h-[440px] w-full"
+                  : "w-full"
               }
             >
               <div
